@@ -500,8 +500,8 @@ Ketentuan Phase 8B dikunci sebagai berikut:
 - pemesanan dengan tanggal jadwal masa depan atau yang sudah lewat tidak dapat menjalani check-in baru;
 - `status_jadwal = DIBATALKAN` menolak check-in baru;
 - `status_jadwal = DITUTUP` tidak dengan sendirinya menggugurkan pemesanan `TERJADWAL` yang sudah valid dan mempunyai kode check-in;
-- khusus jadwal hari ini, check-in baru hanya dapat dilakukan selama waktu WIB sekarang belum melewati `jam_selesai`; tepat pada `jam_selesai` masih diperbolehkan dan setelahnya check-in baru ditolak;
-- `jam_mulai` tidak membatasi check-in baru sehingga check-in sebelum jam pelayanan dimulai tetap diperbolehkan apabila seluruh prasyarat lain terpenuhi;
+- khusus jadwal hari ini, check-in baru hanya dapat dilakukan selama waktu WIB sekarang berada di antara `jam_mulai` dan `jam_selesai`; tepat pada `jam_mulai` dan tepat pada `jam_selesai` masih diperbolehkan, sedangkan sebelum `jam_mulai` atau setelah `jam_selesai` check-in baru ditolak;
+- batas `jam_mulai` hanya berlaku untuk check-in oleh Petugas; booking dan pengisian kuesioner oleh Pendonor tetap boleh dilakukan sebelum `jam_mulai`;
 - cutoff waktu tidak mengubah `status_jadwal` secara otomatis. Status `DIBUKA`, `DITUTUP`, atau `DIBATALKAN` tetap merupakan data administratif sebagaimana tersimpan;
 - check-in berhasil hanya mengubah `status_pemesanan` dari `TERJADWAL` menjadi `CHECK_IN` dan mengisi `waktu_checkin` menggunakan konvensi timestamp aplikasi;
 - check-in tidak mengubah `kode_checkin`, kuesioner, jadwal, pemesanan lain, profil Pendonor, atau transaksi operasional lain;

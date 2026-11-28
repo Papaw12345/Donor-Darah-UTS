@@ -149,6 +149,54 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
         $this->assertSame($code, $atEnd->fresh()->kode_checkin);
     }
 
+    public function test_booking_and_questionnaire_before_start_succeed_but_petugas_checkin_waits_for_start(): void
+    {
+        // setUp time: 2026-09-15 10:00:00 WIB, before this schedule's own jam_mulai.
+        $schedule = JadwalPelayanan::create([
+            'tanggal' => '2026-09-15',
+            'jam_mulai' => '16:00',
+            'jam_selesai' => '18:00',
+            'kapasitas' => 10,
+            'status_jadwal' => 'DIBUKA',
+        ]);
+        $donor = $this->booking($this->schedule())->pendonor;
+        $question = $this->question();
+        $petugas = $this->petugas();
+
+        $this->actingAs($donor->akun)
+            ->post(route('pendonor.pemesanan.store', $schedule))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('pendonor.pemesanan.index'));
+        $booking = PemesananDonor::query()
+            ->where('id_pendonor', $donor->id_pendonor)
+            ->where('id_jadwal', $schedule->id_jadwal)
+            ->firstOrFail();
+        $this->assertSame('TERJADWAL', $booking->status_pemesanan);
+
+        $this->actingAs($donor->akun)
+            ->post(route('pendonor.kuesioner.store', $booking), [
+                'answers' => [$question->id_pertanyaan => 'TIDAK'],
+            ])->assertRedirect(route('pendonor.kode-checkin.show', $booking));
+        $code = $booking->fresh()->kode_checkin;
+        $this->assertMatchesRegularExpression('/\AUDD-[0-9A-F]{12}\z/', $code);
+
+        $this->actingAs($petugas->akun)
+            ->post(route('petugas.check-in.store'), ['kode_checkin' => $code])
+            ->assertSessionHasErrors([
+                'kode_checkin' => 'Waktu pelayanan untuk jadwal ini belum dimulai.',
+            ]);
+        $this->assertSame('TERJADWAL', $booking->fresh()->status_pemesanan);
+        $this->assertNull($booking->fresh()->waktu_checkin);
+
+        $this->travelTo(CarbonImmutable::parse('2026-09-15 09:00:00', 'UTC'));
+        $this->actingAs($petugas->akun)
+            ->post(route('petugas.check-in.store'), ['kode_checkin' => $code])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Check-in Pendonor berhasil.');
+        $this->assertSame('CHECK_IN', $booking->fresh()->status_pemesanan);
+        $this->assertNotNull($booking->fresh()->waktu_checkin);
+    }
+
     public function test_donor_cancellation_is_allowed_at_exact_end_but_rejected_after_end(): void
     {
         $schedule = $this->schedule('2026-09-15', '17:00');

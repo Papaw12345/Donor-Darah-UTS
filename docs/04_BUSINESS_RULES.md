@@ -1178,11 +1178,11 @@ Check-in baru hanya dapat dilakukan apabila seluruh kondisi berikut terpenuhi:
 4. `jadwal_pelayanan.tanggal` tepat sama dengan tanggal hari ini menurut WIB (`Asia/Jakarta`);
 5. `jadwal_pelayanan.status_jadwal` bukan `DIBATALKAN`;
 6. `waktu_checkin` masih `NULL`; dan
-7. waktu WIB sekarang belum melewati `jadwal_pelayanan.jam_selesai` (`now <= jam_selesai`).
+7. waktu WIB sekarang sudah mencapai `jadwal_pelayanan.jam_mulai` dan belum melewati `jadwal_pelayanan.jam_selesai` (`jam_mulai <= now <= jam_selesai`).
 
 Pemesanan dengan tanggal jadwal sebelum hari ini atau setelah hari ini ditolak untuk check-in baru.
 
-Tepat pada `jam_selesai`, check-in baru masih diperbolehkan. Setelah `jam_selesai`, check-in baru ditolak tanpa mengubah status pemesanan atau mengisi `waktu_checkin`. `jam_mulai` tidak menjadi batas baru sehingga check-in sebelum jam pelayanan dimulai tetap diperbolehkan apabila seluruh prasyarat lain terpenuhi.
+Tepat pada `jam_mulai` dan tepat pada `jam_selesai`, check-in baru diperbolehkan (kedua batas inklusif). Sebelum `jam_mulai` maupun setelah `jam_selesai`, check-in baru ditolak tanpa mengubah status pemesanan atau mengisi `waktu_checkin`. Batas mulai diambil dari `jam_mulai` jadwal yang bersangkutan, bukan jam tetap. Revisi ini hanya berlaku untuk check-in oleh Petugas; booking dan pengisian kuesioner oleh Pendonor tetap boleh dilakukan sebelum `jam_mulai` sesuai aturan ketersediaan jadwal.
 
 Jadwal `DITUTUP` tidak dengan sendirinya menolak check-in untuk pemesanan `TERJADWAL` yang sudah valid, memiliki kode, dan memenuhi syarat lain.
 

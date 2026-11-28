@@ -227,6 +227,10 @@ class PetugasCheckinController extends Controller
             return 'Check-in tidak dapat dilakukan karena jadwal dibatalkan.';
         }
 
+        if ($this->pelayananBelumDimulai($pemesanan)) {
+            return 'Waktu pelayanan untuk jadwal ini belum dimulai.';
+        }
+
         if ($this->pelayananSudahBerakhir($pemesanan)) {
             return 'Waktu pelayanan untuk jadwal ini sudah berakhir.';
         }
@@ -236,6 +240,18 @@ class PetugasCheckinController extends Controller
         }
 
         return null;
+    }
+
+    private function pelayananBelumDimulai(PemesananDonor $pemesanan): bool
+    {
+        $sekarangWib = CarbonImmutable::now('Asia/Jakarta');
+        $tanggalJadwal = $pemesanan->jadwalPelayanan->tanggal->toDateString();
+        $waktuMulai = CarbonImmutable::parse(
+            $tanggalJadwal.' '.$pemesanan->jadwalPelayanan->jam_mulai,
+            'Asia/Jakarta'
+        );
+
+        return $sekarangWib->lt($waktuMulai);
     }
 
     private function pelayananSudahBerakhir(PemesananDonor $pemesanan): bool

@@ -351,7 +351,7 @@ Buka `Check-in Pendonor`.
 
 Masukkan `kode_checkin` dari Pendonor.
 
-Pastikan tanggal jadwal adalah hari ini menurut WIB dan waktu check-in belum melewati `jam_selesai`. Tepat pada `jam_selesai` masih diperbolehkan; `jam_mulai` bukan gate.
+Pastikan tanggal jadwal adalah hari ini menurut WIB dan waktu check-in berada di antara `jam_mulai` dan `jam_selesai` jadwal tersebut. Tepat pada `jam_mulai` dan tepat pada `jam_selesai` masih diperbolehkan; sebelum `jam_mulai` sistem menampilkan "Waktu pelayanan untuk jadwal ini belum dimulai." Untuk demo, gunakan jadwal yang sudah dimulai.
 
 ### Hasil yang Diharapkan
 

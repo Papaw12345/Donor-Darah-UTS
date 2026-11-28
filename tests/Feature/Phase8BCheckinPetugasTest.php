@@ -28,8 +28,9 @@ class Phase8BCheckinPetugasTest extends TestCase
     {
         parent::setUp();
 
-        // 2026-09-16 00:30:00 in Asia/Jakarta.
-        $this->travelTo(CarbonImmutable::parse('2026-09-15 17:30:00', 'UTC'));
+        // 2026-09-16 06:30:00 in Asia/Jakarta (UTC date is still 2026-09-15),
+        // inside the default fixture service window 06:00-07:00.
+        $this->travelTo(CarbonImmutable::parse('2026-09-15 23:30:00', 'UTC'));
     }
 
     public function test_routes_and_access_require_an_active_petugas_with_profile(): void
@@ -199,16 +200,20 @@ class Phase8BCheckinPetugasTest extends TestCase
         $this->assertEquals($before, $booking->fresh()->getAttributes());
     }
 
-    public function test_new_checkin_before_start_accepts_open_or_closed_schedule(): void
+    public function test_new_checkin_within_service_hours_accepts_open_or_closed_schedule_but_not_before_start(): void
     {
         $petugas = $this->createPetugas();
 
         foreach (['DIBUKA', 'DITUTUP'] as $scheduleStatus) {
             [, $booking] = $this->createEligibleFixture([
-                'jam_mulai' => '01:00',
-                'jam_selesai' => '02:00',
                 'status_jadwal' => $scheduleStatus,
             ]);
+            [, $notStarted] = $this->createEligibleFixture([
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '08:00',
+                'status_jadwal' => $scheduleStatus,
+            ]);
+            $notStartedBefore = $notStarted->getAttributes();
 
             $this->actingAs($petugas->akun)
                 ->post(route('petugas.check-in.store'), [
@@ -222,7 +227,96 @@ class Phase8BCheckinPetugasTest extends TestCase
             $booking->refresh();
             $this->assertSame('CHECK_IN', $booking->status_pemesanan);
             $this->assertNotNull($booking->waktu_checkin);
+
+            $this->actingAs($petugas->akun)
+                ->post(route('petugas.check-in.store'), ['kode_checkin' => $notStarted->kode_checkin])
+                ->assertSessionHasErrors([
+                    'kode_checkin' => 'Waktu pelayanan untuk jadwal ini belum dimulai.',
+                ]);
+
+            $this->assertEquals($notStartedBefore, $notStarted->fresh()->getAttributes(), $scheduleStatus);
         }
+    }
+
+    public function test_checkin_window_uses_schedule_start_and_end_inclusively_for_lookup_and_submit(): void
+    {
+        $petugas = $this->createPetugas();
+        // Schedule 16:00-18:00 WIB comes from data, not a constant; UTC = WIB - 7 hours.
+        $cases = [
+            'one second before start' => ['2026-09-16 08:59:59', '15:59:59', false, 'Waktu pelayanan untuk jadwal ini belum dimulai.'],
+            'exactly at start' => ['2026-09-16 09:00:00', '16:00:00', true, null],
+            'during service' => ['2026-09-16 10:00:00', '17:00:00', true, null],
+            'exactly at end' => ['2026-09-16 11:00:00', '18:00:00', true, null],
+            'one second after end' => ['2026-09-16 11:00:01', '18:00:01', false, 'Waktu pelayanan untuk jadwal ini sudah berakhir.'],
+        ];
+
+        foreach ($cases as $label => [$utcTime, $expectedWibTime, $allowed, $message]) {
+            $this->travelTo(CarbonImmutable::parse($utcTime, 'UTC'));
+            $this->assertSame($expectedWibTime, now('Asia/Jakarta')->format('H:i:s'), $label);
+
+            [, $booking, $questionnaire] = $this->createEligibleFixture([
+                'tanggal' => '2026-09-16',
+                'jam_mulai' => '16:00',
+                'jam_selesai' => '18:00',
+            ]);
+            $bookingBefore = $booking->getAttributes();
+            $questionnaireBefore = $questionnaire->getAttributes();
+
+            $lookup = $this->actingAs($petugas->akun)
+                ->get(route('petugas.check-in.index', ['kode_checkin' => $booking->kode_checkin]))
+                ->assertOk();
+            $this->assertSame($allowed, $lookup->viewData('canCheckIn'), $label);
+            $this->assertSame($message, $lookup->viewData('eligibilityMessage'), $label);
+
+            $submit = $this->actingAs($petugas->akun)
+                ->post(route('petugas.check-in.store'), ['kode_checkin' => $booking->kode_checkin]);
+
+            if ($allowed) {
+                $lookup->assertSee('Konfirmasi Check-in');
+                $submit->assertSessionHasNoErrors()
+                    ->assertSessionHas('success', 'Check-in Pendonor berhasil.');
+                $this->assertSame('CHECK_IN', $booking->fresh()->status_pemesanan, $label);
+                $this->assertNotNull($booking->fresh()->waktu_checkin, $label);
+            } else {
+                $lookup->assertSee($message)->assertDontSee('Konfirmasi Check-in');
+                $submit->assertSessionHasErrors(['kode_checkin' => $message]);
+                $this->assertEquals($bookingBefore, $booking->fresh()->getAttributes(), $label);
+                $this->assertSame('TERJADWAL', $booking->fresh()->status_pemesanan, $label);
+                $this->assertNull($booking->fresh()->waktu_checkin, $label);
+            }
+
+            $this->assertEquals($questionnaireBefore, $questionnaire->fresh()->getAttributes(), $label);
+        }
+
+        $this->assertDatabaseCount('seleksi_donor', 0);
+    }
+
+    public function test_checkin_start_at_wib_midnight_uses_wib_date_not_utc_date(): void
+    {
+        $petugas = $this->createPetugas();
+        [, $booking] = $this->createEligibleFixture([
+            'tanggal' => '2026-09-16',
+            'jam_mulai' => '00:00',
+            'jam_selesai' => '01:00',
+        ]);
+        $before = $booking->getAttributes();
+
+        // 2026-09-15 23:59:59 WIB: the previous WIB day, so the schedule date does not match yet.
+        $this->travelTo(CarbonImmutable::parse('2026-09-15 16:59:59', 'UTC'));
+        $this->actingAs($petugas->akun)
+            ->post(route('petugas.check-in.store'), ['kode_checkin' => $booking->kode_checkin])
+            ->assertSessionHasErrors([
+                'kode_checkin' => 'Check-in baru hanya dapat dilakukan pada tanggal jadwal menurut WIB.',
+            ]);
+        $this->assertEquals($before, $booking->fresh()->getAttributes());
+
+        // 2026-09-16 00:00:00 WIB: start of the schedule day and of the service window.
+        $this->travelTo(CarbonImmutable::parse('2026-09-15 17:00:00', 'UTC'));
+        $this->actingAs($petugas->akun)
+            ->post(route('petugas.check-in.store'), ['kode_checkin' => $booking->kode_checkin])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Check-in Pendonor berhasil.');
+        $this->assertSame('CHECK_IN', $booking->fresh()->status_pemesanan);
     }
 
     public function test_new_checkin_allows_before_cutoff_and_at_exact_end_in_wib(): void
