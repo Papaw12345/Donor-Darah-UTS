@@ -16,9 +16,25 @@
                 <div class="identity-item"><dt>Waktu Jadwal</dt><dd>{{ $pemesanan->jadwalPelayanan->jam_mulai }} - {{ $pemesanan->jadwalPelayanan->jam_selesai }}</dd></div><div class="identity-item"><dt>Status Jadwal</dt><dd>{{ ['DIBUKA' => 'Dibuka', 'DITUTUP' => 'Ditutup', 'DIBATALKAN' => 'Dibatalkan'][$pemesanan->jadwalPelayanan->status_jadwal] ?? $pemesanan->jadwalPelayanan->status_jadwal }}</dd></div>
                 <div class="identity-item"><dt>Waktu Check-in</dt><dd>{{ $pemesanan->waktu_checkin?->format('Y-m-d H:i:s') ?? 'Belum tersedia' }}</dd></div>
                 <div class="identity-item"><dt>Golongan Darah</dt><dd>@if ($pemesanan->pendonor->golonganDarah !== null){{ $pemesanan->pendonor->golonganDarah->abo }} {{ ucfirst(strtolower($pemesanan->pendonor->golonganDarah->rhesus)) }}@else Belum terkonfirmasi @endif</dd></div>
-                <div class="identity-item"><dt>Status Kunjungan</dt><dd><span class="status-badge status-success">{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan }}</span></dd></div>
+                <div class="identity-item"><dt>Status Kunjungan</dt><dd><span class="status-badge status-success">{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir', 'DIHENTIKAN_PRASELEKSI' => 'Dihentikan pada Praseleksi'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan }}</span></dd></div>
             </dl>
         </section>
+
+        @php($kuesionerSeleksi = $pemesanan->kuesionerPradonasi)
+        @if ($kuesionerSeleksi?->status_tinjauan !== null)
+            <section class="page-section" aria-labelledby="ringkasan-tinjauan">
+                <h2 class="section-title" id="ringkasan-tinjauan">Praseleksi Kuesioner</h2>
+                <p class="section-description">Seluruh jawaban kuesioner tetap wajib dikaji pada seleksi ini.</p>
+                <dl class="identity-panel identity-grid">
+                    <div class="identity-item"><dt>Status Tinjauan</dt><dd>{{ \App\Support\KuesionerPemicu::STATUS_TINJAUAN[$kuesionerSeleksi->status_tinjauan] ?? $kuesionerSeleksi->status_tinjauan }}</dd></div>
+                    @if ($kuesionerSeleksi->waktu_tinjauan !== null)
+                        <div class="identity-item"><dt>Peninjau</dt><dd>{{ $kuesionerSeleksi->petugasPeninjau?->nama_petugas ?? 'Sistem' }}</dd></div>
+                        <div class="identity-item"><dt>Waktu Tinjauan</dt><dd>{{ $kuesionerSeleksi->waktu_tinjauan->format('Y-m-d H:i:s') }}</dd></div>
+                        <div class="identity-item"><dt>Hasil Klarifikasi</dt><dd>{{ $kuesionerSeleksi->alasan_tinjauan }}</dd></div>
+                    @endif
+                </dl>
+            </section>
+        @endif
 
         @if ($seleksi === null)
             {{-- Seleksi donor --}}

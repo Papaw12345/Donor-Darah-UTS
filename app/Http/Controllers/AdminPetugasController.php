@@ -87,6 +87,7 @@ class AdminPetugasController extends Controller
                 Rule::unique('akun', 'email')->ignore($akun->id_akun, 'id_akun'),
             ],
             'nama_petugas' => ['required', 'string', 'max:150'],
+            'boleh_meninjau_kuesioner' => ['sometimes', 'boolean'],
         ]);
 
         DB::transaction(function () use ($akun, $petugas, $validated): void {
@@ -94,9 +95,13 @@ class AdminPetugasController extends Controller
                 'email' => $validated['email'],
             ]);
 
-            $petugas->update([
-                'nama_petugas' => $validated['nama_petugas'],
-            ]);
+            $petugas->update(array_merge(
+                ['nama_petugas' => $validated['nama_petugas']],
+                // Tidak dikirim = tidak diubah, agar edit data lain tidak mencabut hak peninjau tanpa sengaja.
+                array_key_exists('boleh_meninjau_kuesioner', $validated)
+                    ? ['boleh_meninjau_kuesioner' => (bool) $validated['boleh_meninjau_kuesioner']]
+                    : []
+            ));
         });
 
         return redirect()

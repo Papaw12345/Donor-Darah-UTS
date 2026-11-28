@@ -128,6 +128,7 @@ class Phase11EndToEndUiFlowTest extends TestCase
             'jenis_jawaban' => 'YA_TIDAK',
             'urutan' => 1,
             'status_aktif' => true,
+            'konfigurasi_pemicu' => 'TIDAK_MEMICU',
         ])->assertRedirect(route('admin.pertanyaan.index'));
         $question = PertanyaanKuesioner::query()->sole();
 

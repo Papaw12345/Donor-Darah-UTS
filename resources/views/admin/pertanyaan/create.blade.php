@@ -37,6 +37,15 @@
                         <label for="urutan">Urutan</label>
                         <input id="urutan" type="number" name="urutan" value="{{ old('urutan') }}" required>
                     </div>
+                    <div class="form-field form-field-full">
+                        <label for="konfigurasi_pemicu">Konfigurasi Pemicu Tinjauan</label>
+                        <select id="konfigurasi_pemicu" name="konfigurasi_pemicu" required>
+                            @foreach (\App\Support\KuesionerPemicu::KONFIGURASI as $nilai => $label)
+                                <option value="{{ $nilai }}" @selected(old('konfigurasi_pemicu', 'BELUM_DIKONFIGURASI') === $nilai)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="form-hint">Hanya menahan penerbitan kode check-in untuk ditinjau Petugas, bukan keputusan medis. Pertanyaan aktif wajib dikonfigurasi. Setelah pertanyaan memiliki jawaban, teks, kategori, jenis jawaban, dan konfigurasi tidak dapat diubah.</p>
+                    </div>
                     <div class="form-field">
                         <label for="status_aktif">Status</label>
                         <select id="status_aktif" name="status_aktif" required>

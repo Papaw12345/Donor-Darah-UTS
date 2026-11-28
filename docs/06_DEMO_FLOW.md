@@ -292,7 +292,9 @@ Satu pertanyaan hanya memiliki satu jawaban dalam kuesioner tersebut.
 
 ### Catatan
 
-Tidak ada transaksi review kuesioner terpisah.
+[SUPERSEDED oleh Revisi B2] ~~Tidak ada transaksi review kuesioner terpisah.~~
+
+Jika ada jawaban yang cocok dengan konfigurasi pemicu, atau ada pertanyaan aktif yang belum dikonfigurasi, kuesioner tetap tersimpan tetapi kode **tidak** terbit (`MENUNGGU_TINJAUAN`). Untuk demo, masuk sebagai Petugas yang diberi hak "Berwenang meninjau kuesioner pradonasi" oleh Admin, buka `Operasional > Tinjauan Kuesioner`, lalu pilih Lanjutkan (kode terbit), Tunda/Tolak (pemesanan `DIHENTIKAN_PRASELEKSI`), atau Tutup setelah jam selesai. Pendonor menerima pemberitahuan. Konfigurasi 41 pertanyaan masih DRAF; gunakan `KonfigurasiPemicuDraftSeeder` hanya pada database uji/demo.
 
 ---
 

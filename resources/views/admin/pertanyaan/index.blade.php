@@ -13,6 +13,10 @@
 
         @include('partials.alerts')
 
+        @if ($jumlahAktifBelumDikonfigurasi > 0)
+            <div class="alert alert-error" role="status">{{ $jumlahAktifBelumDikonfigurasi }} pertanyaan aktif belum memiliki konfigurasi pemicu. Selama kondisi ini berlaku, setiap kuesioner yang memuatnya ditahan untuk ditinjau Petugas.</div>
+        @endif
+
         <section class="page-section">
             @if ($pertanyaan->isEmpty())
                 <div class="empty-state">Belum ada pertanyaan kuesioner.</div>
@@ -25,6 +29,7 @@
                                 <th scope="col">Pertanyaan</th>
                                 <th scope="col">Kategori</th>
                                 <th scope="col">Jenis Jawaban</th>
+                                <th scope="col">Konfigurasi Pemicu</th>
                                 <th scope="col">Status</th>
                                 <th scope="col">Aksi</th>
                             </tr>
@@ -36,6 +41,7 @@
                                     <td class="message-cell">{{ $item->teks_pertanyaan }}</td>
                                     <td>{{ $item->kategori ?? '-' }}</td>
                                     <td>{{ ['YA_TIDAK' => 'Ya/Tidak', 'TEKS' => 'Teks'][$item->jenis_jawaban] ?? $item->jenis_jawaban }}</td>
+                                    <td>{{ \App\Support\KuesionerPemicu::KONFIGURASI[$item->konfigurasi_pemicu] ?? $item->konfigurasi_pemicu }}</td>
                                     <td>
                                         <span class="status-badge {{ $item->status_aktif ? 'status-success' : 'status-neutral' }}">
                                             {{ $item->status_aktif ? 'Aktif' : 'Nonaktif' }}

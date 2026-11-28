@@ -22,7 +22,15 @@ class Petugas extends Model
         'id_akun',
         'nomor_petugas',
         'nama_petugas',
+        'boleh_meninjau_kuesioner',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'boleh_meninjau_kuesioner' => 'boolean',
+        ];
+    }
 
     public function akun(): BelongsTo
     {

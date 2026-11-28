@@ -133,6 +133,8 @@ Jika mekanisme autentikasi Laravel membutuhkan penyesuaian, sesuaikan model/prov
 
 Schema bisnis tetap 15 tabel dan 97 field.
 
+> [REVISI B2 — migration `2026_11_28_000001` dan `2026_11_28_000002`] Schema bisnis menjadi **15 tabel dan 105 field** dengan 22 relasi: `pertanyaan_kuesioner.konfigurasi_pemicu`; `jawaban_kuesioner.hasil_evaluasi_pemicu`, `konfigurasi_pemicu_saat_kirim` (snapshot saat kirim, NULL = data lama); `kuesioner_pradonasi.status_tinjauan`, `id_petugas_peninjau` (FK `petugas`), `waktu_tinjauan`, `alasan_tinjauan`; `petugas.boleh_meninjau_kuesioner`; serta nilai ENUM baru `DIHENTIKAN_PRASELEKSI` pada `pemesanan_donor.status_pemesanan`. Rollback ENUM ditolak selama masih ada baris berstatus `DIHENTIKAN_PRASELEKSI`.
+
 ---
 
 # ENUM

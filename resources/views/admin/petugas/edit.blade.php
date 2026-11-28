@@ -45,6 +45,14 @@
                         <label for="nama_petugas">Nama Petugas</label>
                         <input id="nama_petugas" type="text" name="nama_petugas" value="{{ old('nama_petugas', $petugas->nama_petugas) }}" maxlength="150" required>
                     </div>
+                    <div class="form-field form-field-full">
+                        <input type="hidden" name="boleh_meninjau_kuesioner" value="0">
+                        <label for="boleh_meninjau_kuesioner">
+                            <input id="boleh_meninjau_kuesioner" type="checkbox" name="boleh_meninjau_kuesioner" value="1" @checked((string) old('boleh_meninjau_kuesioner', $petugas->boleh_meninjau_kuesioner ? '1' : '0') === '1')>
+                            Berwenang meninjau kuesioner pradonasi
+                        </label>
+                        <p class="form-hint">Berikan hanya kepada petugas terlatih yang ditetapkan UDD untuk mengkaji jawaban kesehatan (Permenkes 91/2015 Lampiran hlm. 53).</p>
+                    </div>
                 </div>
 
                 <div class="form-actions">

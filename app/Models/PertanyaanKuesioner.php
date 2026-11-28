@@ -23,6 +23,7 @@ class PertanyaanKuesioner extends Model
         'jenis_jawaban',
         'urutan',
         'status_aktif',
+        'konfigurasi_pemicu',
     ];
 
     protected function casts(): array

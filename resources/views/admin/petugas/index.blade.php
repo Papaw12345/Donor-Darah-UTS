@@ -25,6 +25,7 @@
                                 <th scope="col">Nama Petugas</th>
                                 <th scope="col">Email</th>
                                 <th scope="col">Status Akun</th>
+                                <th scope="col">Peninjau Kuesioner</th>
                                 <th scope="col">Aksi</th>
                             </tr>
                         </thead>
@@ -39,6 +40,7 @@
                                             {{ $item->akun->status_akun === 'AKTIF' ? 'Aktif' : 'Nonaktif' }}
                                         </span>
                                     </td>
+                                    <td>{{ $item->boleh_meninjau_kuesioner ? 'Ya' : 'Tidak' }}</td>
                                     <td>
                                         <div class="table-actions">
                                             <a class="button button-secondary button-small" href="{{ route('admin.petugas.edit', $item) }}">Edit</a>

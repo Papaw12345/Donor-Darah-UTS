@@ -566,6 +566,7 @@ class Phase7EKuesionerTest extends TestCase
             'jenis_jawaban' => $type,
             'urutan' => $order,
             'status_aktif' => $active,
+            'konfigurasi_pemicu' => 'TIDAK_MEMICU',
         ]);
     }
 

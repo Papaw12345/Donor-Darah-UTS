@@ -7,8 +7,9 @@ use App\Models\KuesionerPradonasi;
 use App\Models\PemesananDonor;
 use App\Models\PertanyaanKuesioner;
 use App\Rules\MySqlTextBytes;
+use App\Support\KodeCheckinGenerator;
+use App\Support\KuesionerPemicu;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,6 @@ use Illuminate\View\View;
 
 class PendonorKuesionerController extends Controller
 {
-    private const MAX_CODE_ATTEMPTS = 10;
-
     public function show(Request $request, string $pemesanan): View
     {
         $pendonor = $request->user()
@@ -75,13 +74,13 @@ class PendonorKuesionerController extends Controller
         ]);
     }
 
-    public function store(Request $request, string $pemesanan): RedirectResponse
+    public function store(Request $request, string $pemesanan, KodeCheckinGenerator $generator): RedirectResponse
     {
         $pendonor = $request->user()
             ->pendonor()
             ->firstOrFail();
 
-        DB::transaction(function () use ($request, $pemesanan, $pendonor): void {
+        $ditahan = DB::transaction(function () use ($request, $pemesanan, $pendonor, $generator): bool {
             $pemesananTerkunci = PemesananDonor::query()
                 ->whereKey($pemesanan)
                 ->where('id_pendonor', $pendonor->id_pendonor)
@@ -105,10 +104,14 @@ class PendonorKuesionerController extends Controller
                 $this->reject('answers', $pesanTidakTersedia);
             }
 
+            // Urutan lock: pemesanan (eksklusif) lalu pertanyaan (shared). Admin mengunci pertanyaan
+            // secara eksklusif sebelum mengubah atribut bermakna, sehingga konfigurasi yang dibaca
+            // di sini tidak dapat berubah sampai jawaban dan snapshot tersimpan.
             $pertanyaanAktif = PertanyaanKuesioner::query()
                 ->where('status_aktif', true)
                 ->orderBy('urutan')
                 ->orderBy('id_pertanyaan')
+                ->sharedLock()
                 ->get();
 
             if ($pertanyaanAktif->isEmpty()) {
@@ -187,9 +190,23 @@ class PendonorKuesionerController extends Controller
                 }
             }
 
+            $evaluasi = [];
+
+            foreach ($pertanyaanAktif as $pertanyaan) {
+                $idPertanyaan = (int) $pertanyaan->id_pertanyaan;
+                $konfigurasi = $pertanyaan->konfigurasi_pemicu ?? KuesionerPemicu::BELUM_DIKONFIGURASI;
+                $evaluasi[$idPertanyaan] = [
+                    'konfigurasi' => $konfigurasi,
+                    'hasil' => KuesionerPemicu::evaluasi($konfigurasi, $jawabanTervalidasi[$idPertanyaan]),
+                ];
+            }
+
+            $ditahan = KuesionerPemicu::perluDitahan(array_column($evaluasi, 'hasil'));
+
             $kuesioner = KuesionerPradonasi::create([
                 'id_pemesanan' => $pemesananTerkunci->id_pemesanan,
                 'waktu_pengisian' => now(),
+                'status_tinjauan' => $ditahan ? 'MENUNGGU_TINJAUAN' : 'TIDAK_PERLU',
             ]);
 
             foreach ($pertanyaanAktif as $pertanyaan) {
@@ -199,33 +216,23 @@ class PendonorKuesionerController extends Controller
                     'id_kuesioner' => $kuesioner->id_kuesioner,
                     'id_pertanyaan' => $idPertanyaan,
                     'jawaban' => $jawabanTervalidasi[$idPertanyaan],
+                    'hasil_evaluasi_pemicu' => $evaluasi[$idPertanyaan]['hasil'],
+                    'konfigurasi_pemicu_saat_kirim' => $evaluasi[$idPertanyaan]['konfigurasi'],
                 ]);
             }
 
-            for ($attempt = 1; $attempt <= self::MAX_CODE_ATTEMPTS; $attempt++) {
-                $candidate = 'UDD-'.strtoupper(bin2hex(random_bytes(6)));
-
-                if (PemesananDonor::query()->where('kode_checkin', $candidate)->exists()) {
-                    continue;
-                }
-
-                try {
-                    $pemesananTerkunci->update(['kode_checkin' => $candidate]);
-
-                    return;
-                } catch (QueryException $exception) {
-                    if (! $this->isCodeCollision($exception)) {
-                        throw $exception;
-                    }
-                }
+            if (! $ditahan) {
+                $generator->terbitkan($pemesananTerkunci, 'answers');
             }
 
-            $this->reject('answers', 'Kode check-in belum dapat dibuat. Silakan coba lagi.');
+            return $ditahan;
         });
 
         return redirect()
             ->route('pendonor.kode-checkin.show', $pemesanan)
-            ->with('success', 'Kuesioner dan kode check-in berhasil disimpan.');
+            ->with('success', $ditahan
+                ? 'Kuesioner tersimpan. Jawaban Anda perlu ditinjau Petugas sebelum kode check-in diterbitkan.'
+                : 'Kuesioner dan kode check-in berhasil disimpan.');
     }
 
     private function newQuestionnaireUnavailableReason(PemesananDonor $pemesanan): ?string
@@ -254,16 +261,6 @@ class PendonorKuesionerController extends Controller
         }
 
         return null;
-    }
-
-    private function isCodeCollision(QueryException $exception): bool
-    {
-        $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
-        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
-        $message = strtolower($exception->getMessage());
-
-        return ($sqlState === '23000' || $driverCode === 1062 || $driverCode === 19)
-            && str_contains($message, 'kode_checkin');
     }
 
     private function normalizeSubmittedAnswers(array $answers): array

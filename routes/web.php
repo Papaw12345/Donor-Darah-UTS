@@ -26,6 +26,7 @@ use App\Http\Controllers\PetugasPelulusanController;
 use App\Http\Controllers\PetugasPersediaanController;
 use App\Http\Controllers\PetugasPersediaanRendahController;
 use App\Http\Controllers\PetugasSeleksiController;
+use App\Http\Controllers\PetugasTinjauanKuesionerController;
 use App\Http\Controllers\PetugasUnitKomponenController;
 use Illuminate\Support\Facades\Route;
 
@@ -134,6 +135,18 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/petugas/pemesanan/{pemesanan}/kuesioner', [PetugasKuesionerController::class, 'show'])
         ->middleware('role:PETUGAS')
         ->name('petugas.kuesioner.show');
+
+    Route::get('/petugas/tinjauan-kuesioner', [PetugasTinjauanKuesionerController::class, 'index'])
+        ->middleware('role:PETUGAS')
+        ->name('petugas.tinjauan-kuesioner.index');
+
+    Route::get('/petugas/tinjauan-kuesioner/{pemesanan}', [PetugasTinjauanKuesionerController::class, 'show'])
+        ->middleware('role:PETUGAS')
+        ->name('petugas.tinjauan-kuesioner.show');
+
+    Route::post('/petugas/tinjauan-kuesioner/{pemesanan}', [PetugasTinjauanKuesionerController::class, 'store'])
+        ->middleware('role:PETUGAS')
+        ->name('petugas.tinjauan-kuesioner.store');
 
     Route::get('/petugas/seleksi', [PetugasSeleksiController::class, 'index'])
         ->middleware('role:PETUGAS')

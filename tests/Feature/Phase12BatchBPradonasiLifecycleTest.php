@@ -426,6 +426,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
             'jenis_jawaban' => 'YA_TIDAK',
             'urutan' => ++$this->sequence,
             'status_aktif' => true,
+            'konfigurasi_pemicu' => 'TIDAK_MEMICU',
         ]);
     }
 

@@ -701,7 +701,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             $questionnaire = KuesionerPradonasi::create([
                 'id_pemesanan' => $booking->id_pemesanan,
                 'waktu_pengisian' => '2026-09-16 07:30:00',
-            ]);
+            ])->fresh();
 
             if ($withAnswer) {
                 JawabanKuesioner::create([
@@ -800,7 +800,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             'jenis_jawaban' => 'YA_TIDAK',
             'urutan' => 1,
             'status_aktif' => true,
-        ]);
+        ])->fresh();
     }
 
     private function createBloodGroup(string $abo, string $rhesus): GolonganDarah

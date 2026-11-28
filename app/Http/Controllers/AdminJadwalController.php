@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalPelayanan;
+use App\Models\KuesionerPradonasi;
 use App\Models\PemesananDonor;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -85,10 +86,24 @@ class AdminJadwalController extends Controller
             ]);
 
             if ($validated['status_jadwal'] === 'DIBATALKAN') {
-                PemesananDonor::query()
+                $idPemesananDibatalkan = PemesananDonor::query()
                     ->where('id_jadwal', $jadwalTerkunci->id_jadwal)
                     ->where('status_pemesanan', 'TERJADWAL')
+                    ->lockForUpdate()
+                    ->pluck('id_pemesanan');
+
+                PemesananDonor::query()
+                    ->whereIn('id_pemesanan', $idPemesananDibatalkan)
                     ->update(['status_pemesanan' => 'DIBATALKAN']);
+
+                KuesionerPradonasi::query()
+                    ->whereIn('id_pemesanan', $idPemesananDibatalkan)
+                    ->where('status_tinjauan', 'MENUNGGU_TINJAUAN')
+                    ->update([
+                        'status_tinjauan' => 'DIBATALKAN',
+                        'waktu_tinjauan' => now(),
+                        'alasan_tinjauan' => 'Jadwal pelayanan dibatalkan oleh Admin.',
+                    ]);
             }
         });
 

@@ -485,7 +485,7 @@ class Phase8CKuesionerPetugasTest extends TestCase
             'jenis_jawaban' => $type,
             'urutan' => $order,
             'status_aktif' => $active,
-        ]);
+        ])->fresh();
     }
 
     private function createQuestionnaire(
@@ -495,7 +495,7 @@ class Phase8CKuesionerPetugasTest extends TestCase
         $questionnaire = KuesionerPradonasi::create([
             'id_pemesanan' => $booking->id_pemesanan,
             'waktu_pengisian' => '2026-09-16 07:30:00',
-        ]);
+        ])->fresh();
 
         foreach ($answers as $questionId => $answer) {
             JawabanKuesioner::create([

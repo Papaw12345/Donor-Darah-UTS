@@ -12,7 +12,7 @@
             <h2 class="section-title" id="konteks-penyumbangan">Data Penyumbangan</h2>
             <dl class="identity-panel identity-grid">
                 <div class="identity-item"><dt>Nama Pendonor</dt><dd>{{ $pemesanan->pendonor->nama_lengkap }}</dd></div><div class="identity-item"><dt>Nomor Donor</dt><dd>{{ $pemesanan->pendonor->nomor_donor ?? 'Belum tersedia' }}</dd></div>
-                <div class="identity-item"><dt>Status Kunjungan</dt><dd>{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan }}</dd></div><div class="identity-item"><dt>Waktu Check-in</dt><dd>{{ $pemesanan->waktu_checkin?->format('Y-m-d H:i:s') ?? 'Belum tersedia' }}</dd></div>
+                <div class="identity-item"><dt>Status Kunjungan</dt><dd>{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir', 'DIHENTIKAN_PRASELEKSI' => 'Dihentikan pada Praseleksi'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan }}</dd></div><div class="identity-item"><dt>Waktu Check-in</dt><dd>{{ $pemesanan->waktu_checkin?->format('Y-m-d H:i:s') ?? 'Belum tersedia' }}</dd></div>
                 <div class="identity-item"><dt>Keputusan Seleksi</dt><dd><span class="status-badge status-success">{{ ['LAYAK' => 'Layak', 'DITUNDA' => 'Ditunda', 'DITOLAK' => 'Ditolak'][$seleksi->keputusan_seleksi] ?? $seleksi->keputusan_seleksi }}</span></dd></div><div class="identity-item"><dt>Berat Badan Seleksi</dt><dd>{{ $seleksi->berat_badan }} kg</dd></div>
             </dl>
         </section>

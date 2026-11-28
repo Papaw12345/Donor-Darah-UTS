@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalPelayanan;
+use App\Models\KuesionerPradonasi;
 use App\Models\PemesananDonor;
 use App\Models\Pendonor;
 use App\Support\PendonorDonorBerikutnyaCalculator;
@@ -20,6 +21,7 @@ class PendonorPemesananController extends Controller
         'CHECK_IN',
         'SELESAI',
         'TIDAK_HADIR',
+        'DIHENTIKAN_PRASELEKSI',
     ];
 
     public function index(Request $request): View
@@ -187,6 +189,15 @@ class PendonorPemesananController extends Controller
             $pemesananTerkunci->update([
                 'status_pemesanan' => 'DIBATALKAN',
             ]);
+
+            KuesionerPradonasi::query()
+                ->where('id_pemesanan', $pemesananTerkunci->id_pemesanan)
+                ->where('status_tinjauan', 'MENUNGGU_TINJAUAN')
+                ->update([
+                    'status_tinjauan' => 'DIBATALKAN',
+                    'waktu_tinjauan' => now(),
+                    'alasan_tinjauan' => 'Pemesanan dibatalkan oleh Pendonor.',
+                ]);
         });
 
         return redirect()

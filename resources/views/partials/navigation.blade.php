@@ -32,11 +32,14 @@
                     <a class="nav-link {{ request()->routeIs('petugas.home') ? 'is-active' : '' }}" href="{{ route('petugas.home') }}">Dashboard</a>
                     <details class="nav-dropdown" name="petugas-navigation" aria-label="Operasional">
                         <summary class="nav-dropdown-summary nav-link {{ request()->routeIs(
-                            'petugas.check-in.*', 'petugas.kuesioner.*', 'petugas.seleksi.*',
+                            'petugas.check-in.*', 'petugas.kuesioner.*', 'petugas.tinjauan-kuesioner.*', 'petugas.seleksi.*',
                             'petugas.penyumbangan.*', 'petugas.unit-komponen.*', 'petugas.pelulusan.*',
                             'petugas.distribusi.*'
                         ) ? 'is-active' : '' }}">Operasional</summary>
                         <div class="nav-dropdown-panel">
+                            @if (auth()->user()->petugas?->boleh_meninjau_kuesioner)
+                                <a class="nav-link {{ request()->routeIs('petugas.tinjauan-kuesioner.*') ? 'is-active' : '' }}" href="{{ route('petugas.tinjauan-kuesioner.index') }}">Tinjauan Kuesioner</a>
+                            @endif
                             <a class="nav-link {{ request()->routeIs('petugas.check-in.*', 'petugas.kuesioner.*') ? 'is-active' : '' }}" href="{{ route('petugas.check-in.index') }}">Check-in</a>
                             <a class="nav-link {{ request()->routeIs('petugas.seleksi.*') ? 'is-active' : '' }}" href="{{ route('petugas.seleksi.index') }}">Seleksi Donor</a>
                             <a class="nav-link {{ request()->routeIs('petugas.penyumbangan.*') ? 'is-active' : '' }}" href="{{ route('petugas.penyumbangan.index') }}">Penyumbangan</a>

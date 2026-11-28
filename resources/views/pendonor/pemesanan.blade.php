@@ -26,7 +26,7 @@
                                     $statusClass = match ($item->status_pemesanan) {
                                         'CHECK_IN', 'SELESAI' => 'status-success',
                                         'TERJADWAL' => 'status-warning',
-                                        'DIBATALKAN', 'TIDAK_HADIR' => 'status-danger',
+                                        'DIBATALKAN', 'TIDAK_HADIR', 'DIHENTIKAN_PRASELEKSI' => 'status-danger',
                                         default => 'status-neutral',
                                     };
                                 @endphp
@@ -35,7 +35,7 @@
                                     <td>{{ substr($item->jadwalPelayanan->jam_mulai, 0, 5) }}</td>
                                     <td>{{ substr($item->jadwalPelayanan->jam_selesai, 0, 5) }}</td>
                                     <td>{{ $item->waktu_pemesanan->format('d-m-Y H:i') }}</td>
-                                    <td><span class="status-badge {{ $statusClass }}">{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir'][$item->status_pemesanan] ?? $item->status_pemesanan }}</span></td>
+                                    <td><span class="status-badge {{ $statusClass }}">{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir', 'DIHENTIKAN_PRASELEKSI' => 'Dihentikan pada Praseleksi'][$item->status_pemesanan] ?? $item->status_pemesanan }}</span></td>
                                     <td>
                                         <div class="table-actions">
                                             <a class="button button-secondary button-small" href="{{ route('pendonor.kuesioner.show', $item) }}">Kuesioner Pra-Donor</a>

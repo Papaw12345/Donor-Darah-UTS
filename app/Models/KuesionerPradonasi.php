@@ -21,13 +21,23 @@ class KuesionerPradonasi extends Model
     protected $fillable = [
         'id_pemesanan',
         'waktu_pengisian',
+        'status_tinjauan',
+        'id_petugas_peninjau',
+        'waktu_tinjauan',
+        'alasan_tinjauan',
     ];
 
     protected function casts(): array
     {
         return [
             'waktu_pengisian' => 'datetime',
+            'waktu_tinjauan' => 'datetime',
         ];
+    }
+
+    public function petugasPeninjau(): BelongsTo
+    {
+        return $this->belongsTo(Petugas::class, 'id_petugas_peninjau', 'id_petugas');
     }
 
     public function pemesananDonor(): BelongsTo

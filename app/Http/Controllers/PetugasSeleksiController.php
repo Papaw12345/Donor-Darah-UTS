@@ -41,6 +41,7 @@ class PetugasSeleksiController extends Controller
             'pendonor.golonganDarah',
             'jadwalPelayanan',
             'kuesionerPradonasi.jawabanKuesioner',
+            'kuesionerPradonasi.petugasPeninjau',
             'seleksiDonor.petugas',
             'seleksiDonor.penyumbangan',
         ]);

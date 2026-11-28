@@ -598,7 +598,7 @@ class Phase8BCheckinPetugasTest extends TestCase
             $questionnaire = KuesionerPradonasi::create([
                 'id_pemesanan' => $booking->id_pemesanan,
                 'waktu_pengisian' => '2026-09-15 10:00:00',
-            ]);
+            ])->fresh();
         }
 
         if ($withDetailedAnswer && $questionnaire !== null) {

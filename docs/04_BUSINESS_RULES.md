@@ -563,6 +563,24 @@ Aturan ini tidak menambahkan cascade delete, tidak menghapus jawaban historical,
 
 ---
 
+## 28A. Penahanan Awal dan Tinjauan Kuesioner (Revisi B2)
+
+Dasar: Permenkes 91/2015 Lampiran hlm 53 (respons kuesioner dikaji petugas terlatih), hlm 54 (penolakan sementara/permanen beserta penjelasan kepada pendonor), Formulir 3.2 hlm 277-280 (kolom "Diisi oleh Petugas").
+
+- Setiap pertanyaan memiliki `konfigurasi_pemicu`: `BELUM_DIKONFIGURASI`, `TIDAK_MEMICU`, `JIKA_YA`, `JIKA_TIDAK`, atau `SELALU` (khusus jawaban teks). Pertanyaan aktif yang dibuat atau diubah Admin wajib dikonfigurasi.
+- Saat kuesioner dikirim, setiap jawaban menyimpan snapshot `hasil_evaluasi_pemicu` (`MEMICU`, `TIDAK_MEMICU`, `TIDAK_DAPAT_DIEVALUASI`) dan `konfigurasi_pemicu_saat_kirim`. Snapshot tidak pernah dihitung ulang atau diubah. Perlindungan saat ini berada di level model Eloquent (`JawabanKuesioner::updating`); mass update Query Builder atau SQL langsung tidak tercegah dan tidak ada trigger database.
+- Jawaban `MEMICU` atau `TIDAK_DAPAT_DIEVALUASI` (fail-safe bagi pertanyaan belum dikonfigurasi) membuat kuesioner `MENUNGGU_TINJAUAN`; kode check-in tidak diterbitkan dan status pemesanan tetap `TERJADWAL`. Tanpa keduanya, status `TIDAK_PERLU` dan kode terbit seperti sebelumnya.
+- Hanya Petugas aktif dengan `boleh_meninjau_kuesioner` yang dapat melihat antrean/detail dan memutuskan. Keputusan wajib disertai alasan dan dicatat bersama peninjau dan waktu:
+  - `DILANJUTKAN`: kode terbit; ditolak bila waktu pelayanan sudah berakhir (tepat `jam_selesai` masih boleh).
+  - `DITUNDA` / `DITOLAK`: pemesanan menjadi `DIHENTIKAN_PRASELEKSI`, tanpa seleksi dan penyumbangan.
+  - `KEDALUWARSA`: hanya setelah `jam_selesai`; pemesanan menjadi `DIHENTIKAN_PRASELEKSI`.
+  - Setiap keputusan mengirim satu pemberitahuan berisi hasil dan penjelasan Petugas.
+- Pembatalan oleh Pendonor atau pembatalan jadwal oleh Admin mengubah tinjauan `MENUNGGU_TINJAUAN` menjadi `DIBATALKAN` dalam transaksi yang sama.
+- Pemesanan yang tinjauannya masih menunggu tidak dapat ditandai `TIDAK_HADIR`; kasus lewat waktu tampil pada antrean "Lewat Waktu, Belum Ditutup" dan ditutup melalui keputusan Petugas. Status lewat waktu dihitung dari jam server WIB dan tidak disimpan.
+- `DIHENTIKAN_PRASELEKSI` tidak memakan kapasitas jadwal, tetapi mencegah Pendonor yang sama memesan ulang jadwal yang sama.
+- Pertanyaan yang sudah memiliki jawaban tidak dapat diubah teks, kategori, jenis jawaban, maupun konfigurasi pemicunya (konfigurasi hanya boleh ditetapkan sekali dari `BELUM_DIKONFIGURASI`). Seeder menolak keras perubahan atribut bermakna pada pertanyaan bertaut jawaban.
+- Konfigurasi pemicu untuk 41 pertanyaan seeder **belum disahkan secara klinis**; seeder default membiarkannya `BELUM_DIKONFIGURASI` (semua kuesioner ditahan untuk ditinjau). `KonfigurasiPemicuDraftSeeder` berisi draf polaritas dan hanya dijalankan manual.
+
 ## 29. Kode Check-in Dibuat Setelah Prasyarat Pradonasi
 
 ### Aturan yang Sudah Bersumber

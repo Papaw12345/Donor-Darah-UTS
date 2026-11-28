@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalPelayanan;
+use App\Models\PemesananDonor;
 use App\Support\PersediaanDarahQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -215,9 +216,25 @@ class PetugasDashboardController extends Controller
             ->orderBy('ambang_persediaan.id_ambang')
             ->get();
 
+        // Hanya angka agregat; status "lewat waktu" dihitung dari jam server WIB, tidak disimpan.
+        $sekarangWib = CarbonImmutable::now('Asia/Jakarta');
+        $tinjauanMenunggu = PemesananDonor::query()
+            ->where('status_pemesanan', 'TERJADWAL')
+            ->whereHas('kuesionerPradonasi', fn ($query) => $query->where('status_tinjauan', 'MENUNGGU_TINJAUAN'))
+            ->with('jadwalPelayanan')
+            ->get();
+        $jumlahTinjauanLewatWaktu = $tinjauanMenunggu->filter(
+            fn (PemesananDonor $item): bool => $sekarangWib->gt(CarbonImmutable::parse(
+                $item->jadwalPelayanan->tanggal->toDateString().' '.$item->jadwalPelayanan->jam_selesai,
+                'Asia/Jakarta'
+            ))
+        )->count();
+
         return view('petugas.dashboard', [
             'akun' => $akun,
             'petugas' => $petugas,
+            'jumlahTinjauanAktif' => $tinjauanMenunggu->count() - $jumlahTinjauanLewatWaktu,
+            'jumlahTinjauanLewatWaktu' => $jumlahTinjauanLewatWaktu,
             'tanggalAcuan' => $tanggalAcuan,
             'kegiatanHariIni' => $kegiatanHariIni,
             'jumlahPendonorDiproses' => $jumlahPendonorDiproses,

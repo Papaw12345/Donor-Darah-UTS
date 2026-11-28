@@ -20,8 +20,14 @@ class PendonorKodeCheckinController extends Controller
             ->with(['jadwalPelayanan', 'kuesionerPradonasi'])
             ->firstOrFail();
 
+        $statusTinjauan = $pemesananMilikPendonor->kuesionerPradonasi?->status_tinjauan;
+
         $pesanTidakTersedia = $pemesananMilikPendonor->kode_checkin === null
-            ? 'Kode Check-in belum tersedia untuk agenda donor ini.'
+            ? match (true) {
+                $statusTinjauan === 'MENUNGGU_TINJAUAN' => 'Kuesioner Anda sedang menunggu tinjauan Petugas. Kode check-in akan tersedia setelah tinjauan selesai.',
+                in_array($statusTinjauan, ['DITUNDA', 'DITOLAK', 'KEDALUWARSA'], true) => 'Proses donor untuk agenda ini dihentikan pada tahap praseleksi. Penjelasan Petugas tersedia di menu Pemberitahuan.',
+                default => 'Kode Check-in belum tersedia untuk agenda donor ini.',
+            }
             : null;
 
         return view('pendonor.kode-checkin', [

@@ -33,6 +33,7 @@ class PetugasCheckinController extends Controller
                 ->whereHas('jadwalPelayanan', function ($query) use ($sekarangWib): void {
                     $query->whereDate('tanggal', '<=', $sekarangWib->toDateString());
                 })
+                ->whereDoesntHave('kuesionerPradonasi', fn ($query) => $query->where('status_tinjauan', 'MENUNGGU_TINJAUAN'))
                 ->with(['pendonor', 'jadwalPelayanan'])
                 ->orderBy('id_pemesanan')
                 ->get()
@@ -83,7 +84,14 @@ class PetugasCheckinController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $pemesananTerkunci->load('jadwalPelayanan');
+            $pemesananTerkunci->load(['jadwalPelayanan', 'kuesionerPradonasi']);
+
+            // Penahanan yang belum ditinjau bukan ketidakhadiran; ditutup lewat antrean tinjauan (KEDALUWARSA).
+            if ($pemesananTerkunci->kuesionerPradonasi?->status_tinjauan === 'MENUNGGU_TINJAUAN') {
+                throw ValidationException::withMessages([
+                    'pemesanan' => 'Pemesanan ini masih menunggu tinjauan kuesioner sehingga tidak dapat ditandai Tidak Hadir.',
+                ]);
+            }
 
             if ($pemesananTerkunci->status_pemesanan !== 'TERJADWAL'
                 || $pemesananTerkunci->waktu_checkin !== null

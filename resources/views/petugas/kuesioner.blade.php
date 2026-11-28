@@ -16,9 +16,12 @@
             <dl class="identity-panel identity-grid">
                 <div class="identity-item"><dt>Nama Pendonor</dt><dd>{{ $pemesanan->pendonor->nama_lengkap }}</dd></div><div class="identity-item"><dt>Nomor Donor</dt><dd>{{ $pemesanan->pendonor->nomor_donor ?? 'Belum tersedia' }}</dd></div>
                 <div class="identity-item"><dt>Tanggal Jadwal</dt><dd>{{ $pemesanan->jadwalPelayanan->tanggal->toDateString() }}</dd></div>
-                <div class="identity-item"><dt>Waktu Jadwal</dt><dd>{{ $pemesanan->jadwalPelayanan->jam_mulai }} - {{ $pemesanan->jadwalPelayanan->jam_selesai }}</dd></div><div class="identity-item"><dt>Status Kunjungan</dt><dd><span class="status-badge status-success">{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan }}</span></dd></div>
+                <div class="identity-item"><dt>Waktu Jadwal</dt><dd>{{ $pemesanan->jadwalPelayanan->jam_mulai }} - {{ $pemesanan->jadwalPelayanan->jam_selesai }}</dd></div><div class="identity-item"><dt>Status Kunjungan</dt><dd><span class="status-badge status-success">{{ ['TERJADWAL' => 'Terjadwal', 'CHECK_IN' => 'Check-in', 'SELESAI' => 'Selesai', 'DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir', 'DIHENTIKAN_PRASELEKSI' => 'Dihentikan pada Praseleksi'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan }}</span></dd></div>
                 <div class="identity-item"><dt>Kode Check-in</dt><dd class="code-value">{{ $pemesanan->kode_checkin }}</dd></div><div class="identity-item"><dt>Waktu Check-in</dt><dd>{{ $pemesanan->waktu_checkin->format('Y-m-d H:i:s') }}</dd></div>
                 <div class="identity-item"><dt>Waktu Pengisian Kuesioner</dt><dd>{{ $kuesioner->waktu_pengisian->format('Y-m-d H:i:s') }}</dd></div>
+                @if ($kuesioner->status_tinjauan !== null)
+                    <div class="identity-item"><dt>Praseleksi Kuesioner</dt><dd>{{ \App\Support\KuesionerPemicu::STATUS_TINJAUAN[$kuesioner->status_tinjauan] ?? $kuesioner->status_tinjauan }} — seluruh jawaban tetap wajib dikaji Petugas.</dd></div>
+                @endif
             </dl>
         </section>
 

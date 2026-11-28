@@ -300,6 +300,7 @@ class F04MySqlRepresentabilityTest extends TestCase
         return array_replace([
             'teks_pertanyaan' => 'Jelaskan kondisi Anda', 'kategori' => null,
             'jenis_jawaban' => 'TEKS', 'urutan' => 1, 'status_aktif' => true,
+            'konfigurasi_pemicu' => 'TIDAK_MEMICU',
         ], $overrides);
     }
 

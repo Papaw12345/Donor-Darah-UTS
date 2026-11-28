@@ -44,6 +44,17 @@
             </dl>
         </section>
 
+        <section class="page-section" aria-labelledby="tinjauan-kuesioner">
+            <div class="section-header">
+                <div><h2 class="section-title" id="tinjauan-kuesioner">Tinjauan Kuesioner</h2></div>
+                @if ($petugas->boleh_meninjau_kuesioner)<a class="text-link" href="{{ route('petugas.tinjauan-kuesioner.index') }}">Buka Antrean Tinjauan</a>@endif
+            </div>
+            <dl class="dashboard-summary petugas-summary">
+                <div class="dashboard-summary-item"><dt class="summary-label">Menunggu Tinjauan</dt><dd>{{ $jumlahTinjauanAktif }}</dd></div>
+                <div class="dashboard-summary-item"><dt class="summary-label">Lewat Waktu, Belum Ditutup</dt><dd>{{ $jumlahTinjauanLewatWaktu }}</dd></div>
+            </dl>
+        </section>
+
         {{-- Pendonor sedang diproses --}}
         <section class="page-section" aria-labelledby="pendonor-sedang-diproses">
             <div class="section-header">
