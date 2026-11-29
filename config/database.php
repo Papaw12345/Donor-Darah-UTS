@@ -44,6 +44,22 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Data warehouse dashboard analitik: koneksi terpisah, akun read-only. Tanpa fallback ke OLTP.
+        'dw' => [
+            'driver' => env('DW_DB_DRIVER', 'mysql'),
+            'host' => env('DW_DB_HOST', '127.0.0.1'),
+            'port' => env('DW_DB_PORT', '3306'),
+            'database' => env('DW_DB_DATABASE', ''),
+            'username' => env('DW_DB_USERNAME', ''),
+            'password' => env('DW_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? [\PDO::ATTR_TIMEOUT => 3] : [],
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

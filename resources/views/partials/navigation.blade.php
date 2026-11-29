@@ -66,6 +66,7 @@
                     </form>
                 @elseif (auth()->user()->peran === 'ADMIN')
                     <a class="nav-link {{ request()->routeIs('admin.home') ? 'is-active' : '' }}" href="{{ route('admin.home') }}">Dashboard</a>
+                    <a class="nav-link {{ request()->routeIs('admin.analitik') ? 'is-active' : '' }}" href="{{ route('admin.analitik') }}">Analisis Donor</a>
                     <a class="nav-link {{ request()->routeIs('admin.petugas.*') ? 'is-active' : '' }}" href="{{ route('admin.petugas.index') }}">Petugas</a>
                     <a class="nav-link {{ request()->routeIs('admin.jadwal.*') ? 'is-active' : '' }}" href="{{ route('admin.jadwal.index') }}">Jadwal</a>
                     <a class="nav-link {{ request()->routeIs('admin.pertanyaan.*') ? 'is-active' : '' }}" href="{{ route('admin.pertanyaan.index') }}">Pertanyaan</a>

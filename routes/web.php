@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminAmbangPersediaanController;
+use App\Http\Controllers\AdminAnalitikController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminJadwalController;
 use App\Http\Controllers\AdminPertanyaanKuesionerController;
@@ -230,6 +231,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:ADMIN')->group(function () {
         Route::get('/admin', [AdminDashboardController::class, 'index'])
             ->name('admin.home');
+        Route::get('/admin/analitik', [AdminAnalitikController::class, 'index'])
+            ->name('admin.analitik');
 
         Route::get('/admin/petugas', [AdminPetugasController::class, 'index'])
             ->name('admin.petugas.index');

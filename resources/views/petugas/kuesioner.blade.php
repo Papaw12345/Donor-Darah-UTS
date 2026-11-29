@@ -20,7 +20,7 @@
                 <div class="identity-item"><dt>Kode Check-in</dt><dd class="code-value">{{ $pemesanan->kode_checkin }}</dd></div><div class="identity-item"><dt>Waktu Check-in</dt><dd>{{ $pemesanan->waktu_checkin->format('Y-m-d H:i:s') }}</dd></div>
                 <div class="identity-item"><dt>Waktu Pengisian Kuesioner</dt><dd>{{ $kuesioner->waktu_pengisian->format('Y-m-d H:i:s') }}</dd></div>
                 @if ($kuesioner->status_tinjauan !== null)
-                    <div class="identity-item"><dt>Praseleksi Kuesioner</dt><dd>{{ \App\Support\KuesionerPemicu::STATUS_TINJAUAN[$kuesioner->status_tinjauan] ?? $kuesioner->status_tinjauan }} — seluruh jawaban tetap wajib dikaji Petugas.</dd></div>
+                    <div class="identity-item"><dt>Praseleksi Kuesioner</dt><dd>{{ \App\Support\KuesionerPemicu::STATUS_TINJAUAN[$kuesioner->status_tinjauan] ?? $kuesioner->status_tinjauan }}. Seluruh jawaban tetap wajib dikaji Petugas.</dd></div>
                 @endif
             </dl>
         </section>
