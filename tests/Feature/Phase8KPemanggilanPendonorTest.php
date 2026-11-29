@@ -380,6 +380,26 @@ class Phase8KPemanggilanPendonorTest extends TestCase
             ->assertDontSee('type="checkbox"', false);
     }
 
+    public function test_low_stock_contexts_order_golongan_as_text_not_enum_index(): void
+    {
+        // Urutan teks (docs/04): A, AB, B, O lalu NEGATIF sebelum POSITIF. Indeks ENUM MySQL akan memberi A, B, AB, O.
+        $petugas = $this->createPetugas();
+        $komponen = $this->createComponent('PRC', 'Packed Red Cell');
+        $bPos = $this->createBloodGroup('B', 'POSITIF');
+        $abPos = $this->createBloodGroup('AB', 'POSITIF');
+        $aPos = $this->createBloodGroup('A', 'POSITIF');
+        $aNeg = $this->createBloodGroup('A', 'NEGATIF');
+        foreach ([$bPos, $abPos, $aPos, $aNeg] as $golongan) {
+            $this->createThreshold($komponen, $golongan, 0);
+        }
+
+        $rows = $this->actingAs($petugas->akun)->get(route('petugas.pemanggilan.index'))->assertOk()
+            ->viewData('persediaanRendah')
+            ->map(fn (object $row): string => $row->abo.'|'.$row->rhesus)->all();
+
+        $this->assertSame(['A|NEGATIF', 'A|POSITIF', 'AB|POSITIF', 'B|POSITIF'], $rows);
+    }
+
     private function createAccount(string $role = 'PENDONOR', string $status = 'AKTIF'): Akun
     {
         $number = ++$this->sequence;
