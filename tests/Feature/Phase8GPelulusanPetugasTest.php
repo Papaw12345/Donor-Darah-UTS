@@ -165,7 +165,7 @@ class Phase8GPelulusanPetugasTest extends TestCase
         $this->assertSame('0', $zero->fresh()->catatan_pelulusan);
 
         $arrayInput = $this->createFixture()['unit'];
-        $arrayBefore = $arrayInput->getAttributes();
+        $arrayBefore = $arrayInput->fresh()->getAttributes();
 
         $this->actingAs($petugas->akun)
             ->post(route('petugas.pelulusan.store', $arrayInput), [
@@ -184,7 +184,7 @@ class Phase8GPelulusanPetugasTest extends TestCase
         $target = $this->createFixture(['tanggal_kedaluwarsa' => '2020-01-01', 'waktu_distribusi' => '2026-01-02 03:04:05']);
         $other = $this->createFixture();
         $unit = $target['unit'];
-        $unitBefore = $unit->getAttributes();
+        $unitBefore = $unit->fresh()->getAttributes();
         $relatedBefore = $this->relatedAttributes($target);
         $unitCount = UnitKomponenDarah::query()->count();
         $notificationCount = DB::table('pemberitahuan')->count();
@@ -218,7 +218,7 @@ class Phase8GPelulusanPetugasTest extends TestCase
         $firstPetugas = $this->createPetugas();
         $secondPetugas = $this->createPetugas();
         $unit = $this->createFixture()['unit'];
-        $unchanged = $unit->getAttributes();
+        $unchanged = $unit->fresh()->getAttributes();
 
         $this->actingAs($firstPetugas->akun)->post(route('petugas.pelulusan.store', $unit), $this->payload('DITOLAK', '  Hasil pertama  '))
             ->assertRedirect(route('petugas.pelulusan.show', $unit));

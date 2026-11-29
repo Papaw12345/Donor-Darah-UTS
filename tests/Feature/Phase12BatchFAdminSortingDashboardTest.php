@@ -236,7 +236,8 @@ class Phase12BatchFAdminSortingDashboardTest extends TestCase
         DB::enableQueryLog();
         $response = $this->actingAs($admin)->get(route('admin.ambang.index'))->assertOk();
         $orderedQuery = collect(DB::getQueryLog())->pluck('query')->first(
-            fn (string $query): bool => str_contains($query, 'join "jenis_komponen_darah"')
+            // tanda kutip identifier berbeda per driver (SQLite ", MySQL `); dinormalkan sebelum dicari
+            fn (string $query): bool => str_contains(str_replace(['"', '`'], '', $query), 'join jenis_komponen_darah')
         );
         DB::disableQueryLog();
         $this->assertNotNull($orderedQuery);

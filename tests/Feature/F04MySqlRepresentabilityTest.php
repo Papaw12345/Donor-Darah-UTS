@@ -29,8 +29,15 @@ class F04MySqlRepresentabilityTest extends TestCase
         parent::setUp();
 
         $this->travelTo(CarbonImmutable::parse('2026-09-15 03:00:00', 'UTC'));
-        $this->assertSame('sqlite', config('database.default'));
-        $this->assertSame(':memory:', config('database.connections.sqlite.database'));
+        // Hanya database uji terisolasi: SQLite memori atau MySQL TEST udd_g2_phpunit (phpunit.mysql-g2.xml).
+        // Di MySQL, batas INT/TEXT diuji terhadap mesin sebenarnya, bukan hanya aturan aplikasi.
+        $driver = config('database.default');
+        $this->assertContains($driver, ['sqlite', 'mysql']);
+        if ($driver === 'mysql') {
+            $this->assertSame('udd_g2_phpunit', \Illuminate\Support\Facades\DB::connection()->getDatabaseName());
+        } else {
+            $this->assertSame(':memory:', config('database.connections.sqlite.database'));
+        }
     }
 
     public function test_kapasitas_signed_int_maximum_on_create_and_update(): void

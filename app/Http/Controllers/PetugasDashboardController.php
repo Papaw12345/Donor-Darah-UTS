@@ -211,8 +211,8 @@ class PetugasDashboardController extends Controller
             ->lowStockBaseQuery($tanggalAcuan)
             ->orderBy('jenis_komponen_darah.kode_komponen')
             ->orderBy('jenis_komponen_darah.nama_komponen')
-            ->orderBy('golongan_darah.abo')
-            ->orderBy('golongan_darah.rhesus')
+            ->orderByRaw('CAST(golongan_darah.abo AS CHAR)')
+            ->orderByRaw('CAST(golongan_darah.rhesus AS CHAR)')
             ->orderBy('ambang_persediaan.id_ambang')
             ->get();
 

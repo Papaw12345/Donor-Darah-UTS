@@ -491,7 +491,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
         ]);
         $answer = $questionnaire->jawabanKuesioner()->sole();
         $before = [
-            'donor' => $donor->getAttributes(),
+            'donor' => $donor->fresh()->getAttributes(),
             'booking' => $booking->fresh()->getAttributes(),
             'schedule' => $booking->jadwalPelayanan->getAttributes(),
             'questionnaire' => $questionnaire->getAttributes(),
@@ -584,7 +584,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
         [$donor, $booking, $questionnaire, $question] = $this->createValidFixture();
         $answer = $questionnaire->jawabanKuesioner()->sole();
         $before = [
-            'donor' => $donor->getAttributes(),
+            'donor' => $donor->fresh()->getAttributes(),
             'booking' => $booking->getAttributes(),
             'schedule' => $booking->jadwalPelayanan->getAttributes(),
             'questionnaire' => $questionnaire->getAttributes(),

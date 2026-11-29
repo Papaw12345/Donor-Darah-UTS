@@ -278,7 +278,7 @@ class Phase8CKuesionerPetugasTest extends TestCase
         $answer = $questionnaire->jawabanKuesioner()->sole();
         $schedule = $booking->jadwalPelayanan;
         $before = [
-            'donor' => $donor->getAttributes(),
+            'donor' => $donor->fresh()->getAttributes(),
             'booking' => $booking->getAttributes(),
             'schedule' => $schedule->getAttributes(),
             'questionnaire' => $questionnaire->getAttributes(),

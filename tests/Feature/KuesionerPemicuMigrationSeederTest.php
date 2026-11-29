@@ -164,7 +164,28 @@ class KuesionerPemicuMigrationSeederTest extends TestCase
             $this->assertSame('DIHENTIKAN_PRASELEKSI', $kept->fresh()->status_pemesanan);
         }
 
-        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        $this->assertSame([], $this->pelanggaranForeignKey());
+    }
+
+    /** Baris anak yang merujuk induk yang tidak ada. SQLite: PRAGMA foreign_key_check; MySQL: cek setiap FK dari information_schema. */
+    private function pelanggaranForeignKey(): array
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return DB::select('PRAGMA foreign_key_check');
+        }
+        $pelanggaran = [];
+        $fks = DB::select('SELECT TABLE_NAME AS t, COLUMN_NAME AS c, REFERENCED_TABLE_NAME AS rt, REFERENCED_COLUMN_NAME AS rc
+            FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL');
+        $this->assertNotEmpty($fks, 'MySQL harus mempunyai foreign key untuk diperiksa');
+        foreach ($fks as $fk) {
+            $n = DB::table($fk->t.' as anak')->leftJoin($fk->rt.' as induk', 'anak.'.$fk->c, '=', 'induk.'.$fk->rc)
+                ->whereNotNull('anak.'.$fk->c)->whereNull('induk.'.$fk->rc)->count();
+            if ($n > 0) {
+                $pelanggaran[] = "{$fk->t}.{$fk->c} -> {$fk->rt}.{$fk->rc}: {$n}";
+            }
+        }
+
+        return $pelanggaran;
     }
 
     private function answer(PertanyaanKuesioner $question): void

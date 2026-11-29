@@ -206,9 +206,9 @@ class Phase8HDistribusiPetugasTest extends TestCase
         $target = $this->createFixture(['nomor_unit' => 'TARGET-DISTRIBUSI']);
         $other = $this->createFixture(['nomor_unit' => 'OTHER-DISTRIBUSI']);
         $unit = $target['unit'];
-        $unitBefore = $unit->getAttributes();
+        $unitBefore = $unit->fresh()->getAttributes();
         $relatedBefore = $this->relatedAttributes($target);
-        $otherBefore = $other['unit']->getAttributes();
+        $otherBefore = $other['unit']->fresh()->getAttributes();
         $unitCount = UnitKomponenDarah::query()->count();
         $notificationCount = DB::table('pemberitahuan')->count();
 
@@ -293,7 +293,7 @@ class Phase8HDistribusiPetugasTest extends TestCase
                 ? ['waktu_distribusi' => '2026-09-15 12:00:00']
                 : [];
             $unit = $this->createFixture($overrides, $status)['unit'];
-            $before = $unit->getAttributes();
+            $before = $unit->fresh()->getAttributes();
 
             $this->actingAs($firstPetugas->akun)
                 ->post(route('petugas.distribusi.store', $unit))

@@ -51,8 +51,8 @@ class PetugasPersediaanController extends Controller
                 'persediaan.jumlah_persediaan',
             ])
             ->orderBy('jenis_komponen_darah.kode_komponen')
-            ->orderBy('golongan_darah.abo')
-            ->orderBy('golongan_darah.rhesus')
+            ->orderByRaw('CAST(golongan_darah.abo AS CHAR)')
+            ->orderByRaw('CAST(golongan_darah.rhesus AS CHAR)')
             ->orderBy('persediaan.id_jenis_komponen')
             ->orderBy('persediaan.id_golongan_darah')
             ->get();

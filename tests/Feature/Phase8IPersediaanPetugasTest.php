@@ -190,6 +190,23 @@ class Phase8IPersediaanPetugasTest extends TestCase
         );
     }
 
+    public function test_abo_order_is_text_ascending_on_every_driver_not_enum_index(): void
+    {
+        // docs/04 Phase 8I: abo menaik tanpa urutan ABO khusus. MySQL mengurutkan ENUM menurut indeks (A, B, AB, O);
+        // urutan yang dikunci adalah teks menaik (A, AB, B, O), sama di SQLite dan MySQL.
+        $petugas = $this->createPetugas();
+        $workflow = $this->createWorkflow($petugas);
+        $prc = $this->createComponent('PRC', 'Packed Red Cell');
+        foreach (['O', 'B', 'AB', 'A'] as $abo) {
+            $this->createUnit($workflow, $prc, $this->createBloodGroup($abo, 'POSITIF'));
+        }
+
+        $urutan = $this->actingAs($petugas->akun)->get(route('petugas.persediaan.index'))->assertOk()
+            ->viewData('persediaan')->pluck('abo')->all();
+
+        $this->assertSame(['A', 'AB', 'B', 'O'], $urutan);
+    }
+
     public function test_groups_use_the_locked_database_ascending_order(): void
     {
         $petugas = $this->createPetugas();
