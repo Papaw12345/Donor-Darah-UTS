@@ -121,7 +121,7 @@ Database TEST memuat 91.599 baris resmi + 15 baris `KHUSUS_TEST` dari `WilayahKh
 | 13 | Pemuatan | CSV -> importer PHP `scripts/uas/sintetis/import_sintetis.php`: guard identitas DB (`udd_g2_test` @3307, datadir TEST), mengosongkan 16 tabel TEST, memuat master wilayah lewat seeder resmi, lalu insert CSV. **Bukan** Laravel seeder untuk data transaksi |
 | 14 | Row count | pendonor 412, akun 419, petugas 6, jadwal 365, pemesanan 1.266, kuesioner 1.175, jawaban 48.175, seleksi 1.038, penyumbangan 877, unit 1.691, ambang 26, pemberitahuan 30, wilayah 91.614 |
 | 15 | Integritas | 12 pemeriksaan importer = 0 (orphan, snapshot bukan kelurahan, rantai wilayah tidak 4 tingkat, check-in di luar jam, golongan unit beda pendonor, dst.) |
-| 16 | Determinisme | dibangkitkan ulang 29-11-2026: 13/13 CSV identik byte dengan `out_demo_seed7`; unit test generator 22/22 |
+| 16 | Determinisme | dibangkitkan ulang 29-11-2026: 13/13 CSV identik byte dengan `out_demo_seed7`; unit test generator 22 jalan, 0 skip pada tata letak runtime; sesudah dipindah ke repo 4 test sempat di-skip karena path CSV lama, diperbaiki sehingga 22 jalan, 0 gagal, 0 skip (`docs/uas/evidence/hasil_uji_worktree/23_generator_path_final.txt`) |
 | 17 | Bangkit ulang | `python -I gen_dummy_oltp_v2.py --out <dir> --seed 7 --wilayah-resmi <kandidat_wilayah_final.csv>` lalu `php import_sintetis.php <dir> <laporan> <csv_master> <sha256>` |
 | 18 | Pemulihan | dump OLTP TEST dipulihkan ke DB baru dan dibandingkan: 17/17 tabel identik (Lampiran E) |
 
@@ -210,11 +210,12 @@ Halaman "Analisis Pelayanan Donor dan Persediaan Darah" (menu "Analisis Donor"):
 | Suite SQLite | 483 test: 482 lulus, 1 skip (T-F3-8, khusus MySQL; dijalankan dan lulus di suite MySQL) |
 | Suite MySQL (`udd_g2_phpunit` @3307) | **483/483 lulus**, exit 0 (sebelumnya 25 gagal; Lampiran D) |
 | Suite pada salinan integrasi `main` + 4 patch + test urutan golongan (final, 29-11-2026) | SQLite 485 test: 484 lulus + 1 skip; MySQL 485/485 (lihat `docs/uas/04_HASIL_PENGUJIAN_FINAL.md`) |
+| Regresi pada worktree Git `review/uas-integrasi` (29-11-2026 malam) | PHPUnit 485 (SQLite 484+1 skip, MySQL 485/485); sesudah pengaman koneksi 492 (SQLite 491+1 skip, MySQL 492/492); migration 10 PASS; E2E 54/54, warehouse mati 10/10, wilayah 6/6; ETL exit 0; integritas 30 PASS; MDX identik; JPivot 7/7 + 4/4; cold start lulus. Rinci: `docs/uas/04_HASIL_PENGUJIAN_FINAL.md` |
 | E2E browser | 54/54 (DEVELOPMENT, salinan integrasi, cold start 3x), warehouse mati 10/10, JPivot 7/7 |
 | Rekonsiliasi | Laravel vs SQL DW vs OLTP vs MDX: 25 KPI selisih 0; DW vs OLTP 15 KPI selisih 0 |
 | Privasi wilayah | 40 tampilan, 0 pelanggaran; penjagaan URL wilayah gabungan |
 | Restore | dump DW 9/9 tabel data identik; OLTP 17/17 identik; source dari arsip 482 test lulus |
-| Determinisme data | 13/13 CSV identik; unit test generator 22/22 |
+| Determinisme data | 13/13 CSV identik; unit test generator 22 jalan, 0 skip pada tata letak runtime; sesudah dipindah ke repo 4 test sempat di-skip karena path CSV lama, diperbaiki sehingga 22 jalan, 0 gagal, 0 skip (`docs/uas/evidence/hasil_uji_worktree/23_generator_path_final.txt`) |
 | Migration G2 pada skema UTS | up, rollback, up: data lama utuh, kolom baru NULL, FK menolak kode asing |
 
 ## Bab 13. Panduan menjalankan aplikasi
@@ -242,15 +243,15 @@ Tiga fakta, lima dimensi, ETL Pentaho beserta rekonsiliasi, tiga cube Mondrian, 
 | C02 | `.../C02_registrasi_sesudah_dev_g2.png` | DEV (G2 v5, sebelum patch G2-UI) | form registrasi | kondisi sesudah G2 | 4 dropdown domisili; judul "(lanjutan)" | 4 |
 | C03 | `.../C03_registrasi_sesudah_g2_ui.png` | DEV + patch G2-UI | form registrasi | judul bagian dirapikan | Alamat > Domisili administratif > Kontak dan pekerjaan | 4 |
 | J-final | `_demo_evidence/J_final/` | DEV final | E2E, warehouse mati, JPivot | regresi akhir | 54/54, 10/10, 7/7 | 12 |
-| S01-S12 | `DEMO_PAKET/04_pentaho/screenshot_spoon/` | ktr final (posisi gambar v2) | diagram job dan 11 transformasi | proses ETL | lengkap | 8 |
+| S01-S12 | arsip `DEMO_PAKET/04_pentaho/screenshot_spoon/`; digantikan SF01-SF19 di `docs/uas/evidence/spoon_final/` | ktr final (posisi gambar v2) | diagram job dan 11 transformasi | proses ETL | lengkap | 8 |
 | S20-S24, S30, S30b, S31, S32 | `DEMO_PAKET/04_pentaho/screenshot_spoon_gui_pemilik/` | ktr final, run 29-11-2026 10.21-10.34 | dialog lookup SK, Insert/Update, koneksi (sandi tersamar), job metrics, log | konfigurasi dan eksekusi | sesuai; Errors 0 | 8 |
-| W01-W06 | arsip lama, TIDAK dipakai sebagai bukti final (nama Schema lama); diambil ulang pada sesi GUI berikutnya | Workbench 3.14, skema sebelum caption | koneksi, skema, hierarki, measure, MDX | Mondrian GUI | 1,266/408/831/331,450; 799/339/128 | 9 |
+| W01-W06 | arsip lama, TIDAK dipakai sebagai bukti final (nama Schema lama); digantikan WF01-WF07 di `docs/uas/evidence/workbench_final/` | Workbench 3.14, skema sebelum caption | koneksi, skema, hierarki, measure, MDX | Mondrian GUI | 1,266/408/831/331,450; 799/339/128 | 9 |
 | J01-J07 (F) | `DEMO_PAKET/05_mondrian/jpivot_F/` | Mondrian 3.5, sebelum caption | drill, roll-up, pivot, slice, persediaan | OLAP | 7/7 | 9 |
 | J01-J07 (I) | `DEMO_PAKET/09_istilah_I/jpivot_istilah/` | Mondrian 3.5, caption UDD | sama, nama tampilan baru | OLAP | 7/7, angka sama | 9 |
 | F01-F07, F10 | `DEMO_PAKET/03_screenshot_laravel/F/` | dashboard v2 | halaman analisis | UI | 54/54 | 11 |
 | H run1-3 | `DEMO_PAKET/08_rehearsal_final_H/` | dashboard v2 + label bulan berjalan | cold start | UI | 54/54 x3 | 11-12 |
 | I istilah | `DEMO_PAKET/09_istilah_I/e2e_istilah/` | dashboard v3 (istilah) | halaman analisis | UI | 54/54 | 11 |
-Bukti final di repository: `docs/uas/evidence/` (laravel F01-F07 dan R01-R07, jpivot J01-J07 dengan nama Schema final, spoon S01-S12 dan S20-S32). Screenshot lama dipertahankan dengan folder per versi di arsip; tidak ada screenshot yang diedit.
+Bukti final di repository: `docs/uas/evidence/` (laravel F01-F07 dan R01-R07, jpivot J01-J07 dengan nama Schema final, spoon_final SF01-SF19 dan workbench_final WF01-WF07 dari sesi GUI 29/30-11-2026 dengan file worktree, lihat `docs/uas/evidence/GUI_FINAL_MANIFEST.md`; arsip spoon S01-S32). Screenshot lama dipertahankan dengan folder per versi di arsip; tidak ada screenshot yang diedit.
 
 ## Lampiran B. Matriks lineage
 | KPI Laravel | Query (AnalitikDw) | Kolom DW | Transformasi | Kolom OLTP | Cube/measure |
@@ -283,7 +284,7 @@ Hasil akhir (29-11-2026 malam, sesudah 2 test urutan tambahan): MySQL 485/485, S
 Log: `udd_g2_dev/_demo_evidence/K_test/B_uji_restore.log`. Dump DW dari arsip: 9 tabel data identik; `etl_run` berbeda karena dua run tambahan dari Spoon sesudah dump. Dump OLTP: 17/17 tabel identik (berkas dump dihapus sesudah uji karena memuat hash akun). Source dari arsip nonrahasia + `.env` baru: 482 test lulus. Database uji dihapus kembali.
 
 ## Lampiran F. Gladi integrasi (tanpa mengubah repository)
-**Pembaruan final (29-11-2026 malam):** keempat patch diterapkan bersama pada `git archive main@d6cd6dd` (tanpa `.rej`); isi identik dengan DEVELOPMENT (3 file dashboard hanya berbeda akhir baris CRLF/LF; repo memakai `eol=lf`). SQLite 482+1 skip dan MySQL 483/483 sebelum test tambahan; uji migration 12/12; E2E 54/54 dan warehouse mati 10/10; screenshot final 5/5. Log: `docs/uas/evidence/hasil_uji/`.
+**Pembaruan final (29-11-2026 malam):** keempat patch diterapkan bersama pada `git archive main@d6cd6dd` (tanpa `.rej`); isi identik dengan DEVELOPMENT (3 file dashboard hanya berbeda akhir baris CRLF/LF; repo memakai `eol=lf`). SQLite 482+1 skip dan MySQL 483/483 sebelum test tambahan; uji migration 10 PASS / 0 gagal (koreksi: sebelumnya tertulis 12/12); E2E 54/54 dan warehouse mati 10/10; screenshot final 5/5. Log: `docs/uas/evidence/hasil_uji/`.
 
 Catatan gladi sebelumnya:
 1. Salinan bersih `main@d6cd6dd` (`git archive`, baca-saja).
@@ -293,6 +294,6 @@ Catatan gladi sebelumnya:
 5. Test pada salinan integrasi: SQLite 481+1 skip, MySQL 482/482; E2E 54/54.
 
 ## Lampiran G. Relokasi lingkungan DEVELOPMENT (SELESAI 29-11-2026)
-Dilaksanakan atas izin pemilik: backup `mysqldump --single-transaction`, shutdown bersih (`innodb_fast_shutdown=0`, log "Shutdown complete"), salin ke `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME` (ACL: pemilik, Administrators, SYSTEM), verifikasi SHA-256 per file, checksum 67 tabel identik, integritas 29/29, E2E 54/54, ETL, JPivot 7/7, cold start. Folder Temp lama tidak dihapus. Rencana awal:
+Dilaksanakan atas izin pemilik: backup `mysqldump --single-transaction`, shutdown bersih (`innodb_fast_shutdown=0`, log "Shutdown complete"), salin ke `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME` (ACL: pemilik, Administrators, SYSTEM), verifikasi SHA-256 per file, checksum 67 tabel identik, integritas 30 PASS / 0 gagal (koreksi: sebelumnya tertulis 29/29), E2E 54/54, ETL, JPivot 7/7, cold start. Folder Temp lama tidak dihapus. Rencana awal:
 Isi yang dipindah (sekitar 0,8 GB) dari folder sementara ke lokasi lokal permanen di luar repository dan OneDrive, misalnya `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME`: `udd_g2_dev` (termasuk `.env`), `poc` (skrip, `mysql\data` datadir TEST, `secrets`, `tomcat-base`), `dw_demo`, `generator`, `wilayah_parser`, `ref_wilayah`, `e2e`.
 Langkah (setelah izin): hentikan layanan TEST; salin; batasi akses folder hanya untuk akun Windows pemilik (`icacls <folder> /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F"`); ubah 5 jalur absolut di `poc\mysql\poc-my.ini`; buat ulang `spoon_open.cmd` lewat skrip; jalankan cold start dan E2E dari lokasi baru; folder lama tidak dihapus sampai pemilik memutuskan.

@@ -1,0 +1,6 @@
+SESUDAH perbaikan path (worktree):
+OK
+jalan 22 gagal 0 skip 0
+Runtime lama (tata letak asli, sebagai pembanding):
+OK
+jalan 22 gagal 0 skip 0

@@ -1,0 +1,28 @@
+=== uji migration 2026-11-29T22:37:01+07:00 DB=udd_uji_migrasi_main @3307
+migration UTS Ran: 17
+isi sebelum: 3 3 3 0 0 0 | cek=691868249 4111664352 56fd93f63686ebd679cd39274721545f
+PASS sebelum: 3 akun 3 pendonor 3 pemesanan, belum ada kolom/tabel G2 (3 3 3 0 0 0)
+pending di salinan integrasi: 2
+
+ 2026_11_29_000001_create_wilayah_administrasi_table .. 138.34ms DONE
+ 2026_11_29_000002_add_domisili_kelurahan_columns .. 266.24ms DONE
+
+PASS sesudah up: baris tetap, kolom + tabel G2 ada (3 3 3 1 1 1)
+PASS sesudah up: data lama tidak berubah (checksum) (691868249 4111664352 56fd93f63686ebd679cd39274721545f)
+PASS data lama: domisili NULL (belum terpetakan) (3 3)
+PASS FK menolak kode kelurahan yang tidak ada di master (0)
+
+ 2026_11_29_000002_add_domisili_kelurahan_columns .. 282.78ms DONE
+ 2026_11_29_000001_create_wilayah_administrasi_table .. 22.78ms DONE
+
+PASS sesudah rollback 2: kembali ke skema UTS, baris tetap (3 3 3 0 0 0)
+PASS sesudah rollback: data lama identik (691868249 4111664352 56fd93f63686ebd679cd39274721545f)
+
+ 2026_11_29_000001_create_wilayah_administrasi_table .. 132.98ms DONE
+ 2026_11_29_000002_add_domisili_kelurahan_columns .. 483.06ms DONE
+
+PASS migrate ulang: kolom + tabel G2 ada lagi (3 3 3 1 1 1)
+PASS migrate ulang: data lama identik (691868249 4111664352 56fd93f63686ebd679cd39274721545f)
+PASS migration Ran total (17 UTS + 2 G2) (19)
+RINGKASAN gagal=0
+pembersihan: grant dicabut, DB uji dihapus 2026-11-29T22:37:09+07:00

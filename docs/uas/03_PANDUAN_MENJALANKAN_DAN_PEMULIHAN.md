@@ -26,7 +26,9 @@ Ctrl+C pada terminal Laravel; `& "..\poc\poc_tomcat.ps1" stop`; `& "..\poc\poc_m
 
 ## 4. Pengujian
 - SQLite: `php vendor/bin/phpunit -c phpunit.xml`
-- MySQL TEST: `php vendor/bin/phpunit -c phpunit.mysql-g2.xml` (DB `udd_g2_phpunit` di 3307)
+- MySQL TEST: `php vendor/bin/phpunit -c phpunit.mysql-g2.xml` (DB `udd_g2_phpunit` di 3307); `.env` harus menunjuk 127.0.0.1:3307. Dengan `.env` operasional suite berhenti sebelum menyentuh database (`tests/TestCase.php`).
+- Uji migration G2 berpengaman: `bash scripts/uas/runtime/uji_migrasi_g2.sh` (`UTS_DIR` = pohon `main` + `.env` TEST, `G2_DIR` = worktree); berhenti bila port/datadir bukan TEST; DB uji selalu dihapus.
+- Importer data sintetis: jalankan salinan runtime `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\generator\import_sintetis.php` (pengaman `@@port = 3307` dan datadir runtime); salinan di repo untuk dokumentasi.
 - Browser E2E (Python 3.12 + Playwright, dijalankan dari folder runtime): `python -I e2e\e2e_analisis_v2.py http://127.0.0.1:8010 normal <dir_bukti>`
 - Integritas dan rekonsiliasi: `python -I scripts/uas/runtime/integritas.py <root.cnf> database/warehouse/20_rekonsiliasi_mdx_dw_oltp.sql`
 - Pemindaian rahasia (nilai asli dari folder rahasia runtime, pola kredensial umum, path sensitif; exit 1 bila ada temuan, nilai tidak pernah dicetak): `python -I scripts/uas/runtime/scan_rahasia.py <folder>` atau `--akar <folder> --daftar <file_daftar_path>`

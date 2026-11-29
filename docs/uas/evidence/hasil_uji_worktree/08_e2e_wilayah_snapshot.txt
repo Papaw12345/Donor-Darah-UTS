@@ -1,0 +1,8 @@
+checksum sebelum: 27 tabel (tanpa ['cache', 'cache_locks', 'failed_jobs', 'jobs', 'sessions'])
+PASS W1 dropdown bertingkat terisi lewat AJAX sampai kelurahan
+PASS W2 registrasi tersimpan dengan domisili kelurahan (url=http://127.0.0.1:8010/login)
+PASS W3 pendaftaran jadwal menyimpan snapshot domisili (snapshot=35.78.03.1001)
+PASS W4 profil mengubah domisili pendonor (baru=35.78.03.1002)
+PASS W5 snapshot pendaftaran lama tidak ikut berubah (snapshot=35.78.03.1001)
+PASS W6 pembersihan: checksum OLTP dan DW sama dengan sebelum uji (beda=[])
+RINGKAS wilayah: 6 PASS / 0 FAIL

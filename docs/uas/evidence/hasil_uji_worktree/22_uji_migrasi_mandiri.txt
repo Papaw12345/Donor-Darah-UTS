@@ -1,0 +1,38 @@
+=== NEGATIF: DB_PORT=3306 dari environment
+BERHENTI: konfigurasi Laravel di /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/integrasi_final/main_asli bukan TEST 3307 (mysql|127.0.0.1|3306|udd_uji_migrasi_main)
+exit=3
+DB uji ada sesudah uji negatif: 0
+
+=== POSITIF
+pengaman: root.cnf -> 3307 datadir runtime; Laravel UTS dan G2 -> mysql|127.0.0.1|3307|udd_uji_migrasi_main
+
+=== uji migration 2026-11-29T23:09:18+07:00 DB=udd_uji_migrasi_main @3307
+migration UTS Ran: 17
+isi sebelum: 3 3 3 0 0 0 | cek=691868249 4111664352 56fd93f63686ebd679cd39274721545f
+PASS sebelum: 3 akun 3 pendonor 3 pemesanan, belum ada kolom/tabel G2 (3 3 3 0 0 0)
+pending di salinan integrasi: 2
+
+ 2026_11_29_000001_create_wilayah_administrasi_table .. 111.20ms DONE
+ 2026_11_29_000002_add_domisili_kelurahan_columns .. 244.92ms DONE
+
+PASS sesudah up: baris tetap, kolom + tabel G2 ada (3 3 3 1 1 1)
+PASS sesudah up: data lama tidak berubah (checksum) (691868249 4111664352 56fd93f63686ebd679cd39274721545f)
+PASS data lama: domisili NULL (belum terpetakan) (3 3)
+PASS FK menolak kode kelurahan yang tidak ada di master (0)
+
+ 2026_11_29_000002_add_domisili_kelurahan_columns .. 298.32ms DONE
+ 2026_11_29_000001_create_wilayah_administrasi_table .. 15.01ms DONE
+
+PASS sesudah rollback 2: kembali ke skema UTS, baris tetap (3 3 3 0 0 0)
+PASS sesudah rollback: data lama identik (691868249 4111664352 56fd93f63686ebd679cd39274721545f)
+
+ 2026_11_29_000001_create_wilayah_administrasi_table .. 108.77ms DONE
+ 2026_11_29_000002_add_domisili_kelurahan_columns .. 243.91ms DONE
+
+PASS migrate ulang: kolom + tabel G2 ada lagi (3 3 3 1 1 1)
+PASS migrate ulang: data lama identik (691868249 4111664352 56fd93f63686ebd679cd39274721545f)
+PASS migration Ran total (17 UTS + 2 G2) (19)
+RINGKASAN gagal=0
+pembersihan: grant dicabut, DB udd_uji_migrasi_main dihapus 2026-11-29T23:09:26+07:00
+exit=0
+DB uji ada sesudah uji positif: 0

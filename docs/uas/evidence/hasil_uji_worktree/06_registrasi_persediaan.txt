@@ -1,0 +1,6 @@
+PASS R01 registrasi HTTP 200 (200)
+PASS R01 urutan bagian registrasi (Informasi akun > Identitas pendonor > Alamat > Domisili administratif > Kontak dan pekerjaan)
+PASS R01 tanpa judul "(lanjutan)"
+PASS R02 persediaan HTTP 200 dan berisi (200, 10 baris)
+PASS R02 dalam tiap komponen: ABO lalu Rhesus urut teks (A, AB, B, O; NEGATIF sebelum POSITIF) (FFP - Fresh Frozen Plasma: A-,A+,AB-,AB+,B-,B+,O-,O+; PRC - Packed Red Cell: A+)
+RINGKAS final: 5 PASS / 0 FAIL

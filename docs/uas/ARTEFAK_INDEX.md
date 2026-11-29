@@ -15,6 +15,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Tampilan | `resources/views/admin/analitik.blade.php`, `resources/views/auth/register.blade.php`, `resources/views/partials/wilayah-select.blade.php`, `resources/views/partials/navigation.blade.php` | Blade + CSS existing |
 | Urutan golongan (K) | `app/Http/Controllers/Petugas{Dashboard,Pemanggilan,Persediaan,PersediaanRendah}Controller.php` | `CAST(... AS CHAR)` |
 | Test | `tests/Feature/AdminAnalitikDwTest.php`, `tests/Feature/G2*Test.php`, `tests/Feature/Phase8*Test.php`, `tests/Feature/F04MySqlRepresentabilityTest.php`, `tests/Feature/TF38PersediaanSnapshotEquivalenceTest.php` | `phpunit.xml` (SQLite), `phpunit.mysql-g2.xml` (MySQL TEST) |
+| Pengaman koneksi suite test | `tests/TestCase.php`, `tests/Support/PengamanKoneksiUji.php`, `tests/Unit/PengamanKoneksiUjiTest.php`, `tests/Feature/PengamanSuiteDatabaseTest.php` | menolak port selain 3307 atau database di luar `UDD_DB_TEST_DIIZINKAN` sebelum `RefreshDatabase` |
 
 ## 2. Data warehouse
 | Artefak | Lokasi |
@@ -34,7 +35,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Contoh variabel koneksi (tanpa sandi) | `etl/pentaho/kettle.properties.example` |
 | Skrip menjalankan Kitchen/Pan; membuka Spoon | `etl/pentaho/demo_pdi.ps1`, `etl/pentaho/spoon_open.cmd` |
 | Pembangkit file `.ktr` | `etl/pentaho/gen_pdi_demo.py` |
-| Screenshot Spoon | `docs/uas/evidence/spoon/` |
+| Screenshot Spoon final (job, 11 transformasi, lookup SK, mapping, koneksi, eksekusi) | `docs/uas/evidence/spoon_final/`, daftar + SHA-256 di `docs/uas/evidence/GUI_FINAL_MANIFEST.md`; arsip lama `docs/uas/evidence/spoon/` |
 
 ## 4. OLAP Mondrian, Schema Workbench, Tomcat/JPivot
 | Artefak | Lokasi |
@@ -46,6 +47,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Konteks Tomcat contoh (sandi diganti placeholder) | `olap/mondrian/tomcat/mondrian.xml.example` |
 | Membuka Schema Workbench | `olap/mondrian/workbench_open.cmd` |
 | Screenshot JPivot | `docs/uas/evidence/jpivot/` |
+| Screenshot Schema Workbench final (schema, cube, hierarki/level, measure, MDX) | `docs/uas/evidence/workbench_final/` |
 
 ## 5. Skrip pendukung
 | Artefak | Lokasi |
@@ -53,7 +55,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Ekstraksi master wilayah dari PDF Kepmendagri | `scripts/uas/wilayah/parse_kepmendagri.py`, `finalisasi.py`, `validasi.py`, `silang_xpdf.py`, `rekap.py`, `baris_tanpa_kode.py` |
 | CSV master wilayah hasil ekstraksi (91.599 baris) | `database/data/wilayah/kandidat_wilayah_final.csv`; hash PDF sumber: `database/data/wilayah/sumber_pdf_sha256.txt` |
 | Generator data sintetis (seed 7) + unit test + importer | `scripts/uas/sintetis/gen_dummy_oltp_v2.py`, `test_gen_dummy_oltp_v2.py`, `import_sintetis.php` |
-| Browser E2E dan screenshot | `scripts/uas/e2e/` |
+| Browser E2E dan screenshot (termasuk `e2e_wilayah_snapshot.py`, `jpivot_penyumbangan.py`) | `scripts/uas/e2e/`; dijalankan dari salinan runtime `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\e2e` (isi identik) karena membaca sandi akun sintetis dari folder rahasia |
 | Runtime TEST (MySQL 3307, Tomcat 8090), uji migration, integritas, checksum, scan rahasia | `scripts/uas/runtime/` |
 
 ## 6. Dokumentasi
@@ -62,7 +64,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Dokumen utama 14 bab + lampiran | `docs/uas/01_DOKUMEN_UTAMA_UTS_KE_UAS.md` |
 | Alur sistem dan penjelasan teknologi | `docs/uas/02_ALUR_SISTEM_DAN_TEKNOLOGI.md` |
 | Panduan menjalankan dan pemulihan | `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md` |
-| Hasil pengujian final | `docs/uas/04_HASIL_PENGUJIAN_FINAL.md`, log/JUnit di `docs/uas/evidence/hasil_uji/` |
+| Hasil pengujian final | `docs/uas/04_HASIL_PENGUJIAN_FINAL.md`; log staging `docs/uas/evidence/hasil_uji/`; log regresi worktree Git `docs/uas/evidence/hasil_uji_worktree/` |
 | Matriks keterlacakan materi kuliah | `docs/uas/05_MATRIKS_MATERI_KULIAH.md` |
 | Panduan presentasi dan demo | `docs/uas/06_PANDUAN_PRESENTASI_DEMO.md` |
 | Masalah terbuka dan keputusan pemilik | `docs/uas/07_MASALAH_TERBUKA.md` |

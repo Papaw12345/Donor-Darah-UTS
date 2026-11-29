@@ -1,0 +1,8 @@
+MASTER -> C:\Users\fawwaz\UAS_BASDAT_INTEGRASI_REPO\database\data\wilayah\kandidat_wilayah_final.csv
+di dalam repo: True
+test_cakupan_surabaya_luar_dan_belum_terpetakan (test_gen_dummy_oltp_v2.ModeDemoWilayahResmi.test_cakupan_surabaya_luar_dan_belum_terpetakan) ... ok
+test_deterministik (test_gen_dummy_oltp_v2.ModeDemoWilayahResmi.test_deterministik) ... ok
+test_label_demo (test_gen_dummy_oltp_v2.ModeDemoWilayahResmi.test_label_demo) ... ok
+test_semua_kode_domisili_ada_di_master_dan_tanpa_kode_uji (test_gen_dummy_oltp_v2.ModeDemoWilayahResmi.test_semua_kode_domisili_ada_di_master_dan_tanpa_kode_uji) ... ok
+OK
+jalan 22 gagal 0 skip 0

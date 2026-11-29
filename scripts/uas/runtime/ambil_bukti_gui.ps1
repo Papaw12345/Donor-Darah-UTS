@@ -4,8 +4,8 @@
 #   Contoh: & .\ambil_bukti_gui.ps1 -Kode S20                       (otomatis: dialog Java terbaru selain jendela utama)
 #           & .\ambil_bukti_gui.ps1 -Kode S30 -Judul 'Spoon -'       (jendela utama Spoon)
 #           & .\ambil_bukti_gui.ps1 -Daftar                         (hanya menampilkan judul jendela Java yang terlihat)
-param([string]$Kode, [string]$Judul, [switch]$Daftar)
-$Out = Join-Path $PSScriptRoot 'shots_owner'
+param([string]$Kode, [string]$Judul, [switch]$Daftar, [string]$Folder = 'shots_owner')
+$Out = Join-Path $PSScriptRoot $Folder
 New-Item -ItemType Directory -Force $Out | Out-Null
 Add-Type -AssemblyName System.Drawing
 if (-not ('BuktiWin' -as [type])) {

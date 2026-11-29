@@ -1,0 +1,6 @@
+
+OK (skipped=4)
+unittest jalan 22 gagal 0
+run1 exit=0 csv=13
+run2 exit=0 csv=13
+DETERMINISME: semua file run1 = run2

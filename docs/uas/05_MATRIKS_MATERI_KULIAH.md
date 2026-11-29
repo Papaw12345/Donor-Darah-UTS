@@ -21,7 +21,7 @@ Kolom "Dasar": **D** = materi dosen; **K** = keputusan desain kelompok; **R** = 
 |---|---|---|---|---|---|---|
 | Aplikasi UDD berlapis MVC | Model-View-Controller | `05_MVC_LARAVEL_DESAIN/4. Web programming MVC.pptx` | slide 3-5, 9-11 (Model, View, Controller), 19 (Laravel MVC PHP) | D | `app/Models`, `app/Http/Controllers`, `resources/views` | R03-R07 |
 | Template tampilan | Blade | `4. Web programming MVC.pptx` | slide 32 | D | `resources/views/**/*.blade.php` | F01, R01 |
-| Struktur folder, migration, routing | Struktur Laravel | `4. Web programming MVC.pptx` | slide 24-25, 28-30 | D | `database/migrations`, `routes/web.php` | uji migration 12/12 |
+| Struktur folder, migration, routing | Struktur Laravel | `4. Web programming MVC.pptx` | slide 24-25, 28-30 | D | `database/migrations`, `routes/web.php` | uji migration 10 PASS |
 | CRUD dan peran pengguna | CRUD, user roles | `05_MVC_LARAVEL_DESAIN/6. CRUD in Laravel.pptx` | slide 2-3, 5-8 | D | CRUD jadwal/petugas existing; middleware `role:` | R03, R04, E2E 54/54 |
 | Master wilayah relasional (G2) | Desain basis data, PK/FK | `5. Case Study Database Design.pptx` | slide 2 (ERD, physical design) | D | `wilayah_administrasi` + FK `kode_kelurahan` | uji FK menolak kode asing |
 | OLTP sebagai sumber, DW terpisah | DW menampung data dari OLTP, analisis offline | `03_DATA_WAREHOUSE_OLAP/Week 11 OLAP (2).pdf` | hal. 6 | D | DB OLTP `udd_g2_test` terpisah dari `udd_dw_demo` | Bab 7 |
@@ -38,7 +38,7 @@ Kolom "Dasar": **D** = materi dosen; **K** = keputusan desain kelompok; **R** = 
 | Roll-up | rolling up | `Week 11 OLAP (2).pdf`; transkrip | hal. 16; baris 548 (28:29) | D | collapse ke Kota | J04 |
 | Slice dan dice, pivot | slicing-and-dicing, pivot | `Week 11 OLAP (2).pdf` | hal. 18-19 | D | slice tahun 2025 (J06); swap axes (J05); filter tahun + golongan di dashboard (F03) | J05, J06, F03 |
 | ROLAP | OLAP di atas basis data relasional | `Week 11 OLAP (2).pdf` | hal. 25 | D | Mondrian membaca MySQL `udd_dw_demo` | MDX 13 query |
-| Schema Workbench: koneksi, dimensi, hierarki, level, cube, measure, MDX | membuat schema Mondrian | `03_DATA_WAREHOUSE_OLAP/Materi Ajar Proses OLAP (1).pdf` | hal. 2-4 (Workbench, driver, koneksi), 7 (hierarchy dan level dim_waktu), 8-9 (cube, fact table, measure), 10 (MDX Query Editor) | D | `olap/mondrian/udd_dw_demo.xml` | W01-W06 (diambil ulang, lihat masalah terbuka) |
+| Schema Workbench: koneksi, dimensi, hierarki, level, cube, measure, MDX | membuat schema Mondrian | `03_DATA_WAREHOUSE_OLAP/Materi Ajar Proses OLAP (1).pdf` | hal. 2-4 (Workbench, driver, koneksi), 7 (hierarchy dan level dim_waktu), 8-9 (cube, fact table, measure), 10 (MDX Query Editor) | D | `olap/mondrian/udd_dw_demo.xml` | WF01-WF07 (`docs/uas/evidence/workbench_final/`) |
 | Mondrian di Tomcat (JPivot) | konfigurasi webapp Mondrian | `Materi Ajar Proses OLAP (1).pdf`; `10. praktikum OLAP.pdf` | MA hal. 10-11; praktikum hal. 1 (XAMPP untuk Tomcat), hal. 2 (Workbench 3.14), hal. 3 (cube, OLAP view, drill) | D | `olap/mondrian/jpivot/*.jsp`, `olap/mondrian/tomcat/mondrian.xml.example` | J01-J07 |
 | Dashboard dari data warehouse | tampilan dashboard dari DW | transkrip | baris 281 (37:09) | D | `/admin/analitik` | F01-F07 |
 | Laravel membaca DW lewat SQL, bukan XMLA | integrasi | - | - | K | koneksi `dw` + `AnalitikDw` | rekonsiliasi Laravel = SQL = MDX |

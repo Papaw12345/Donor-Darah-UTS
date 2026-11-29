@@ -1,0 +1,26 @@
+== audit artefak dari ed9515b9b56b4aea373b152895a98c214d5c5be0
+ADA | Source Laravel (controller dashboard, query DW) | 2 file | app/Http/Controllers/AdminAnalitikController.php app/Support/Dw/AnalitikDw.php
+ADA | Migration G2 | 2 file | database/migrations/2026_11_29_*.php
+ADA | Seeder G2 (importer + data uji) | 2 file | database/seeders/Wilayah*.php
+ADA | Master wilayah CSV + hash PDF | 2 file | database/data/wilayah/*
+ADA | Preprocessing wilayah | 6 file | scripts/uas/wilayah/*.py
+ADA | Generator + unit test + importer sintetis | 3 file | scripts/uas/sintetis/*
+ADA | DDL Data Warehouse | 1 file | database/warehouse/01_ddl_dw_demo.sql
+ADA | Query SQL warehouse (rekonsiliasi) | 1 file | database/warehouse/20_rekonsiliasi_mdx_dw_oltp.sql
+ADA | Transformasi Pentaho .ktr | 11 file | etl/pentaho/*.ktr
+ADA | Job Pentaho .kjb | 1 file | etl/pentaho/*.kjb
+ADA | Schema Mondrian XML | 1 file | olap/mondrian/udd_dw_demo.xml
+ADA | File MDX + hasil | 3 file | olap/mondrian/*.mdx olap/mondrian/hasil/*
+ADA | Konfigurasi contoh tanpa sandi (Kettle, Tomcat, Workbench launcher) | 3 file | etl/pentaho/kettle.properties.example olap/mondrian/tomcat/mondrian.xml.example olap/mondrian/workbench_open.cmd
+ADA | Blade dashboard | 1 file | resources/views/admin/analitik.blade.php
+ADA | PHPUnit | 43 file | tests/Feature/*.php
+ADA | Browser test | 5 file | scripts/uas/e2e/*.py
+ADA | Screenshot asli | 42 file | docs/uas/evidence/*/*.png
+ADA | Dokumen utama 14 bab | 1 file | docs/uas/01_DOKUMEN_UTAMA_UTS_KE_UAS.md
+ADA | Matriks materi dosen | 1 file | docs/uas/05_MATRIKS_MATERI_KULIAH.md
+ADA | Panduan menjalankan + presentasi | 2 file | docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md docs/uas/06_PANDUAN_PRESENTASI_DEMO.md
+ADA | Indeks artefak | 1 file | docs/uas/ARTEFAK_INDEX.md
+== DDL: tabel dimensi dan fakta
+CREATE TABLE dim_golongan CREATE TABLE dim_komponen CREATE TABLE dim_profil CREATE TABLE dim_waktu CREATE TABLE dim_wilayah CREATE TABLE fact_pelayanan_donor CREATE TABLE fact_penyumbangan CREATE TABLE fact_persediaan_harian 
+== tidak boleh terlacak:
+tidak ada .env/cnf/kettle.properties/dump/datadir/vendor terlacak
