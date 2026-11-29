@@ -1,0 +1,14 @@
+# Masalah terbuka dan keputusan pemilik (29 November 2026)
+
+| No | Hal | Status | Yang dibutuhkan |
+|---|---|---|---|
+| 1 | Screenshot Schema Workbench (W01-W06) masih memakai nama Schema lama "UDD DW DEMO" | nama Schema sudah diganti dan diuji (MDX identik), screenshot lama **tidak** dipakai sebagai bukti final | sesi GUI bersama pemilik: Schema, Cube, Fact table, Dimension, Hierarchy, Level, Measure, MDX Query Editor, hasil |
+| 2 | Screenshot Spoon S01-S32 diambil dari lokasi lama (path Temp terlihat di kolom Filename) | isi `.ktr` identik byte (SHA-256 sama) dengan `etl/pentaho/` | disarankan ambil ulang dari lokasi permanen pada sesi GUI yang sama |
+| 3 | `databaseMeta.xml` Schema Workbench menyimpan sandi pembaca dalam obfuskasi yang dapat dibalik | skrip siap: `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\backup\workbench_bersihkan_sandi.ps1` (default dry-run; hanya mengosongkan elemen `password`, 32 elemen lain dipertahankan) | izin menjalankan dengan `-Terapkan` |
+| 4 | Rotasi sandi `udd_dw_reader` | tidak wajib: akun SELECT-only, hanya 127.0.0.1, instance TEST, data sintetis, file tidak pernah keluar dari profil lokal (tidak ada di arsip/paket/Git). Disarankan sesudah butir 3 sebagai kebersihan | bila disetujui: ganti di `reader_demo.cnf`, `.env` DEVELOPMENT (`DW_DB_PASSWORD`), konteks Tomcat `mondrian.xml`, lalu uji E2E + JPivot |
+| 5 | Urutan golongan teks (A, AB, B, O; NEGATIF sebelum POSITIF) di 4 halaman petugas | teruji (RED/GREEN, mutasi), mengubah tampilan di MySQL operasional | persetujuan pemilik saat review merge |
+| 6 | 9 pesan UTS yang memakai kata "pemesanan" | diaudit per konteks: **tidak ada yang tampil ke pendonor**; semuanya pesan ADMIN/PETUGAS; butir (b) tersimpan di `kuesioner_pradonasi.alasan_tinjauan` sebagai teks historis | tidak diubah; bila ingin, ganti teks petugas pada perubahan terpisah tanpa mengubah baris historis (3 test memakai teks persis) |
+| 7 | Branch dan commit | sistem izin tool menolak `git worktree add` untuk Claude; skrip v1 diaudit independen (13 temuan) dan direvisi menjadi v2 (allowlist manifest, SHA-256 penuh, preflight ketat, mode Preflight/Status/Lanjutkan) | pemilik menjalankan `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\integrasi_final\buat_branch_dan_commit.ps1` mode Preflight lalu Jalankan; sesudahnya regresi pada worktree Git |
+| 8 | Migration G2 ke database operasional 3306 | belum; hanya diuji pada salinan skema di TEST | backup oleh pemilik sebelum `php artisan migrate` |
+| 9 | Storage Sense Windows aktif dengan penghapusan file sementara | folder Temp lama sudah kehilangan 2 file vendor; runtime sudah dipindah | pertimbangkan menghapus folder Temp lama sesudah review (izin terpisah) |
+| 10 | Keterbatasan isi | F2 arus unit belum dibuat; data sintetis; persediaan historis direkonstruksi; JPivot tanpa penyamaran sel kecil; Kota Surabaya parameter kandidat | dicatat di dokumen utama Bab 14 |

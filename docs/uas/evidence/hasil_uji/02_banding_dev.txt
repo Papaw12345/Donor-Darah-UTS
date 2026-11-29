@@ -1,0 +1,7 @@
+Files /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/integrasi_final/hasil/app/Http/Controllers/AdminAnalitikController.php and /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/udd_g2_dev/app/Http/Controllers/AdminAnalitikController.php differ
+Files /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/integrasi_final/hasil/app/Support/Dw/AnalitikDw.php and /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/udd_g2_dev/app/Support/Dw/AnalitikDw.php differ
+Files /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/integrasi_final/hasil/tests/Feature/AdminAnalitikDwTest.php and /c/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/udd_g2_dev/tests/Feature/AdminAnalitikDwTest.php differ
+app/Http/Controllers/AdminAnalitikController.php isi_abaikan_CR=SAMA baris_CRLF_integrasi=0 baris_CRLF_dev=0
+app/Support/Dw/AnalitikDw.php isi_abaikan_CR=SAMA baris_CRLF_integrasi=0 baris_CRLF_dev=0
+tests/Feature/AdminAnalitikDwTest.php isi_abaikan_CR=SAMA baris_CRLF_integrasi=0 baris_CRLF_dev=0
+Catatan: 3 file dashboard berbeda hanya EOL (DEV CRLF, hasil patch LF; .gitattributes eol=lf). Isi identik (diff --strip-trailing-cr). Bukti byte: od -c baris 1.

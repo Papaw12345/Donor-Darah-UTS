@@ -1,0 +1,11 @@
+PASS ADMIN login -> /admin
+PASS navigasi ADMIN memuat "Analisis Donor"
+PASS GET /admin/analitik = 200
+PASS pesan data analisis tidak dapat dibaca
+PASS DW mati, halaman CRUD /admin tetap 200
+PASS DW mati, halaman CRUD /admin/jadwal tetap 200
+PASS DW mati, halaman CRUD /admin/petugas tetap 200
+PASS DW mati, halaman CRUD /admin/pertanyaan tetap 200
+PASS DW mati, halaman CRUD /admin/ambang tetap 200
+PASS tidak ada error JavaScript []
+RINGKAS dw_mati: 10 PASS / 0 FAIL

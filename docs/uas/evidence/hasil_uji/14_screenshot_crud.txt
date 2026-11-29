@@ -1,0 +1,6 @@
+PASS R03_admin_jadwal_crud ADMIN GET /admin/jadwal HTTP 200
+PASS R04_admin_petugas_crud ADMIN GET /admin/petugas HTTP 200
+PASS R05_petugas_dashboard PETUGAS GET /petugas HTTP 200
+PASS R06_petugas_checkin PETUGAS GET /petugas/check-in HTTP 200
+PASS R07_pendonor_jadwal PENDONOR GET /pendonor/jadwal HTTP 200
+RINGKAS crud: 5 PASS / 0 FAIL

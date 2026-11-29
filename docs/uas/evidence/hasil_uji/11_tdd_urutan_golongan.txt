@@ -1,0 +1,6 @@
+RED (perilaku main: orderBy kolom ENUM) MySQL:
+{"tool":"phpunit","result":"failed","tests":2,"passed":0,"assertions":4,"duration_ms":4554,"failed":2,"failures":[{"test":"Tests\\Feature\\Phase8ADashboardPetugasTest::test_low_stock_rows_order_golongan_as_text_not_enum_index","file":"C:\\Users\\fawwaz\\UAS_BASDAT_DEV_RUNTIME\\integrasi_final\\hasil\\tests\\Feature\\Phase8ADashboardPetugasTest.php","line":619,"message":"Failed asserting that two arrays are identical.\n--- Expected\n+++ Actual\n@@ @@\n Array &0 [\n-    0 => 'A|NEGATIF',\n-    1 => 'A|POSITIF',\n-    2 => 'AB|POSITIF',\n-    3 => 'B|POSITIF',\n+    0 => 'A|POSITIF',\n+    1 => '
+GREEN (CAST AS CHAR) MySQL:
+{"tool":"phpunit","result":"passed","tests":2,"passed":2,"assertions":4,"duration_ms":4478}
+GREEN SQLite:
+{"tool":"phpunit","result":"passed","tests":2,"passed":2,"assertions":4,"duration_ms":711}

@@ -1,0 +1,21 @@
+== 2026-11-29T20:48:26+07:00 pohon: git archive d6cd6dd
+-- G2-DIFF_v5_vs_d6cd6dd.patch -p2 sha=830de0691749e89d
+patching file tests/Feature/TF38PersediaanSnapshotEquivalenceTest.php
+patching file tests/Fixtures/wilayah_kepmendagri_contoh.csv
+patching file phpunit.xml
+exit=0
+-- dashboard_vs_v5_v4.patch -p1 sha=d0c42778593dcf0c
+patching file resources/views/petugas/kuesioner.blade.php
+patching file routes/web.php
+patching file tests/Feature/AdminAnalitikDwTest.php
+exit=0
+-- mysql_portabilitas_K.patch -p1 sha=12b89f97de44e713
+patching file tests/Feature/Phase8GPelulusanPetugasTest.php
+patching file tests/Feature/Phase8HDistribusiPetugasTest.php
+patching file tests/Feature/Phase8IPersediaanPetugasTest.php
+exit=0
+-- g2_ui_registrasi.patch -p1 sha=211690fdf8ad93f0
+patching file resources/views/auth/register.blade.php
+patching file tests/Feature/G2WilayahDomisiliTest.php
+exit=0
+rej=0 orig=0

@@ -1,0 +1,8 @@
+PASS J01 total semua wilayah 1,266 / 408 / 1,038 / 831
+PASS J02 drill-down ke Cakupan: 799 / 339 / 128
+PASS J03 drill-down Kab/Kota -> Kecamatan: Rungkut 45
+PASS J04 roll-up: kecamatan disembunyikan, Kota Surabaya 799
+PASS J05 pivot (swap axes): wilayah menjadi kolom, angka tetap
+PASS J06 slice tahun 2025: jumlah pemesanan per cakupan [269, 110, 10] = 389
+PASS J07 persediaan Oktober 2026: Stok Akhir Periode FFP 49, rata-rata 52.0
+RINGKAS JPivot: 7 PASS / 0 FAIL

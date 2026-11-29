@@ -1,0 +1,55 @@
+PASS ADMIN login -> /admin
+PASS navigasi ADMIN memuat "Analisis Donor"
+PASS GET /admin/analitik = 200
+PASS tidak ada istilah teknis/em dash di halaman []
+PASS judul Analisis Pelayanan Donor dan Persediaan Darah
+PASS label data sintetis tampil
+PASS waktu pembaruan data tampil
+PASS kartu "Pendaftaran jadwal donor" = 1.266 (tampil 1.266)
+PASS kartu "Pendonor yang mendaftar jadwal" = 408 (tampil 408)
+PASS kartu "Tingkat kehadiran pendonor" = 82,0% (tampil 82,0%)
+PASS kartu "berakhir dengan donor berhasil" = 65,6% (tampil 65,6%)
+PASS kartu "Jumlah donor berhasil" = 831 (tampil 831)
+PASS kartu "Pendonor yang berhasil mendonor" = 357 (tampil 357)
+PASS kartu "Total volume darah" = 331.450 (tampil 331.450)
+PASS kartu "Donor gagal saat pengambilan" = 46 (tampil 46)
+PASS hasil akhir pendaftaran: total 1.266
+PASS grafik tahapan pelayanan ada (5 batang)
+PASS tren per tahun saat semua tahun
+PASS tahun 2025: pendaftaran 389
+PASS tahun 2025: judul tren per bulan 2025
+PASS golongan O 2025: donor berhasil 100
+PASS golongan O 2025: volume 39.400
+PASS golongan O 2025: pendonor berhasil 75
+PASS golongan tidak mengubah pelayanan (tetap 389)
+PASS sebaran: 799 / 339 / 128
+PASS rincian kota fokus -> Kota Surabaya
+PASS rincian kecamatan: Rungkut 45
+PASS jalur wilayah menampilkan Kota Surabaya
+PASS rincian kelurahan Rungkut: tabel aman atau penjelasan ditahan
+PASS kembali ke tingkat kecamatan
+PASS persediaan FFP 2026-10-31 = 49
+PASS keterangan dihitung dari riwayat unit
+PASS tanggal tanpa data persediaan: dijelaskan, bukan nol
+PASS tahun tanpa data: status kosong
+PASS input tidak valid tidak 500
+PASS level tidak valid tidak 500
+PASS ADMIN /admin = 200
+PASS ADMIN /admin/petugas = 200
+PASS ADMIN /admin/jadwal = 200
+PASS ADMIN /admin/pertanyaan = 200
+PASS ADMIN /admin/ambang = 200
+PASS CRUD jadwal: simpan berhasil
+PASS CRUD jadwal: jadwal 2027 tampil di daftar
+PASS CRUD jadwal: hapus berhasil
+PASS PETUGAS /admin/analitik = 403
+PASS PETUGAS /petugas = 200
+PASS PETUGAS /petugas/persediaan = 200
+PASS PETUGAS /petugas/persediaan-rendah = 200
+PASS PENDONOR /admin/analitik = 403
+PASS PENDONOR /pendonor = 200
+PASS PENDONOR /pendonor/jadwal = 200
+PASS PENDONOR /pendonor/riwayat = 200
+PASS tamu diarahkan ke login
+PASS tidak ada error JavaScript []
+RINGKAS normal: 54 PASS / 0 FAIL

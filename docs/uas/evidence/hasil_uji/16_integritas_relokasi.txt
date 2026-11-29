@@ -1,0 +1,44 @@
+PASS OLTP: 25 foreign key tanpa baris yatim (yatim=0)
+   akun: 419 baris
+   pendonor: 412 baris
+   petugas: 6 baris
+   jadwal_pelayanan: 365 baris
+   pemesanan_donor: 1266 baris
+   kuesioner_pradonasi: 1175 baris
+   seleksi_donor: 1038 baris
+   penyumbangan: 877 baris
+   unit_komponen_darah: 1691 baris
+   wilayah_administrasi: 91614 baris
+PASS OLTP: penyumbangan hanya dari seleksi LAYAK (pelanggaran=0)
+PASS OLTP: unit komponen hanya dari penyumbangan BERHASIL (pelanggaran=0)
+PASS OLTP: seluruh akun memakai domain sintetis @contoh.test (tidak sesuai=0)
+PASS DW: fact_pelayanan_donor.sk_waktu ada di dim_waktu (yatim=0)
+PASS DW: fact_pelayanan_donor.sk_wilayah ada di dim_wilayah (yatim=0)
+PASS DW: fact_pelayanan_donor.sk_profil ada di dim_profil (yatim=0)
+PASS DW: fact_penyumbangan.sk_waktu ada di dim_waktu (yatim=0)
+PASS DW: fact_penyumbangan.sk_golongan ada di dim_golongan (yatim=0)
+PASS DW: fact_penyumbangan.sk_profil ada di dim_profil (yatim=0)
+PASS DW: fact_persediaan_harian.sk_waktu ada di dim_waktu (yatim=0)
+PASS DW: fact_persediaan_harian.sk_golongan ada di dim_golongan (yatim=0)
+PASS DW: fact_persediaan_harian.sk_komponen ada di dim_komponen (yatim=0)
+PASS DW: jumlah baris fakta F1=1266 F4=877 F3=34016 ({'f1': '1266', 'f4': '877', 'f3': '34016'})
+PASS DW: grain F3 unik (tanggal x golongan x komponen) (duplikat=0)
+PASS Rekonsiliasi D1 jumlah pemesanan (dw=1266 oltp=1266)
+PASS Rekonsiliasi D1 pendonor unik memesan (dw=408 oltp=408)
+PASS Rekonsiliasi D1 penyumbangan berhasil (dw=831 oltp=831)
+PASS Rekonsiliasi D1 volume mL (dw=331450 oltp=331450)
+PASS Rekonsiliasi D2 pemesanan KOTA_FOKUS (dw=799 oltp=799)
+PASS Rekonsiliasi D2 pemesanan LUAR_KOTA_FOKUS (dw=339 oltp=339)
+PASS Rekonsiliasi D2 pemesanan BELUM_TERPETAKAN (dw=128 oltp=128)
+PASS Rekonsiliasi D2 pendonor unik KOTA_FOKUS (dw=274 oltp=274)
+PASS Rekonsiliasi D3 pemesanan kec. Rungkut (35.78.03) (dw=45 oltp=45)
+PASS Rekonsiliasi D4 pemesanan 2025 (dw=389 oltp=389)
+PASS Rekonsiliasi D4 pendonor unik memesan 2025 (dw=257 oltp=257)
+PASS Rekonsiliasi D6 donasi berhasil gol O 2025 (dw=100 oltp=100)
+PASS Rekonsiliasi D6 pendonor unik berhasil gol O 2025 (dw=75 oltp=75)
+PASS Rekonsiliasi D6 volume gol O 2025 (dw=39400 oltp=39400)
+PASS Rekonsiliasi D9 stok FFP 2026-10-31 (dw=49 oltp=49)
+   INFO D8 rata-rata stok harian FFP Okt 2026 x10: dw=520 (pembanding MDX)
+   INFO D10 kombinasi-hari rendah Okt 2026: dw=676 (pembanding MDX)
+   INFO D10 tanggal bermasalah Okt 2026: dw=31 (pembanding MDX)
+RINGKASAN gagal=0
