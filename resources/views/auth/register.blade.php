@@ -84,9 +84,9 @@
                     </div>
                 </fieldset>
 
-                {{-- Kontak dan pekerjaan --}}
+                {{-- Alamat --}}
                 <fieldset class="form-section">
-                    <legend>Kontak dan pekerjaan</legend>
+                    <legend>Alamat</legend>
                     <div class="form-grid">
                         <div class="form-field form-field-full">
                             <label for="alamat">Alamat (jalan, nomor, RT/RW) <span class="required-mark" aria-hidden="true">*</span></label>
@@ -102,7 +102,7 @@
                 </fieldset>
 
                 <fieldset class="form-section">
-                    <legend>Kontak dan pekerjaan (lanjutan)</legend>
+                    <legend>Kontak dan pekerjaan</legend>
                     <div class="form-grid">
 
                         <div class="form-field">

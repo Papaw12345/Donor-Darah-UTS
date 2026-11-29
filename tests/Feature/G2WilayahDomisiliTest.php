@@ -98,6 +98,15 @@ class G2WilayahDomisiliTest extends TestCase
             ->assertSee('Provinsi Uji Satu');
     }
 
+    public function test_registration_sections_are_ordered_without_continuation_heading(): void
+    {
+        // Alamat, lalu domisili administratif, lalu kontak; tidak ada judul "(lanjutan)" yang memecah satu bagian.
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSeeInOrder(['<legend>Alamat</legend>', '<legend>Domisili administratif</legend>', '<legend>Kontak dan pekerjaan</legend>'], false)
+            ->assertDontSee('(lanjutan)');
+    }
+
     public function test_cascade_script_discards_stale_child_responses(): void
     {
         // Regresi G2V4-04: perilaku diuji di browser (bukti _g2_evidence/G2v5_race_ajax_dropdown.txt); test ini menjaga penjaga race tetap ada.
