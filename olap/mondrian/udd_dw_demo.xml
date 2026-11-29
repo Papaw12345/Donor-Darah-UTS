@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DW DEMO UDD (DATA SINTETIS/DEMO). Mondrian 3 schema: dipakai webapp Mondrian 3.5 (JPivot) dan Schema Workbench 3.14.
+     Database: udd_dw_demo (sama dengan dashboard Laravel). Setiap cube TEPAT 3 DimensionUsage; setiap dimensi SATU hierarki.
+     F2 Arus Unit belum diimplementasikan (tidak ada cube F2). -->
+<Schema name="Sistem Informasi Manajemen Donor dan Persediaan Darah UDD">
+  <Dimension name="Waktu" type="TimeDimension">
+    <Hierarchy hasAll="true" allMemberName="Semua Waktu" primaryKey="sk_waktu">
+      <Table name="dim_waktu"/>
+      <Level name="Tahun" column="tahun" type="Numeric" uniqueMembers="true" levelType="TimeYears"/>
+      <Level name="Kuartal" column="kuartal" type="String" uniqueMembers="false" levelType="TimeQuarters"/>
+      <Level name="Bulan" column="bulan_no" nameColumn="bulan_nama" ordinalColumn="bulan_no" type="Numeric" uniqueMembers="false" levelType="TimeMonths"/>
+      <Level name="Tanggal" column="sk_waktu" nameColumn="tanggal" ordinalColumn="sk_waktu" type="Numeric" uniqueMembers="true" levelType="TimeDays"/>
+    </Hierarchy>
+  </Dimension>
+  <Dimension name="Wilayah">
+    <!-- Revisi 3: level Cakupan (KOTA_FOKUS = kandidat Kota Surabaya 35.78 / LUAR_KOTA_FOKUS / BELUM_TERPETAKAN) -> Kab/Kota -> Kecamatan -> Kelurahan -->
+    <Hierarchy hasAll="true" allMemberName="Semua Wilayah" primaryKey="sk_wilayah">
+      <Table name="dim_wilayah"/>
+      <Level name="Cakupan" column="cakupan_analitik" ordinalColumn="urut_cakupan" type="String" uniqueMembers="true">
+        <!-- nama anggota (MDX) tetap KOTA_FOKUS/LUAR_KOTA_FOKUS/BELUM_TERPETAKAN; hanya teks tampilan yang ramah pengguna -->
+        <CaptionExpression><SQL dialect="generic">CASE dim_wilayah.cakupan_analitik WHEN 'KOTA_FOKUS' THEN CONCAT(dim_wilayah.kabkota, ' (kota fokus)') WHEN 'LUAR_KOTA_FOKUS' THEN CONCAT('Luar ', (SELECT MAX(wf.kabkota) FROM dim_wilayah wf WHERE wf.cakupan_analitik = 'KOTA_FOKUS')) ELSE 'Domisili belum terpetakan' END</SQL></CaptionExpression>
+      </Level>
+      <Level name="Kab/Kota" column="kode_kabkota" nameColumn="kabkota" type="String" uniqueMembers="true"/>
+      <Level name="Kecamatan" column="kode_kecamatan" nameColumn="kecamatan" type="String" uniqueMembers="true"/>
+      <Level name="Kelurahan" column="sk_wilayah" nameColumn="kelurahan" type="Numeric" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+  <Dimension name="Profil">
+    <Hierarchy hasAll="true" allMemberName="Semua Usia" primaryKey="sk_profil">
+      <Table name="dim_profil"/>
+      <Level name="Kelompok Lebar" column="kelompok_lebar" ordinalColumn="urut_lebar" type="String" uniqueMembers="true"/>
+      <Level name="Kelompok 5 Tahun" column="kelompok_5" ordinalColumn="urut_5" type="String" uniqueMembers="true"/>
+      <Level name="Jenis Kelamin" column="jenis_kelamin" type="String" uniqueMembers="false"/>
+    </Hierarchy>
+  </Dimension>
+  <Dimension name="Golongan">
+    <Hierarchy hasAll="true" allMemberName="Semua Golongan" primaryKey="sk_golongan">
+      <Table name="dim_golongan"/>
+      <Level name="ABO" column="abo" type="String" uniqueMembers="true"/>
+      <Level name="Golongan" column="label" ordinalColumn="urut_label" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+  <Dimension name="Komponen">
+    <Hierarchy hasAll="true" allMemberName="Semua Komponen" primaryKey="sk_komponen">
+      <Table name="dim_komponen"/>
+      <Level name="Komponen" column="kode_komponen" type="String" uniqueMembers="true"/>
+    </Hierarchy>
+  </Dimension>
+
+  <Cube name="Pelayanan Donor">
+    <Table name="fact_pelayanan_donor"/>
+    <DimensionUsage name="Waktu" source="Waktu" foreignKey="sk_waktu"/>
+    <DimensionUsage name="Wilayah" source="Wilayah" foreignKey="sk_wilayah"/>
+    <DimensionUsage name="Profil" source="Profil" foreignKey="sk_profil"/>
+    <Measure name="Jumlah Pemesanan" caption="Jumlah Pendaftaran Jadwal Donor" column="jumlah_pemesanan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Dibatalkan" caption="Pendaftaran Dibatalkan" column="dibatalkan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Tidak Hadir" caption="Pendaftaran Tidak Hadir" column="tidak_hadir" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Dihentikan Praseleksi" caption="Dihentikan pada Praseleksi Kuesioner" column="dihentikan_praseleksi" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Check-in" caption="Jumlah Kehadiran Pendonor (Check-in)" column="checkin" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Penyumbangan Berhasil" caption="Jumlah Donor Berhasil (menurut Tanggal Jadwal)" column="penyumbangan_berhasil" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Volume mL" caption="Total Volume Darah (mL)" column="volume_ml_berhasil" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Pendonor Unik Memesan" caption="Jumlah Pendonor yang Mendaftar Jadwal" column="kunci_pendonor" aggregator="distinct-count" formatString="#,##0"/>
+  </Cube>
+
+  <Cube name="Penyumbangan">
+    <Table name="fact_penyumbangan"/>
+    <DimensionUsage name="Waktu" source="Waktu" foreignKey="sk_waktu"/>
+    <DimensionUsage name="Golongan" source="Golongan" foreignKey="sk_golongan"/>
+    <DimensionUsage name="Profil" source="Profil" foreignKey="sk_profil"/>
+    <Measure name="Donasi Berhasil" caption="Jumlah Donor Berhasil" column="berhasil" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Donasi Gagal" caption="Jumlah Donor Gagal" column="gagal" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Volume mL" caption="Total Volume Darah (mL)" column="volume_ml_berhasil" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Pendonor Unik Berhasil" caption="Jumlah Pendonor yang Berhasil Mendonor" column="kunci_pendonor_berhasil" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Pendonor Unik Laki-laki" caption="Jumlah Pendonor Laki-laki yang Berhasil Mendonor" column="kunci_pendonor_l_berhasil" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Pendonor Unik Perempuan" caption="Jumlah Pendonor Perempuan yang Berhasil Mendonor" column="kunci_pendonor_p_berhasil" aggregator="distinct-count" formatString="#,##0"/>
+  </Cube>
+
+  <Cube name="Persediaan Harian">
+    <Table name="fact_persediaan_harian"/>
+    <DimensionUsage name="Waktu" source="Waktu" foreignKey="sk_waktu"/>
+    <DimensionUsage name="Komponen" source="Komponen" foreignKey="sk_komponen"/>
+    <DimensionUsage name="Golongan" source="Golongan" foreignKey="sk_golongan"/>
+    <!-- Semi-aditif: Stok Jumlah hanya bermakna pada level Tanggal; JANGAN dijumlah antarhari. -->
+    <Measure name="Stok Jumlah" caption="Jumlah Persediaan" column="stok_efektif" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Jumlah Hari Data" caption="Jumlah Hari Berdata" column="sk_waktu" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Kombinasi-hari Rendah" caption="Kombinasi Golongan-Hari dengan Persediaan Rendah" column="flag_rendah" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Tanggal Bermasalah" caption="Jumlah Tanggal dengan Persediaan Rendah" column="sk_waktu_rendah" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Kombinasi Tanpa Ambang" caption="Kombinasi tanpa Jumlah Minimum" column="tanpa_ambang" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Hari Rekonstruksi" caption="Hari Dihitung dari Riwayat Unit" column="is_rekonstruksi" aggregator="sum" formatString="#,##0"/>
+    <CalculatedMember name="Stok Akhir Periode" caption="Stok pada Tanggal Data Terakhir" dimension="Measures" formatString="#,##0">
+      <!-- Nilai pada tanggal TERAKHIR yang memiliki data dalam periode (bukan hari kalender terakhir: bulan berjalan belum lengkap). -->
+      <Formula>([Measures].[Stok Jumlah], Tail(Filter(Descendants([Waktu].CurrentMember, [Waktu].[Tanggal]), NOT IsEmpty([Measures].[Stok Jumlah])), 1).Item(0))</Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Rata-rata Stok Harian" caption="Rata-rata Persediaan Harian" dimension="Measures" formatString="#,##0.0">
+      <Formula>[Measures].[Stok Jumlah] / [Measures].[Jumlah Hari Data]</Formula>
+    </CalculatedMember>
+  </Cube>
+</Schema>

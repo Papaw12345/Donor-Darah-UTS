@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>tr_etl_selesai</name>
+    <description>Catat run sukses (dibaca dashboard sebagai "ETL terakhir berhasil")</description>
+    <extended_description>DW DEMO UDD — DATA SINTETIS/DEMO. Koneksi DW_DEMO via variabel DEMO_* (tanpa kredensial di berkas).</extended_description>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+    </parameters>
+    <log/>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/><partitionschemas/><slaveservers/><clusterschemas/>
+    <created_user>CLAUDE-DEMO</created_user>
+    <modified_user>CLAUDE-DEMO</modified_user>
+  </info>
+  <notepads/>
+  <connection>
+    <name>DW_DEMO</name>
+    <server>${DEMO_DB_HOST}</server>
+    <type>MYSQL</type>
+    <access>Native</access>
+    <database>udd_dw_demo</database>
+    <port>${DEMO_DB_PORT}</port>
+    <username>${DEMO_ETL_USER}</username>
+    <password>${DEMO_ETL_PASSWORD}</password>
+    <servername/><data_tablespace/><index_tablespace/>
+    <attributes>
+      <attribute><code>EXTRA_OPTION_MYSQL.sslMode</code><attribute>REQUIRED</attribute></attribute>
+      <attribute><code>EXTRA_OPTION_MYSQL.connectionTimeZone</code><attribute>+07:00</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DEMO_DB_PORT}</attribute></attribute>
+      <attribute><code>STREAM_RESULTS</code><attribute>N</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>ringkasan run</from><to>etl_run</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>ringkasan run</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <sql>SELECT 'jb_demo_muat_penuh' AS job, NOW() AS selesai, 'SUKSES' AS status,
+ (SELECT COUNT(*) FROM udd_dw_demo.fact_pelayanan_donor) AS n_f1, (SELECT COUNT(*) FROM udd_dw_demo.fact_penyumbangan) AS n_f4,
+ (SELECT COUNT(*) FROM udd_dw_demo.fact_persediaan_harian) AS n_f3,
+ 'rekonsiliasi R1-R11 selisih 0; F3 = REKONSTRUKSI_MODEL; DATA SINTETIS/DEMO' AS catatan</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <cached_row_meta_active>N</cached_row_meta_active>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>69</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>etl_run</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <schema>udd_dw_demo</schema>
+    <table>etl_run</table>
+    <commit>100</commit>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>N</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled><partitioning_field/><partitioning_daily>N</partitioning_daily><partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field><tablename_field/><tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys><return_field/>
+    <fields>
+      <field><column_name>job</column_name><stream_name>job</stream_name></field>
+      <field><column_name>selesai</column_name><stream_name>selesai</stream_name></field>
+      <field><column_name>status</column_name><stream_name>status</stream_name></field>
+      <field><column_name>n_f1</column_name><stream_name>n_f1</stream_name></field>
+      <field><column_name>n_f4</column_name><stream_name>n_f4</stream_name></field>
+      <field><column_name>n_f3</column_name><stream_name>n_f3</stream_name></field>
+      <field><column_name>catatan</column_name><stream_name>catatan</stream_name></field>
+    </fields>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>230</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

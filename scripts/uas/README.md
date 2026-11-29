@@ -1,0 +1,2 @@
+# Skrip pendukung UAS
+`wilayah/`: ekstraksi master wilayah dari PDF Kepmendagri. `sintetis/`: generator data sintetis (seed 7), unit test, importer. `e2e/`: uji browser Playwright dan screenshot (dijalankan dari folder runtime agar membaca sandi akun sintetis dari folder rahasia). `runtime/`: kendali MySQL TEST 3307 dan Tomcat, uji migration, integritas, checksum, pemindaian rahasia. Bukan bagian aplikasi Laravel.

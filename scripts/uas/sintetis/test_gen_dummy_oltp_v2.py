@@ -1,0 +1,186 @@
+"""C2: test otomatis generator sintetis (stdlib unittest; pytest tidak terpasang dan tidak dipasang).
+Jalankan: python -I -m unittest -v test_gen_dummy_oltp_v2   (dari folder generator)"""
+import copy, datetime as dt, hashlib, os, sys, tempfile, unittest
+from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_dummy_oltp_v2 as g
+
+DATA7 = g.generate(seed=7)
+
+
+def digest(data):
+    with tempfile.TemporaryDirectory() as d:
+        g.write_csv(data, d)
+        h = hashlib.sha256()
+        for n in sorted(os.listdir(d)):
+            with open(os.path.join(d, n), 'rb') as f:
+                h.update(n.encode()); h.update(f.read())
+        return h.hexdigest()
+
+
+class Determinisme(unittest.TestCase):
+    def test_seed_sama_menghasilkan_csv_identik_byte_per_byte(self):
+        self.assertEqual(digest(DATA7), digest(g.generate(seed=7)))
+
+    def test_seed_berbeda_menghasilkan_data_berbeda(self):
+        d11 = g.generate(seed=11)
+        self.assertNotEqual(digest(DATA7), digest(d11))
+        self.assertNotEqual(len(DATA7['pemesanan_donor']), 0)
+
+
+class Integritas(unittest.TestCase):
+    def test_tidak_ada_orphan_fk(self):
+        ids = {t: {next(iter(r.values())) for r in rows} for t, rows in DATA7.items()}
+        self.assertTrue(all(r['id_pemesanan'] in ids['pemesanan_donor'] for r in DATA7['seleksi_donor']))
+        self.assertTrue(all(r['id_penyumbangan'] in ids['penyumbangan'] for r in DATA7['unit_komponen_darah']))
+        self.assertTrue(all(r['id_akun'] in ids['akun'] for r in DATA7['pendonor']))
+
+    def test_nomor_unit_dan_kode_checkin_unik(self):
+        nu = [u['nomor_unit'] for u in DATA7['unit_komponen_darah']]
+        kc = [p['kode_checkin'] for p in DATA7['pemesanan_donor'] if p['kode_checkin']]
+        self.assertEqual(len(nu), len(set(nu)))
+        self.assertEqual(len(kc), len(set(kc)))
+
+    def test_kronologi_unit(self):
+        for u in DATA7['unit_komponen_darah']:
+            if u['waktu_distribusi']:
+                self.assertGreaterEqual(u['waktu_distribusi'], u['waktu_pelulusan'])
+                self.assertLessEqual(u['waktu_distribusi'].date(), u['tanggal_kedaluwarsa'])
+
+    def test_checkin_dalam_jam_layanan(self):
+        jd = {j['id_jadwal']: j for j in DATA7['jadwal_pelayanan']}
+        for p in DATA7['pemesanan_donor']:
+            if p['waktu_checkin']:
+                j = jd[p['id_jadwal']]
+                self.assertGreaterEqual(p['waktu_checkin'].time(), j['jam_mulai'])
+                self.assertLessEqual(p['waktu_checkin'].time(), j['jam_selesai'])
+
+    def test_status_valid_dan_semua_status_muncul(self):
+        self.assertEqual({p['status_pemesanan'] for p in DATA7['pemesanan_donor']},
+                         {'TERJADWAL', 'SELESAI', 'DIBATALKAN', 'TIDAK_HADIR', 'DIHENTIKAN_PRASELEKSI'})
+        self.assertEqual({u['status_unit'] for u in DATA7['unit_komponen_darah']},
+                         {'MENUNGGU_PELULUSAN', 'TERSEDIA', 'DITOLAK', 'DIDISTRIBUSIKAN'})
+        self.assertEqual({k['status_tinjauan'] for k in DATA7['kuesioner_pradonasi']},
+                         {'TIDAK_PERLU', 'DILANJUTKAN', 'DITUNDA', 'DITOLAK', 'MENUNGGU_TINJAUAN', 'KEDALUWARSA', 'DIBATALKAN'})
+
+    def test_fixture_tepi_tidak_mengubah_dataset_utama(self):
+        utama = g.generate(seed=7, fixture_tepi=False)
+        for t, rows in utama.items():   # fixture hanya MENAMBAH baris sesudah baris utama
+            self.assertEqual(DATA7[t][:len(rows)], rows, t)
+
+    def test_fixture_tepi_menutup_celah_cakupan(self):
+        acuan = dt.date(2026, 11, 28)
+        jd = {j['id_jadwal']: j for j in DATA7['jadwal_pelayanan']}
+        rhneg = [p for p in DATA7['pendonor'] if p['id_golongan_darah'] in (2, 4, 6, 8)]
+        self.assertGreaterEqual(len(rhneg), 12)
+        self.assertGreaterEqual(sum(u['status_unit'] == 'MENUNGGU_PELULUSAN' for u in DATA7['unit_komponen_darah']), 20)
+        masa_depan = [p for p in DATA7['pemesanan_donor'] if p['status_pemesanan'] == 'TERJADWAL' and jd[p['id_jadwal']]['tanggal'] > acuan]
+        self.assertGreaterEqual(len(masa_depan), 7)
+        self.assertGreater(len(DATA7['pemberitahuan']), 0)
+
+    def test_jumlah_baris_per_tabel_positif(self):
+        for t, rows in DATA7.items():
+            self.assertGreater(len(rows), 0, t)
+        self.assertEqual(len(DATA7['golongan_darah']), 8)
+        self.assertEqual(len(DATA7['akun']), len(DATA7['pendonor']) + len(DATA7['petugas']))
+
+
+class ValidatorTidakFalseGreen(unittest.TestCase):
+    """Data sengaja dirusak harus ditolak check_invariants (bukti validator benar-benar memeriksa)."""
+    def rusak(self, fn):
+        d = copy.deepcopy(DATA7); fn(d)
+        with self.assertRaises(AssertionError):
+            g.check_invariants(d)
+
+    def test_orphan_fk_ditolak(self):
+        self.rusak(lambda d: d['seleksi_donor'][0].update(id_pemesanan=10 ** 9))
+
+    def test_nomor_unit_duplikat_ditolak(self):
+        self.rusak(lambda d: d['unit_komponen_darah'][1].update(nomor_unit=d['unit_komponen_darah'][0]['nomor_unit']))
+
+    def test_distribusi_sebelum_pelulusan_ditolak(self):
+        def f(d):
+            u = next(x for x in d['unit_komponen_darah'] if x['status_unit'] == 'DIDISTRIBUSIKAN')
+            u['waktu_distribusi'] = u['waktu_pelulusan'] - dt.timedelta(hours=1)
+        self.rusak(f)
+
+    def test_checkin_sebelum_jam_mulai_ditolak(self):
+        def f(d):
+            p = next(x for x in d['pemesanan_donor'] if x['waktu_checkin'])
+            p['waktu_checkin'] = p['waktu_checkin'].replace(hour=0, minute=1)
+        self.rusak(f)
+
+    def test_volume_450_berat_kurang_55_ditolak(self):
+        def f(d):
+            y = next(x for x in d['penyumbangan'] if x['volume_ml'] == 450)
+            next(s for s in d['seleksi_donor'] if s['id_seleksi'] == y['id_seleksi'])['berat_badan'] = 50
+        self.rusak(f)
+
+    def test_menunggu_tinjauan_dengan_kode_ditolak(self):
+        def f(d):
+            x = next(k for k in d['kuesioner_pradonasi'] if k['status_tinjauan'] == 'MENUNGGU_TINJAUAN')
+            next(p for p in d['pemesanan_donor'] if p['id_pemesanan'] == x['id_pemesanan'])['kode_checkin'] = 'UDD-FFFFFFFFFFFF'
+        self.rusak(f)
+
+    def test_unit_dari_penyumbangan_gagal_ditolak(self):
+        def f(d):
+            gagal = next(x for x in d['penyumbangan'] if x['hasil_penyumbangan'] == 'GAGAL')
+            d['unit_komponen_darah'][0]['id_penyumbangan'] = gagal['id_penyumbangan']
+        self.rusak(f)
+
+
+class CakupanAnalitik(unittest.TestCase):
+    """C4 (ringkas): variasi yang dibutuhkan F1-F4 tersedia di data sintetis."""
+    def test_cakupan(self):
+        pm, pd_ = DATA7['pemesanan_donor'], DATA7['pendonor']
+        self.assertGreaterEqual(len({p['waktu_pemesanan'].year for p in pm}), 3)
+        snap = Counter((p['kode_kelurahan_saat_pesan'] or '-')[:2] for p in pm)
+        self.assertTrue(snap['T9'] and snap['T8'] and snap['-'])          # dalam, luar wilayah uji, legacy NULL
+        self.assertEqual({p['jenis_kelamin'] for p in pd_}, {'LAKI_LAKI', 'PEREMPUAN'})
+        self.assertEqual(len({p['id_golongan_darah'] for p in pd_ if p['id_golongan_darah']}), 8)
+        self.assertEqual({p['volume_ml'] for p in DATA7['penyumbangan']}, {350, 450, None})
+        self.assertGreater(sum(1 for c in Counter(p['id_pendonor'] for p in pm).values() if c > 1), 0)
+        pindah = [p for p in pd_ if len({x['kode_kelurahan_saat_pesan'] for x in pm if x['id_pendonor'] == p['id_pendonor'] and x['kode_kelurahan_saat_pesan']}) > 1]
+        self.assertGreater(len(pindah), 0, 'ada pendonor yang pindah domisili antar pemesanan')
+
+
+MASTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'wilayah_parser', 'penuh_v5', 'kandidat_wilayah_final.csv')
+
+
+@unittest.skipUnless(os.path.exists(MASTER), 'CSV master kandidat tidak tersedia')
+class ModeDemoWilayahResmi(unittest.TestCase):
+    """Mode DEMO: kode wilayah resmi (kandidat Kepmendagri), label DATA SINTETIS/DEMO."""
+    @classmethod
+    def setUpClass(cls):
+        import csv
+        with open(MASTER, encoding='utf-8') as f:
+            cls.kel_master = {r['kode'] for r in csv.DictReader(f) if r['tingkat'] == 'KELURAHAN_DESA'}
+        kel, kel_w = g.wilayah_demo(MASTER)
+        cls.d = g.generate(seed=7, kel=kel, kel_w=kel_w, label=g.LABEL_DEMO)   # check_invariants dijalankan di dalam
+
+    def test_semua_kode_domisili_ada_di_master_dan_tanpa_kode_uji(self):
+        kode = {p['kode_kelurahan'] for p in self.d['pendonor'] if p['kode_kelurahan']} | \
+               {x['kode_kelurahan_saat_pesan'] for x in self.d['pemesanan_donor'] if x['kode_kelurahan_saat_pesan']}
+        self.assertTrue(kode <= self.kel_master, kode - self.kel_master)
+        self.assertFalse(any(k.startswith(('T8', 'T9')) for k in kode))
+
+    def test_cakupan_surabaya_luar_dan_belum_terpetakan(self):
+        snap = Counter('FOKUS' if (x['kode_kelurahan_saat_pesan'] or '').startswith('35.78.') else
+                       'NULL' if x['kode_kelurahan_saat_pesan'] is None else 'LUAR' for x in self.d['pemesanan_donor'])
+        self.assertGreater(snap['FOKUS'], snap['LUAR'])
+        self.assertGreater(snap['LUAR'], 50)
+        self.assertGreater(snap['NULL'], 20)
+        self.assertTrue(any(x['kode_kelurahan_saat_pesan'] and x['kode_kelurahan_saat_pesan'].startswith('31.74.') for x in self.d['pemesanan_donor']),
+                        'pendonor Jakarta memakai kode Jakarta, tidak dipaksa Surabaya')
+
+    def test_label_demo(self):
+        self.assertTrue(all(p['nama_lengkap'].startswith('DATA SINTETIS/DEMO') for p in self.d['pendonor']))
+
+    def test_deterministik(self):
+        kel, kel_w = g.wilayah_demo(MASTER)
+        self.assertEqual(digest(self.d), digest(g.generate(seed=7, kel=kel, kel_w=kel_w, label=g.LABEL_DEMO)))
+
+
+if __name__ == '__main__':
+    unittest.main()

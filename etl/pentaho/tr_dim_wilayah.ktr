@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>tr_dim_wilayah</name>
+    <description>dim_wilayah: kelurahan + kecamatan + kab/kota + provinsi; SK AUTO_INCREMENT MySQL; anggota -1 dibuat oleh DDL</description>
+    <extended_description>DW DEMO UDD — DATA SINTETIS/DEMO. Koneksi DW_DEMO via variabel DEMO_* (tanpa kredensial di berkas).</extended_description>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>KODE_FOKUS</name><default_value>35.78</default_value><description>KANDIDAT kota fokus analitik (Kota Surabaya); belum keputusan resmi</description></parameter>
+    </parameters>
+    <log/>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/><partitionschemas/><slaveservers/><clusterschemas/>
+    <created_user>CLAUDE-DEMO</created_user>
+    <modified_user>CLAUDE-DEMO</modified_user>
+  </info>
+  <notepads><notepad><note>Business key = kode_kelurahan. SK = AUTO_INCREMENT MySQL saat INSERT pertama; baris lama di-UPDATE (Type 1) sehingga SK tetap. Anggota -1 "Belum terpetakan" dibuat DDL.</note><xloc>32</xloc><yloc>8</yloc><width>900</width><heigth>40</heigth>
+    <fontname/><fontsize>-1</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic><fontcolorred>0</fontcolorred><fontcolorgreen>0</fontcolorgreen>
+    <fontcolorblue>0</fontcolorblue><backgroundcolorred>255</backgroundcolorred><backgroundcolorgreen>205</backgroundcolorgreen>
+    <backgroundcolorblue>112</backgroundcolorblue><bordercolorred>100</bordercolorred><bordercolorgreen>100</bordercolorgreen>
+    <bordercolorblue>100</bordercolorblue><drawshadow>Y</drawshadow></notepad></notepads>
+  <connection>
+    <name>DW_DEMO</name>
+    <server>${DEMO_DB_HOST}</server>
+    <type>MYSQL</type>
+    <access>Native</access>
+    <database>udd_dw_demo</database>
+    <port>${DEMO_DB_PORT}</port>
+    <username>${DEMO_ETL_USER}</username>
+    <password>${DEMO_ETL_PASSWORD}</password>
+    <servername/><data_tablespace/><index_tablespace/>
+    <attributes>
+      <attribute><code>EXTRA_OPTION_MYSQL.sslMode</code><attribute>REQUIRED</attribute></attribute>
+      <attribute><code>EXTRA_OPTION_MYSQL.connectionTimeZone</code><attribute>+07:00</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DEMO_DB_PORT}</attribute></attribute>
+      <attribute><code>STREAM_RESULTS</code><attribute>N</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>kelurahan OLTP</from><to>join kecamatan</to><enabled>Y</enabled></hop>
+    <hop><from>kecamatan OLTP</from><to>join kecamatan</to><enabled>Y</enabled></hop>
+    <hop><from>join kecamatan</from><to>join kab/kota</to><enabled>Y</enabled></hop>
+    <hop><from>kab/kota OLTP</from><to>join kab/kota</to><enabled>Y</enabled></hop>
+    <hop><from>join kab/kota</from><to>join provinsi</to><enabled>Y</enabled></hop>
+    <hop><from>provinsi OLTP</from><to>join provinsi</to><enabled>Y</enabled></hop>
+    <hop><from>join provinsi</from><to>pilih kolom</to><enabled>Y</enabled></hop>
+    <hop><from>pilih kolom</from><to>dim_wilayah</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>kelurahan OLTP</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <sql>SELECT kel.kode AS kode_kelurahan, kel.nama AS kelurahan, kel.kode_induk AS kode_kecamatan, kel.sumber_data
+FROM udd_g2_test.wilayah_administrasi kel
+WHERE kel.tingkat = 'KELURAHAN_DESA'
+  AND (kel.kode IN (SELECT kode_kelurahan_saat_pesan FROM udd_g2_test.pemesanan_donor WHERE kode_kelurahan_saat_pesan IS NOT NULL)
+       OR kel.kode IN (SELECT kode_kelurahan FROM udd_g2_test.pendonor WHERE kode_kelurahan IS NOT NULL)
+       OR kel.kode LIKE CONCAT('${KODE_FOKUS}', '.%'))</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>Y</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <cached_row_meta_active>N</cached_row_meta_active>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>69</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>kecamatan OLTP</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <sql>SELECT kode AS kode_kecamatan, nama AS kecamatan, kode_induk AS kode_kabkota FROM udd_g2_test.wilayah_administrasi WHERE tingkat = 'KECAMATAN'</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <cached_row_meta_active>N</cached_row_meta_active>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>230</xloc><yloc>32</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>kab/kota OLTP</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <sql>SELECT kode AS kode_kabkota, nama AS kabkota, kode_induk AS kode_provinsi,
+ IF(kode = '${KODE_FOKUS}', 'KOTA_FOKUS', 'LUAR_KOTA_FOKUS') AS cakupan_analitik, IF(kode = '${KODE_FOKUS}', 1, 2) AS urut_cakupan
+FROM udd_g2_test.wilayah_administrasi WHERE tingkat = 'KABUPATEN_KOTA'</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>Y</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <cached_row_meta_active>N</cached_row_meta_active>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>391</xloc><yloc>32</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>provinsi OLTP</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <sql>SELECT kode AS kode_provinsi, nama AS provinsi FROM udd_g2_test.wilayah_administrasi WHERE tingkat = 'PROVINSI'</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <cached_row_meta_active>N</cached_row_meta_active>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>552</xloc><yloc>32</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>join kecamatan</name>
+    <type>StreamLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>kecamatan OLTP</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key><name>kode_kecamatan</name><field>kode_kecamatan</field></key>
+      <value><name>kecamatan</name><rename>kecamatan</rename><default></default><type>None</type></value>
+      <value><name>kode_kabkota</name><rename>kode_kabkota</rename><default></default><type>None</type></value>
+    </lookup>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>230</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>join kab/kota</name>
+    <type>StreamLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>kab/kota OLTP</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key><name>kode_kabkota</name><field>kode_kabkota</field></key>
+      <value><name>kabkota</name><rename>kabkota</rename><default></default><type>None</type></value>
+      <value><name>kode_provinsi</name><rename>kode_provinsi</rename><default></default><type>None</type></value>
+      <value><name>cakupan_analitik</name><rename>cakupan_analitik</rename><default></default><type>None</type></value>
+      <value><name>urut_cakupan</name><rename>urut_cakupan</rename><default></default><type>None</type></value>
+    </lookup>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>391</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>join provinsi</name>
+    <type>StreamLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>provinsi OLTP</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key><name>kode_provinsi</name><field>kode_provinsi</field></key>
+      <value><name>provinsi</name><rename>provinsi</rename><default></default><type>None</type></value>
+    </lookup>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>552</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>pilih kolom</name>
+    <type>SelectValues</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>kode_kelurahan</name><rename/></field>
+      <field><name>kelurahan</name><rename/></field>
+      <field><name>kode_kecamatan</name><rename/></field>
+      <field><name>kecamatan</name><rename/></field>
+      <field><name>kode_kabkota</name><rename/></field>
+      <field><name>kabkota</name><rename/></field>
+      <field><name>kode_provinsi</name><rename/></field>
+      <field><name>provinsi</name><rename/></field>
+      <field><name>cakupan_analitik</name><rename/></field>
+      <field><name>urut_cakupan</name><rename/></field>
+      <field><name>sumber_data</name><rename/></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>714</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>dim_wilayah</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>udd_dw_demo</schema>
+      <table>dim_wilayah</table>
+        <key><name>kode_kelurahan</name><field>kode_kelurahan</field><condition>=</condition><name2/></key>
+        <value><name>kode_kelurahan</name><rename>kode_kelurahan</rename><update>Y</update></value>
+        <value><name>kelurahan</name><rename>kelurahan</rename><update>Y</update></value>
+        <value><name>kode_kecamatan</name><rename>kode_kecamatan</rename><update>Y</update></value>
+        <value><name>kecamatan</name><rename>kecamatan</rename><update>Y</update></value>
+        <value><name>kode_kabkota</name><rename>kode_kabkota</rename><update>Y</update></value>
+        <value><name>kabkota</name><rename>kabkota</rename><update>Y</update></value>
+        <value><name>kode_provinsi</name><rename>kode_provinsi</rename><update>Y</update></value>
+        <value><name>provinsi</name><rename>provinsi</rename><update>Y</update></value>
+        <value><name>cakupan_analitik</name><rename>cakupan_analitik</rename><update>Y</update></value>
+        <value><name>urut_cakupan</name><rename>urut_cakupan</rename><update>Y</update></value>
+        <value><name>sumber_data</name><rename>sumber_data</rename><update>Y</update></value>
+    </lookup>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>875</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

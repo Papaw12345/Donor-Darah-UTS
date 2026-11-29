@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>tr_dim_profil</name>
+    <description>dim_profil P2 (usia lebar &gt; usia 5-th &gt; JK); SK = urut_5*10 + kode JK</description>
+    <extended_description>DW DEMO UDD — DATA SINTETIS/DEMO. Koneksi DW_DEMO via variabel DEMO_* (tanpa kredensial di berkas).</extended_description>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters>
+    </parameters>
+    <log/>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/><partitionschemas/><slaveservers/><clusterschemas/>
+    <created_user>CLAUDE-DEMO</created_user>
+    <modified_user>CLAUDE-DEMO</modified_user>
+  </info>
+  <notepads><notepad><note>SK profil deterministik (urut_5*10 + 1/2). 22 anggota statis; fakta mencari SK lewat (kelompok_5, jenis_kelamin).</note><xloc>32</xloc><yloc>8</yloc><width>900</width><heigth>40</heigth>
+    <fontname/><fontsize>-1</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic><fontcolorred>0</fontcolorred><fontcolorgreen>0</fontcolorgreen>
+    <fontcolorblue>0</fontcolorblue><backgroundcolorred>255</backgroundcolorred><backgroundcolorgreen>205</backgroundcolorgreen>
+    <backgroundcolorblue>112</backgroundcolorblue><bordercolorred>100</bordercolorred><bordercolorgreen>100</bordercolorgreen>
+    <bordercolorblue>100</bordercolorblue><drawshadow>Y</drawshadow></notepad></notepads>
+  <connection>
+    <name>DW_DEMO</name>
+    <server>${DEMO_DB_HOST}</server>
+    <type>MYSQL</type>
+    <access>Native</access>
+    <database>udd_dw_demo</database>
+    <port>${DEMO_DB_PORT}</port>
+    <username>${DEMO_ETL_USER}</username>
+    <password>${DEMO_ETL_PASSWORD}</password>
+    <servername/><data_tablespace/><index_tablespace/>
+    <attributes>
+      <attribute><code>EXTRA_OPTION_MYSQL.sslMode</code><attribute>REQUIRED</attribute></attribute>
+      <attribute><code>EXTRA_OPTION_MYSQL.connectionTimeZone</code><attribute>+07:00</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DEMO_DB_PORT}</attribute></attribute>
+      <attribute><code>STREAM_RESULTS</code><attribute>N</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>sumber dim_profil</from><to>pilih kolom</to><enabled>Y</enabled></hop>
+    <hop><from>pilih kolom</from><to>dim_profil</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>sumber dim_profil</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <sql>SELECT b.urut*10 + j.kode AS sk_profil, b.lebar AS kelompok_lebar, b.urut_lebar, b.k5 AS kelompok_5, b.urut AS urut_5, j.jk AS jenis_kelamin
+FROM (SELECT 1 urut,'17-19' k5,'17-24' lebar,1 urut_lebar UNION ALL SELECT 2,'20-24','17-24',1 UNION ALL SELECT 3,'25-29','25-34',2 UNION ALL SELECT 4,'30-34','25-34',2 UNION ALL SELECT 5,'35-39','35-44',3 UNION ALL SELECT 6,'40-44','35-44',3 UNION ALL SELECT 7,'45-49','45-54',4 UNION ALL SELECT 8,'50-54','45-54',4 UNION ALL SELECT 9,'55-59','55-64',5 UNION ALL SELECT 10,'60-64','55-64',5 UNION ALL SELECT 11,'65+','65+',6) b CROSS JOIN (SELECT 1 kode,'Laki-laki' jk UNION ALL SELECT 2,'Perempuan') j</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <cached_row_meta_active>N</cached_row_meta_active>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>69</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>pilih kolom</name>
+    <type>SelectValues</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>sk_profil</name><rename/></field>
+      <field><name>kelompok_lebar</name><rename/></field>
+      <field><name>urut_lebar</name><rename/></field>
+      <field><name>kelompok_5</name><rename/></field>
+      <field><name>urut_5</name><rename/></field>
+      <field><name>jenis_kelamin</name><rename/></field>
+      <select_unspecified>N</select_unspecified>
+    </fields>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>230</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>dim_profil</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>DW_DEMO</connection>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>udd_dw_demo</schema>
+      <table>dim_profil</table>
+        <key><name>sk_profil</name><field>sk_profil</field><condition>=</condition><name2/></key>
+        <value><name>sk_profil</name><rename>sk_profil</rename><update>Y</update></value>
+        <value><name>kelompok_lebar</name><rename>kelompok_lebar</rename><update>Y</update></value>
+        <value><name>urut_lebar</name><rename>urut_lebar</rename><update>Y</update></value>
+        <value><name>kelompok_5</name><rename>kelompok_5</rename><update>Y</update></value>
+        <value><name>urut_5</name><rename>urut_5</rename><update>Y</update></value>
+        <value><name>jenis_kelamin</name><rename>jenis_kelamin</rename><update>Y</update></value>
+    </lookup>
+    <attributes/><cluster_schema/>
+    <remotesteps><input></input><output></output></remotesteps>
+    <GUI><xloc>391</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+</transformation>

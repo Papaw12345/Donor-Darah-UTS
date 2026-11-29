@@ -1,0 +1,2 @@
+# ETL Pentaho Data Integration 9.4
+File yang benar-benar dijalankan: `jb_demo_muat_penuh.kjb` beserta 11 `.ktr` di folder ini (hash sama dengan salinan runtime, lihat `docs/uas/evidence/hasil_uji/12_manifest_artefak.tsv`). Koneksi memakai variabel `${DEMO_DB_HOST}`, `${DEMO_DB_PORT}`, `${DEMO_ETL_USER}`, `${DEMO_ETL_PASSWORD}` dari `kettle.properties` di folder rahasia (contoh: `kettle.properties.example`). Nama job/transformasi adalah identifier teknis.

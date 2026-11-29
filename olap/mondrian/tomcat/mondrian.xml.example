@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+  <Resource name="jdbc/PocDW" auth="Container" type="javax.sql.DataSource" driverClassName="com.mysql.cj.jdbc.Driver"
+            url="jdbc:mysql://127.0.0.1:3307/poc_dw_sintetis?sslMode=REQUIRED&amp;connectionTimeZone=%2B07:00"
+            username="poc_reader" password="ISI_DARI_poc/secrets/reader_demo.cnf" maxTotal="4" maxIdle="2" />
+  <!-- DW DEMO (DATA SINTETIS/DEMO) yang sama dengan dashboard Laravel; akun baca-saja -->
+  <Resource name="jdbc/UddDwDemo" auth="Container" type="javax.sql.DataSource" driverClassName="com.mysql.cj.jdbc.Driver"
+            url="jdbc:mysql://127.0.0.1:3307/udd_dw_demo?sslMode=REQUIRED&amp;connectionTimeZone=%2B07:00"
+            username="udd_dw_reader" password="ISI_DARI_poc/secrets/reader_demo.cnf" maxTotal="4" maxIdle="2" />
+</Context>

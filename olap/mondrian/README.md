@@ -1,0 +1,2 @@
+# OLAP Mondrian
+`udd_dw_demo.xml`: schema (nama tampilan "Sistem Informasi Manajemen Donor dan Persediaan Darah UDD", 3 cube). `uji_demo_F.mdx` + `hasil/`: 13 query uji dan hasil Mondrian 3.5/3.14. `jpivot/`: halaman JPivot yang dipasang di Tomcat (`webapps/mondrian/WEB-INF/queries` dan `testpage.jsp`). `tomcat/mondrian.xml.example`: konteks datasource tanpa sandi. Laravel tidak memakai Mondrian/XMLA; dashboard membaca SQL warehouse.

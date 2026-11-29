@@ -1,0 +1,46 @@
+### D1 | F1 total (roll-up All) — pemesanan, pendonor unik, berhasil, volume
+SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan], [Measures].[Penyumbangan Berhasil], [Measures].[Volume mL]} ON COLUMNS
+FROM [Pelayanan Donor]
+### D2 | F1 per Cakupan wilayah (KOTA_FOKUS / LUAR / BELUM) — jumlah ketiganya = total D1
+SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan]} ON COLUMNS,
+       [Wilayah].[Cakupan].Members ON ROWS
+FROM [Pelayanan Donor]
+### D3 | Drill-down KOTA_FOKUS -> Kab/Kota -> Kecamatan (Kota Surabaya)
+SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Penyumbangan Berhasil]} ON COLUMNS,
+       NON EMPTY {[Wilayah].[KOTA_FOKUS].[Kota Surabaya], [Wilayah].[KOTA_FOKUS].[Kota Surabaya].Children} ON ROWS
+FROM [Pelayanan Donor]
+### D4 | F1 per Tahun (roll-up waktu) + pendonor unik (distinct-count, tidak dijumlah antartahun)
+SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan]} ON COLUMNS,
+       {[Waktu].[Tahun].Members, [Waktu].[Semua Waktu]} ON ROWS
+FROM [Pelayanan Donor]
+### D5 | Slice: F1 tahun 2025, profil 17-24 per kelompok 5-th
+SELECT {[Measures].[Jumlah Pemesanan]} ON COLUMNS,
+       {[Profil].[17-24], [Profil].[17-24].Children} ON ROWS
+FROM [Pelayanan Donor] WHERE ([Waktu].[2025])
+### D6 | F4 per Golongan (drill ABO -> golongan) tahun 2025
+SELECT {[Measures].[Donasi Berhasil], [Measures].[Volume mL], [Measures].[Pendonor Unik Berhasil]} ON COLUMNS,
+       {[Golongan].[ABO].Members, [Golongan].[O].Children} ON ROWS
+FROM [Penyumbangan] WHERE ([Waktu].[2025])
+### D7 | F4 pendonor unik Q1 2025: bulan vs kuartal (distinct-count tidak aditif)
+SELECT {[Measures].[Pendonor Unik Berhasil], [Measures].[Donasi Berhasil]} ON COLUMNS,
+       {[Waktu].[2025].[Q1].Children, [Waktu].[2025].[Q1]} ON ROWS
+FROM [Penyumbangan]
+### D8 | F3 stok per komponen pada 2026-10-31 + Stok Akhir & Rata-rata Oktober 2026 (semi-aditif)
+SELECT {[Measures].[Stok Jumlah], [Measures].[Stok Akhir Periode], [Measures].[Rata-rata Stok Harian]} ON COLUMNS,
+       [Komponen].[Komponen].Members ON ROWS
+FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[Oktober])
+### D9 | F3 pada tanggal 2026-10-31 (level Tanggal)
+SELECT {[Measures].[Stok Jumlah]} ON COLUMNS, [Komponen].[Komponen].Members ON ROWS
+FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[Oktober].[2026-10-31])
+### D10 | F3 kombinasi-hari rendah vs tanggal bermasalah (E2) Oktober 2026
+SELECT {[Measures].[Kombinasi-hari Rendah], [Measures].[Tanggal Bermasalah], [Measures].[Kombinasi Tanpa Ambang]} ON COLUMNS
+FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[Oktober])
+### D11 | Tahapan pelayanan seluruh periode (ukuran yang tersedia di cube Pelayanan Donor)
+SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan], [Measures].[Check-in], [Measures].[Penyumbangan Berhasil], [Measures].[Dibatalkan], [Measures].[Tidak Hadir], [Measures].[Dihentikan Praseleksi]} ON COLUMNS
+FROM [Pelayanan Donor]
+### D12 | Persediaan akhir bulan November 2026 per komponen (ClosingPeriod)
+SELECT {[Measures].[Stok Akhir Periode]} ON COLUMNS, [Komponen].[Komponen].Members ON ROWS
+FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[November])
+### D13 | Penyumbangan seluruh periode: donor berhasil, gagal, pendonor berhasil, volume
+SELECT {[Measures].[Donasi Berhasil], [Measures].[Donasi Gagal], [Measures].[Pendonor Unik Berhasil], [Measures].[Volume mL]} ON COLUMNS
+FROM [Penyumbangan]
