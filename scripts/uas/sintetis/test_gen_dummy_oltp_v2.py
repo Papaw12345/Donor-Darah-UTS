@@ -145,7 +145,11 @@ class CakupanAnalitik(unittest.TestCase):
         self.assertGreater(len(pindah), 0, 'ada pendonor yang pindah domisili antar pemesanan')
 
 
-MASTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'wilayah_parser', 'penuh_v5', 'kandidat_wilayah_final.csv')
+_SINI = os.path.dirname(os.path.abspath(__file__))
+# Lokasi di repository (scripts/uas/sintetis -> database/data/wilayah); cadangan: tata letak runtime lama.
+MASTER = next((p for p in [os.path.join(_SINI, '..', '..', '..', 'database', 'data', 'wilayah', 'kandidat_wilayah_final.csv'),
+                           os.path.join(_SINI, '..', 'wilayah_parser', 'penuh_v5', 'kandidat_wilayah_final.csv')]
+               if os.path.exists(p)), 'kandidat_wilayah_final.csv tidak ditemukan')
 
 
 @unittest.skipUnless(os.path.exists(MASTER), 'CSV master kandidat tidak tersedia')
