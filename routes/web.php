@@ -28,11 +28,17 @@ use App\Http\Controllers\PetugasPersediaanRendahController;
 use App\Http\Controllers\PetugasSeleksiController;
 use App\Http\Controllers\PetugasTinjauanKuesionerController;
 use App\Http\Controllers\PetugasUnitKomponenController;
+use App\Http\Controllers\WilayahController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+// Master wilayah publik (baca-saja) untuk pilihan bertingkat di form registrasi & profil.
+Route::get('/wilayah/anak', [WilayahController::class, 'anak'])
+    ->middleware('throttle:60,1')
+    ->name('wilayah.anak');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

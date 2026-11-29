@@ -13,11 +13,14 @@ use Tests\TestCase;
 
 class Phase12BatchAIdentifiersRegistrationTest extends TestCase
 {
+    use \Tests\Concerns\MenggunakanWilayahUji;
+
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedWilayahUji();
 
         $this->travelTo(CarbonImmutable::parse('2026-09-15 03:00:00', 'UTC'));
     }
@@ -170,7 +173,7 @@ class Phase12BatchAIdentifiersRegistrationTest extends TestCase
             'tempat_lahir' => 'Jakarta',
             'alamat' => 'Alamat',
             'nomor_telepon' => '081234567890',
-        ], $overrides);
+        ] + $this->wilayahFields(), $overrides);
     }
 
     private function petugasPayload(string $email, array $overrides = []): array

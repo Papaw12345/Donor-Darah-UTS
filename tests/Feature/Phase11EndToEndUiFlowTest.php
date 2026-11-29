@@ -23,6 +23,8 @@ use Tests\TestCase;
 
 class Phase11EndToEndUiFlowTest extends TestCase
 {
+    use \Tests\Concerns\MenggunakanWilayahUji;
+
     use RefreshDatabase;
 
     private const PASSWORD = 'phase11-password';
@@ -30,6 +32,7 @@ class Phase11EndToEndUiFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedWilayahUji();
 
         $this->travelTo(CarbonImmutable::parse('2026-10-15 03:00:00', 'UTC'));
     }
@@ -671,6 +674,6 @@ class Phase11EndToEndUiFlowTest extends TestCase
             'nomor_telepon' => '081200000021',
             'pekerjaan' => 'Dosen',
             'alamat_kantor' => 'Bandung',
-        ];
+        ] + $this->wilayahFields();
     }
 }

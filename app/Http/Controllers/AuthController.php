@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Akun;
 use App\Models\Pendonor;
 use App\Rules\MySqlTextBytes;
+use App\Support\DomisiliWilayah;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,9 @@ class AuthController extends Controller
 
     public function showRegister(): View
     {
-        return view('auth.register');
+        return view('auth.register', [
+            'wilayah' => DomisiliWilayah::pilihan(old('kode_kelurahan')),
+        ]);
     }
 
     public function register(Request $request): RedirectResponse
@@ -43,7 +46,9 @@ class AuthController extends Controller
             'nomor_telepon' => ['required', 'string', 'max:20'],
             'pekerjaan' => ['nullable', 'string', 'max:100'],
             'alamat_kantor' => ['nullable', 'string', new MySqlTextBytes],
-        ]);
+        ] + DomisiliWilayah::rules(), DomisiliWilayah::messages());
+
+        DomisiliWilayah::assertKonsisten($validated);
 
         if (CarbonImmutable::parse($validated['tanggal_lahir'], 'Asia/Jakarta')
             ->addYearsNoOverflow(17)->gt($hariIniWib)) {
@@ -70,6 +75,7 @@ class AuthController extends Controller
                 'tanggal_lahir' => $validated['tanggal_lahir'],
                 'tempat_lahir' => $validated['tempat_lahir'],
                 'alamat' => $validated['alamat'],
+                'kode_kelurahan' => $validated['kode_kelurahan'] ?? null,
                 'nomor_telepon' => $validated['nomor_telepon'],
                 'pekerjaan' => $validated['pekerjaan'] ?? null,
                 'alamat_kantor' => $validated['alamat_kantor'] ?? null,

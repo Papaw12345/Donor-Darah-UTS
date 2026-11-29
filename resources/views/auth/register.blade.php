@@ -89,9 +89,21 @@
                     <legend>Kontak dan pekerjaan</legend>
                     <div class="form-grid">
                         <div class="form-field form-field-full">
-                            <label for="alamat">Alamat <span class="required-mark" aria-hidden="true">*</span></label>
+                            <label for="alamat">Alamat (jalan, nomor, RT/RW) <span class="required-mark" aria-hidden="true">*</span></label>
                             <textarea id="alamat" name="alamat" required autocomplete="street-address">{{ old('alamat') }}</textarea>
                         </div>
+                    </div>
+                </fieldset>
+
+                {{-- Domisili administratif --}}
+                <fieldset class="form-section">
+                    <legend>Domisili administratif</legend>
+                    @include('partials.wilayah-select', ['wilayah' => $wilayah])
+                </fieldset>
+
+                <fieldset class="form-section">
+                    <legend>Kontak dan pekerjaan (lanjutan)</legend>
+                    <div class="form-grid">
 
                         <div class="form-field">
                             <label for="nomor_telepon">Nomor Telepon <span class="required-mark" aria-hidden="true">*</span></label>

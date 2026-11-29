@@ -25,6 +25,11 @@ class PemesananDonor extends Model
 
     public $timestamps = false;
 
+    /** Sama dengan default kolom DB (NULL = tanpa snapshot / data lama). */
+    protected $attributes = [
+        'kode_kelurahan_saat_pesan' => null,
+    ];
+
     protected $fillable = [
         'id_pendonor',
         'id_jadwal',
@@ -32,6 +37,7 @@ class PemesananDonor extends Model
         'kode_checkin',
         'waktu_checkin',
         'status_pemesanan',
+        'kode_kelurahan_saat_pesan',
     ];
 
     protected function casts(): array

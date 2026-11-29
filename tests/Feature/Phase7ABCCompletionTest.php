@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class Phase7ABCCompletionTest extends TestCase
 {
+    use \Tests\Concerns\MenggunakanWilayahUji;
+
     use RefreshDatabase;
 
     private int $sequence = 0;
@@ -22,6 +24,7 @@ class Phase7ABCCompletionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedWilayahUji();
 
         $this->travelTo(CarbonImmutable::parse('2026-09-15 03:00:00', 'UTC'));
     }
@@ -250,7 +253,7 @@ class Phase7ABCCompletionTest extends TestCase
             ->assertSee($pendonor->nik);
 
         $this->actingAs($pendonor->akun)
-            ->put(route('pendonor.profil.update'), [
+            ->put(route('pendonor.profil.update'), $this->wilayahFields() + [
                 'nama_lengkap' => 'Nama Profil Baru',
                 'tempat_lahir' => 'Bandung',
                 'alamat' => 'Alamat profil baru',
@@ -286,7 +289,7 @@ class Phase7ABCCompletionTest extends TestCase
         $emailAwal = $pendonor->akun->email;
 
         $this->actingAs($pendonor->akun)
-            ->put(route('pendonor.profil.update'), [
+            ->put(route('pendonor.profil.update'), $this->wilayahFields() + [
                 'nama_lengkap' => 'Nama Tetap Boleh Berubah',
                 'tempat_lahir' => 'Surabaya',
                 'alamat' => 'Alamat baru',
@@ -342,7 +345,7 @@ class Phase7ABCCompletionTest extends TestCase
         $namaPendonorLain = $pendonorLain->nama_lengkap;
 
         $this->actingAs($pendonor->akun)
-            ->put(route('pendonor.profil.update'), [
+            ->put(route('pendonor.profil.update'), $this->wilayahFields() + [
                 'id_pendonor' => $pendonorLain->id_pendonor,
                 'nama_lengkap' => 'Hanya Profil Login',
                 'tempat_lahir' => 'Bogor',

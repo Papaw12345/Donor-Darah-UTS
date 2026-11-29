@@ -149,6 +149,8 @@ class PendonorPemesananController extends Controller
                 'kode_checkin' => null,
                 'waktu_checkin' => null,
                 'status_pemesanan' => 'TERJADWAL',
+                // Snapshot domisili saat pesan: histori wilayah tidak berubah saat profil diperbarui.
+                'kode_kelurahan_saat_pesan' => $pendonor->kode_kelurahan,
             ]);
         });
 

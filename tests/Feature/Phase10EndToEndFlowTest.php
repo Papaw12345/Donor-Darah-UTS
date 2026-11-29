@@ -24,6 +24,8 @@ use Tests\TestCase;
 
 class Phase10EndToEndFlowTest extends TestCase
 {
+    use \Tests\Concerns\MenggunakanWilayahUji;
+
     use RefreshDatabase;
 
     private const PASSWORD = 'phase10-password';
@@ -31,6 +33,7 @@ class Phase10EndToEndFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedWilayahUji();
 
         $this->travelTo(CarbonImmutable::parse('2026-10-15 03:00:00', 'UTC'));
     }
@@ -406,6 +409,6 @@ class Phase10EndToEndFlowTest extends TestCase
             'nomor_telepon' => '081200000020',
             'pekerjaan' => 'Dosen',
             'alamat_kantor' => 'Bandung',
-        ], $overrides);
+        ] + $this->wilayahFields(), $overrides);
     }
 }

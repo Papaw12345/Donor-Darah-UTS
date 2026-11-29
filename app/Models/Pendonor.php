@@ -18,6 +18,11 @@ class Pendonor extends Model
 
     public $timestamps = false;
 
+    /** Sama dengan default kolom DB (NULL = domisili belum terpetakan / data lama). */
+    protected $attributes = [
+        'kode_kelurahan' => null,
+    ];
+
     protected $fillable = [
         'id_akun',
         'id_golongan_darah',
@@ -28,6 +33,7 @@ class Pendonor extends Model
         'tanggal_lahir',
         'tempat_lahir',
         'alamat',
+        'kode_kelurahan',
         'nomor_telepon',
         'pekerjaan',
         'alamat_kantor',
@@ -48,6 +54,11 @@ class Pendonor extends Model
     public function golonganDarah(): BelongsTo
     {
         return $this->belongsTo(GolonganDarah::class, 'id_golongan_darah', 'id_golongan_darah');
+    }
+
+    public function kelurahan(): BelongsTo
+    {
+        return $this->belongsTo(WilayahAdministrasi::class, 'kode_kelurahan', 'kode');
     }
 
     public function pemesananDonor(): HasMany

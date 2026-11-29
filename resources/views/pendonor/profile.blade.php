@@ -49,9 +49,18 @@
                         <input id="tempat_lahir" type="text" name="tempat_lahir" value="{{ old('tempat_lahir', $pendonor->tempat_lahir) }}" maxlength="100" required>
                     </div>
                     <div class="form-field form-field-full">
-                        <label for="alamat">Alamat</label>
+                        <label for="alamat">Alamat (jalan, nomor, RT/RW)</label>
                         <textarea id="alamat" name="alamat" required>{{ old('alamat', $pendonor->alamat) }}</textarea>
                     </div>
+                </div>
+                <fieldset class="form-section">
+                    <legend>Domisili administratif</legend>
+                    @if (! $pendonor->kode_kelurahan && $wilayah['master_tersedia'])
+                        <p class="form-hint" role="status">Domisili administratif belum terpetakan. Silakan pilih provinsi sampai kelurahan/desa lalu simpan.</p>
+                    @endif
+                    @include('partials.wilayah-select', ['wilayah' => $wilayah])
+                </fieldset>
+                <div class="form-grid">
                     <div class="form-field">
                         <label for="nomor_telepon">Nomor Telepon</label>
                         <input id="nomor_telepon" type="text" name="nomor_telepon" value="{{ old('nomor_telepon', $pendonor->nomor_telepon) }}" maxlength="20" required>

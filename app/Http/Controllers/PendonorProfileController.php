@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Rules\MySqlTextBytes;
+use App\Support\DomisiliWilayah;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,6 +21,7 @@ class PendonorProfileController extends Controller
         return view('pendonor.profile', [
             'akun' => $akun,
             'pendonor' => $pendonor,
+            'wilayah' => DomisiliWilayah::pilihan(old('kode_kelurahan', $pendonor->kode_kelurahan)),
         ]);
     }
 
@@ -36,9 +38,15 @@ class PendonorProfileController extends Controller
             'nomor_telepon' => ['required', 'string', 'max:20'],
             'pekerjaan' => ['nullable', 'string', 'max:100'],
             'alamat_kantor' => ['nullable', 'string', new MySqlTextBytes],
-        ]);
+        ] + DomisiliWilayah::rules(), DomisiliWilayah::messages());
 
-        $pendonor->update($validated);
+        DomisiliWilayah::assertKonsisten($validated);
+
+        // Isian domisili kosong (mode opsional) tidak menghapus kode yang sudah tersimpan.
+        $pendonor->update(collect($validated)
+            ->except(['kode_provinsi', 'kode_kabupaten_kota', 'kode_kecamatan'])
+            ->reject(fn ($nilai, $kolom) => $kolom === 'kode_kelurahan' && $nilai === null)
+            ->all());
 
         return redirect()
             ->route('pendonor.profil.show')
