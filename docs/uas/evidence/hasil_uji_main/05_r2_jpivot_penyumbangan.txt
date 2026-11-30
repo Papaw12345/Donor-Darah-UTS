@@ -1,0 +1,5 @@
+PASS J08 Penyumbangan total: donasi berhasil 831, volume 331,450
+PASS J09 drill-down Semua Waktu ke Tahun: jumlah per tahun = 831 ({'2024': 298, '2025': 248, '2026': 285})
+PASS J10 roll-up kembali ke Semua Waktu: baris tahun hilang, total 831
+PASS J11 dice tahun 2025 x golongan O: 100 donasi, 75 orang, 39,400 mL (= rekonsiliasi D6)
+RINGKAS JPivot penyumbangan: 4 PASS / 0 FAIL

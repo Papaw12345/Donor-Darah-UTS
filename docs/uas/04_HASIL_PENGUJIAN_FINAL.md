@@ -1,12 +1,49 @@
-# Hasil pengujian final (29 November 2026)
+# Hasil pengujian final
 
+## STATUS FINAL: folder UTS utama, `main` = `e99b227` (30 November 2026)
+Merge lokal fast-forward `d6cd6dd` -> `e99b227` oleh pemilik (9 commit UAS: `63bb742`, `688078c`, `1a76d8c`, `29dbf77`, `7e0d351`, `9b2a5f8`, `ed9515b`, `40203d4`, `e99b227`); belum push. Semua uji di bawah dijalankan dari `C:\Users\fawwaz\OneDrive\Dokumen\SEMESTER 5\Basis Data\UTS\Sistem_Donor_Darah_UDD` dengan `php artisan serve` (port 8000) dan MySQL TEST 3307. Log: `docs/uas/evidence/hasil_uji_main/`; screenshot: `docs/uas/evidence/simulasi_main/`.
+
+| Uji | Hasil | Exit | Log |
+|---|---|---|---|
+| Konfigurasi efektif Laravel | `mysql` 127.0.0.1:3307/`udd_g2_test`; `dw` 127.0.0.1:3307/`udd_dw_demo` (akun baca-saja); config dan route tidak di-cache | - | checkpoint |
+| PHPUnit SQLite | 492 test: 491 lulus, 1 skip (khusus MySQL), 0 gagal | 0 | `07_r2_phpunit_sqlite.txt` (ringkasan satu baris dari runner, bukan keluaran lengkap) |
+| PHPUnit MySQL TEST | 492/492 | 0 | `08_r2_phpunit_mysql.txt` (ringkasan satu baris dari runner) |
+| E2E normal (3 peran, CRUD jadwal, dashboard, filter, rincian wilayah, persediaan), putaran 1 dan 2 dengan Laragon | 54/54; 54/54 | 0 | `01_*`, `03_*` |
+| E2E wilayah (registrasi AJAX, snapshot domisili, profil, pembersihan checksum) | 6/6 | 0 | `06_r2_wilayah.txt` |
+| JPivot Pelayanan + Persediaan; Penyumbangan | 7/7 (dua putaran); 4/4 | 0 | `02_*`, `04_*`, `05_*` |
+| ETL Kitchen dari `.kjb`/`.ktr` folder utama | exit 0; rekonsiliasi 12 baris ke `lulus`, 0 ke STOP | 0 | `09_r2_etl_kitchen_main.txt` |
+| Cold start lewat Laragon (semua layanan mati -> buka Laragon -> Start All -> `php artisan serve`) | Procfile menyalakan TEST 2 detik sesudah Laragon; E2E 54/54; JPivot 7/7 dan 4/4 | 0 | `10_*`, `11_*`, `12_*` |
+| Ketahanan terhadap Laragon | Stop All, Start All, Exit, buka ulang: MySQL TEST tetap PID sama, tanpa entri error baru, tidak ada instance ganda | - | checkpoint |
+| Checksum 67 tabel sebelum vs sesudah seluruh uji | identik kecuali `udd_dw_demo.etl_run` (bertambah oleh ETL) | 0 | `13_*`, `14_*` |
+| Aturan bisnis data sintetis (20 cek SELECT) | 19 cek 0 pelanggaran; R1 interval 2 bulan kalender: **2 pelanggaran** (lihat `07_MASALAH_TERBUKA.md` butir 12) | 0 | `15_cek_aturan_oltp.txt` |
+| Rekonsiliasi total OLTP vs DW | identik: 877 baris, 831 berhasil, 331.450 mL; pemesanan 1.266 = fakta pelayanan 1.266 | 0 | `16_jejak_oltp_ke_dw.txt` (juga memuat jejak awal #75, diganti karena #75 termasuk pengecualian interval) |
+| Jejak satu transaksi OLTP -> fakta -> sel OLAP (penyumbangan #25, donor ulang yang memenuhi aturan) | rantai OLTP valid; `sk_waktu` 20251113, `sk_golongan` 7 (O POSITIF), `sk_profil` 41 (30-34, Laki-laki), 450 mL; sel O x 2025 = 100 / 39.400 mL = MDX WF07 | 0 | `17_jejak_oltp_ke_dw_contoh_valid_25.txt` |
+| GUI dari folder utama | Spoon job semua Success (SIM01); Workbench MDX WF07 identik (SIM02); Spoon dibuka ulang tanpa tab lama (SIM03) | - | `simulasi_main/` |
+| Restart Windows | **belum diuji** | - | - |
+
+### Perapian UI dashboard Analisis Donor (30-11-2026, sesudah `e99b227`)
+Perubahan tampilan + aturan penyajian wilayah (tanpa perubahan query KPI, ETL, data, atau ambang). Log: `docs/uas/evidence/ui_dashboard_final/`.
+
+| Uji | Hasil | Exit | Log |
+|---|---|---|---|
+| TDD | 5 test baru (bagian atas ringkas + penanda data sintetis dari metadata, rincian lengkap, gerbang server, persediaan tanpa `*`, tanpa identitas pendonor); yang menguji perilaku baru RED lalu GREEN; `AdminAnalitikDwTest` 15/15 | 0 | - |
+| Uji mutasi gerbang rincian lengkap | menghapus gerbang konfigurasi, gerbang data sintetis, atau gerbang production masing-masing membuat test merah | - | - |
+| PHPUnit SQLite | 497 test: 496 lulus, 1 skip (khusus MySQL) | 0 | `01_phpunit_sqlite.txt` (ringkasan satu baris) |
+| PHPUnit MySQL TEST | 497/497 | 0 | `02_phpunit_mysql.txt` (ringkasan satu baris) |
+| E2E normal sebelum / sesudah | 54/54 / 57/57 (cek baru: penanda "Data sintetis · Diperbarui", tanpa identitas pendonor, tanpa panel teknis, kecamatan tanpa baris digabung, kelurahan Rungkut lengkap = 45, persediaan tanpa `*`) | 0 | `03_e2e_sebelum.txt`, `04_e2e_sesudah.txt` |
+| Angka tampil sebelum vs sesudah (9 halaman/filter) | KPI, hasil pelayanan, persediaan identik; baris wilayah lama identik; selisih 0. Baris "3 kecamatan lain (digabung)" 27/9/19 kini Wiyung 9/4/6, Bulak 17/4/13, Sambikerep 1/1/0 | 0 | `05_banding_angka_sebelum_sesudah.txt` |
+| Angka kelurahan Rungkut vs SQL DW independen | 6 baris identik | 0 | `06_sql_dw_kelurahan_rungkut.txt` |
+
+Tabel-tabel berikut adalah riwayat tahap sebelumnya (staging 29-11-2026 dan worktree) dan dipertahankan sebagai catatan; angka 485 di sana adalah jumlah test sebelum 7 test pengaman koneksi ditambahkan.
+
+## Riwayat: staging integrasi (29 November 2026)
 Objek: salinan integrasi = `git archive main@d6cd6dd` + patch G2 v5 + dashboard v4 + K + G2-UI + 2 test urutan golongan + artefak UAS. Lingkungan: MySQL TEST 3307 dari lokasi permanen; 3306 tidak disentuh. Log dan JUnit: `docs/uas/evidence/hasil_uji/`.
 
 | Uji | Perintah / skrip | Hasil | Exit | Log |
 |---|---|---|---|---|
 | Penerapan 4 patch berurutan | `patch -p2/-p1` | tanpa `.rej`, isi identik DEVELOPMENT (3 file beda CRLF/LF saja) | 0 | `01_penerapan_patch.txt`, `02_banding_dev.txt` |
-| Suite SQLite (final) | `phpunit -c phpunit.xml` | 485 test: 484 lulus, 1 skip (TF38 khusus MySQL), 0 gagal | 0 | `20_final_sqlite.txt`, `20_final_sqlite_junit.xml` |
-| Suite MySQL (final) | `phpunit -c phpunit.mysql-g2.xml` | 485/485 lulus | 0 | `21_final_mysql.txt`, `21_final_mysql_junit.xml` |
+| Suite SQLite (staging 29-11) | `phpunit -c phpunit.xml` | 485 test: 484 lulus, 1 skip (TF38 khusus MySQL), 0 gagal | 0 | `20_final_sqlite.txt`, `20_final_sqlite_junit.xml` |
+| Suite MySQL (staging 29-11) | `phpunit -c phpunit.mysql-g2.xml` | 485/485 lulus | 0 | `21_final_mysql.txt`, `21_final_mysql_junit.xml` |
 | Suite sebelum test tambahan | sama | SQLite 482+1 skip; MySQL 483/483 | 0 | `03_*`, `04_*` |
 | Uji migration G2 pada skema UTS | `scripts/uas/runtime/uji_migrasi_g2.sh` | 10 PASS / 0 gagal (koreksi dari "12/12"): up, rollback 2, up; data lama identik; FK menolak kode asing; DB uji dihapus | 0 | `05_uji_migrasi.txt` |
 | Browser E2E normal (3 peran, CRUD jadwal, dashboard, filter, rincian wilayah, persediaan) | `e2e_analisis_v2.py` | 54/54 | 0 | `06_e2e_normal.txt` |
@@ -24,7 +61,7 @@ Objek: salinan integrasi = `git archive main@d6cd6dd` + patch G2 v5 + dashboard 
 | Pemindaian rahasia v2 (nilai asli + 11 pola kredensial umum + path sensitif) | `scripts/uas/runtime/scan_rahasia.py` | staging penuh dan 184 file manifest 0 temuan (exit 0); kontrol positif 9/9 pola terdeteksi (exit 1); kontrol negatif placeholder 0 temuan; folder rahasia exit 1. Keterbatasan: kredensial berformat lain dapat lolos, maka skrip Git juga memakai allowlist manifest dan denylist path | - | checkpoint |
 | 3306 dan `main` | `git rev-parse`, `git status`, proses Laragon | `main@d6cd6dd`, status hanya `?? study/`; hash `.env` main tetap | - | checkpoint |
 
-## Regresi pada worktree Git `review/uas-integrasi` (29-11-2026 22.30-23.20 WIB)
+## Riwayat: regresi pada worktree Git `review/uas-integrasi` (29-11-2026 22.30-23.20 WIB)
 Dijalankan dari `C:\Users\fawwaz\UAS_BASDAT_INTEGRASI_REPO` (HEAD `ed9515b` + perubahan tertunda commit berikutnya), MySQL TEST 3307. Log: `docs/uas/evidence/hasil_uji_worktree/`.
 
 | Uji | Hasil | Exit | Log |

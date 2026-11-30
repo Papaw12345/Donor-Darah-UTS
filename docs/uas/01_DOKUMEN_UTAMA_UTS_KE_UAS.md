@@ -7,6 +7,7 @@ Dokumen utama UAS Basis Data. Versi: 29 November 2026 (checkpoint J). Semua angk
 Acuan kode:
 - UTS (baseline): repository `Papaw12345/Donor-Darah-UTS`, branch `main`, commit `d6cd6dd28d67c79f4673353240cb4d92609699f5` (diverifikasi `git ls-remote` 29-11-2026).
 - UAS (DEVELOPMENT): `main@d6cd6dd` + patch G2 v5 + patch dashboard v4 + patch K + patch G2-UI. Bukti bahwa salinan DEVELOPMENT identik dengan hasil penerapan keempat patch: Lampiran F.
+- **Status final (30-11-2026):** perubahan UAS menjadi 9 commit (`63bb742` ... `e99b227`) dan di-merge lokal secara fast-forward ke `main` oleh pemilik; HEAD `main` = `e99b227`; belum di-push ke GitHub. Istilah "DEVELOPMENT" dan "salinan integrasi" di dokumen ini menunjuk lingkungan sebelum merge (riwayat). Uji final dari folder UTS utama: `docs/uas/04_HASIL_PENGUJIAN_FINAL.md` bagian STATUS FINAL.
 - Diagram dalam dokumen ini adalah **diagram dokumentasi** (Mermaid), bukan screenshot aplikasi. Screenshot aplikasi tercantum di Lampiran A dengan ID bukti.
 
 ---
@@ -202,28 +203,30 @@ Operasi OLAP (JPivot, Mondrian 3.5, Tomcat 127.0.0.1:8090): drill-down (J02 caku
 - Warehouse tidak terjangkau -> halaman menampilkan "Data analisis sedang tidak dapat dibaca"; CRUD lain tetap berjalan.
 
 ## Bab 11. Visualisasi dan interpretasi
-Halaman "Analisis Pelayanan Donor dan Persediaan Darah" (menu "Analisis Donor"): kartu KPI dan tahapan pelayanan, hasil akhir pendaftaran (7 kategori = total), tren pendaftaran dan kehadiran, penyumbangan per golongan dan tren, sebaran domisili bertingkat (dengan penggabungan kelompok < 5 pendonor), persediaan per komponen x golongan dan persediaan pada tanggal data terakhir tiap bulan. Interpretasi (data sintetis): 1.266 pendaftaran oleh 408 orang, 82,0% hadir, 65,6% berakhir donor berhasil; 799 pendaftaran dari Kota Surabaya, 339 luar kota, 128 belum terpetakan; 831 donor berhasil oleh 357 orang, 331.450 mL. Screenshot: Lampiran A (F01-F07, H-run, I istilah).
+Halaman "Analisis Donor" (sebelum perapian UI 30-11-2026 berjudul "Analisis Pelayanan Donor dan Persediaan Darah"): kartu KPI dan tahapan pelayanan, hasil akhir pendaftaran (7 kategori = total), tren pendaftaran dan kehadiran, penyumbangan per golongan dan tren, sebaran domisili bertingkat sampai kelurahan (kelompok < 5 pendonor digabung, kecuali mode rincian lengkap untuk warehouse data sintetis yang diaktifkan konfigurasi server `UDD_ANALITIK_RINCIAN_LENGKAP`), persediaan per komponen x golongan dan persediaan pada tanggal data terakhir tiap bulan. Interpretasi (data sintetis): 1.266 pendaftaran oleh 408 orang, 82,0% hadir, 65,6% berakhir donor berhasil; 799 pendaftaran dari Kota Surabaya, 339 luar kota, 128 belum terpetakan; 831 donor berhasil oleh 357 orang, 331.450 mL. Screenshot: Lampiran A (F01-F07, H-run, I istilah).
 
 ## Bab 12. Pengujian dan rekonsiliasi
 | Uji | Hasil terakhir |
 |---|---|
+| **Final: folder UTS utama, `main@e99b227` (30-11-2026)** | PHPUnit SQLite 492 test: 491 lulus, 1 skip (khusus MySQL); MySQL 492/492; E2E 54/54 (3 putaran, termasuk cold start lewat Laragon); wilayah 6/6; JPivot 7/7 + 4/4; ETL Kitchen exit 0 dengan 12 cek rekonsiliasi lulus. Log `docs/uas/evidence/hasil_uji_main/`. Baris di bawah adalah riwayat tahap sebelumnya |
 | Suite SQLite | 483 test: 482 lulus, 1 skip (T-F3-8, khusus MySQL; dijalankan dan lulus di suite MySQL) |
 | Suite MySQL (`udd_g2_phpunit` @3307) | **483/483 lulus**, exit 0 (sebelumnya 25 gagal; Lampiran D) |
 | Suite pada salinan integrasi `main` + 4 patch + test urutan golongan (final, 29-11-2026) | SQLite 485 test: 484 lulus + 1 skip; MySQL 485/485 (lihat `docs/uas/04_HASIL_PENGUJIAN_FINAL.md`) |
 | Regresi pada worktree Git `review/uas-integrasi` (29-11-2026 malam) | PHPUnit 485 (SQLite 484+1 skip, MySQL 485/485); sesudah pengaman koneksi 492 (SQLite 491+1 skip, MySQL 492/492); migration 10 PASS; E2E 54/54, warehouse mati 10/10, wilayah 6/6; ETL exit 0; integritas 30 PASS; MDX identik; JPivot 7/7 + 4/4; cold start lulus. Rinci: `docs/uas/04_HASIL_PENGUJIAN_FINAL.md` |
 | E2E browser | 54/54 (DEVELOPMENT, salinan integrasi, cold start 3x), warehouse mati 10/10, JPivot 7/7 |
-| Rekonsiliasi | Laravel vs SQL DW vs OLTP vs MDX: 25 KPI selisih 0; DW vs OLTP 15 KPI selisih 0 |
+| Rekonsiliasi | Laravel vs SQL DW vs OLTP vs MDX: 25 KPI selisih 0; DW vs OLTP 15 KPI selisih 0 (skrip independen `integritas.py` + `database/warehouse/20_rekonsiliasi_mdx_dw_oltp.sql`, D1-D9); terpisah dari 12 cek di dalam job ETL (`tr_cek_rekonsiliasi`) |
+| Aturan bisnis data sintetis (SQL, 30-11-2026) | 19 dari 20 aturan tanpa pelanggaran; interval donor ulang 2 bulan kalender: 2 pengecualian (generator memakai 60 hari), dipertahankan dan dicatat (`docs/uas/08_DATA_SINTETIS_DAN_ALUR_OLTP_DW.md` bagian 4). Ini pemeriksaan data, bukan uji aplikasi; aplikasi sendiri menolak pemesanan seperti itu (test Phase7D/7H) |
 | Privasi wilayah | 40 tampilan, 0 pelanggaran; penjagaan URL wilayah gabungan |
 | Restore | dump DW 9/9 tabel data identik; OLTP 17/17 identik; source dari arsip 482 test lulus |
 | Determinisme data | 13/13 CSV identik; unit test generator 22 jalan, 0 skip pada tata letak runtime; sesudah dipindah ke repo 4 test sempat di-skip karena path CSV lama, diperbaiki sehingga 22 jalan, 0 gagal, 0 skip (`docs/uas/evidence/hasil_uji_worktree/23_generator_path_final.txt`) |
 | Migration G2 pada skema UTS | up, rollback, up: data lama utuh, kolom baru NULL, FK menolak kode asing |
 
 ## Bab 13. Panduan menjalankan aplikasi
-Lihat `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md`. Database operasional 3306 tidak dipakai oleh DEVELOPMENT; DEVELOPMENT memakai MySQL TEST 3307.
-**Peringatan (temuan 29-11-2026):** menghentikan Laragon ikut mematikan **semua** proses `mysqld.exe`, termasuk MySQL TEST 3307 (dimatikan tidak bersih; saat dinyalakan ulang terjadi crash recovery). Pemeriksaan sesudahnya: checksum 9 tabel DW identik, jumlah baris OLTP tetap. Saat demo, jangan hentikan Laragon; bila terjadi, jalankan `poc_mysql.ps1 start` lagi.
+Acuan prosedur terbaru: `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md`. Aplikasi dari folder UTS utama memakai MySQL TEST 3307; database operasional 3306 tidak dipakai. Startup final: buka Laragon > Start All (baris `autorun` di Procfile Laragon menyalakan MySQL TEST 3307 dan Tomcat 8090), lalu `php artisan serve`.
+**Riwayat (temuan 29-11-2026):** saat itu penghentian Laragon tercatat ikut mematikan MySQL TEST 3307 secara tidak bersih (crash recovery saat start ulang; checksum 9 tabel DW identik, jumlah baris OLTP tetap). **Uji 30-11-2026** sesudah konfigurasi startup diperbarui: Stop All, Exit, dan membuka ulang Laragon tidak mematikan MySQL TEST (PID sama, tanpa entri error baru). Penyebab perbedaan kedua pengamatan belum diketahui, sehingga MySQL TEST tetap dihentikan secara bersih dengan `STOP_UAS_TEST.cmd` sebelum Laragon dihentikan.
 
 ## Bab 14. Kesimpulan dan keterbatasan
-Tiga fakta, lima dimensi, ETL Pentaho beserta rekonsiliasi, tiga cube Mondrian, dan dashboard Laravel terbentuk dan teruji; seluruh suite test lulus pada SQLite dan MySQL. Keterbatasan:
+Tiga fakta, lima dimensi, ETL Pentaho beserta rekonsiliasi, tiga cube Mondrian, dan dashboard Laravel terbentuk dan teruji; suite test lulus pada MySQL (492/492) dan SQLite (491 lulus, 1 test khusus MySQL di-skip). Keterbatasan:
 1. F2 Arus Unit belum diimplementasikan.
 2. Seluruh data analisis sintetis; persediaan historis hasil rekonstruksi.
 3. Master wilayah: verifikasi otomatis dan sampel visual, bukan manual seluruh nama; perubahan sesudah 2430/2025 belum diperiksa.
@@ -232,7 +235,10 @@ Tiga fakta, lima dimensi, ETL Pentaho beserta rekonsiliasi, tiga cube Mondrian, 
 6. Perbaikan urutan golongan (Lampiran D) mengubah urutan tampilan di MySQL operasional agar sesuai spesifikasi; perlu persetujuan pemilik.
 7. 9 pesan UTS yang memakai kata "pemesanan" masih usulan.
 8. Runtime TEST (datadir MySQL 3307, rahasia, Tomcat) berada di luar Git pada `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME` (Lampiran G).
-9. Belum di-merge ke `main`.
+9. Sudah di-merge lokal ke `main` (`e99b227`), belum di-push; migration G2 belum diterapkan ke database operasional 3306.
+10. Data sintetis memuat 2 pengecualian interval donor ulang 2 bulan kalender (penyumbangan #75 dan #187, kurang 1 hari) karena generator memakai jeda 60 hari. Tetap temuan kualitas data; dataset dipertahankan sebagai keputusan konservatif agar demo dan bukti konsisten, bukan karena pelanggaran dianggap benar.
+11. Restart Windows belum diuji (cold start dari semua layanan mati sudah diuji).
+12. Profil lokal Schema Workbench menyimpan sandi akun baca-saja dalam obfuskasi yang dapat dibalik (di luar repository); pembersihan menunggu keputusan pemilik.
 
 ---
 

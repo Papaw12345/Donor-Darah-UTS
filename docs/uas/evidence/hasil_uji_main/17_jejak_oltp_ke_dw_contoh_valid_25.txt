@@ -1,0 +1,50 @@
+*************************** 1. row ***************************
+          id_penyumbangan: 25
+             id_pemesanan: 37
+              id_pendonor: 10
+         status_pemesanan: SELESAI
+           tanggal_jadwal: 2025-11-13
+                jam_mulai: 08:00:00
+              jam_selesai: 12:00:00
+kuesioner_sebelum_checkin: 1
+        checkin_dalam_jam: 1
+                  usia_ok: 1
+        keputusan_seleksi: LAYAK
+  seleksi_sesudah_checkin: 1
+            tanggal_ambil: 2025-11-13
+    ambil_sesudah_seleksi: 1
+                      abo: O
+                   rhesus: POSITIF
+       hasil_penyumbangan: BERHASIL
+                volume_ml: 450
+                   n_unit: 1
+       unit_beda_golongan: 0
+*************************** 1. row ***************************
+    id_penyumbangan: 25
+           sk_waktu: 20251113
+            tanggal: 2025-11-13
+        sk_golongan: 7
+                abo: O
+             rhesus: POSITIF
+          sk_profil: 41
+         kelompok_5: 30-34
+      jenis_kelamin: Laki-laki
+           berhasil: 1
+              gagal: 0
+ volume_ml_berhasil: 450
+ada_kunci_pseudonim: 1
++----------------------+
+| baris_fact_pelayanan |
++----------------------+
+|                    1 |
++----------------------+
++------------------------+---------------+
+| donasi_berhasil_O_2025 | volume_O_2025 |
++------------------------+---------------+
+|                    100 |         39400 |
++------------------------+---------------+
++-----------------+------------+---------------+
+| id_penyumbangan | usia_30_34 | jenis_kelamin |
++-----------------+------------+---------------+
+|              25 |          1 | LAKI_LAKI     |
++-----------------+------------+---------------+

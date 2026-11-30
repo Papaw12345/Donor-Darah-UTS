@@ -1,6 +1,6 @@
 # Indeks artefak UAS Basis Data (Sistem Informasi Manajemen Donor dan Persediaan Darah UDD)
 
-Versi: branch integrasi `review/uas-integrasi` (dasar `main@d6cd6dd`), 29 November 2026. Semua path relatif dari root repository kecuali bagian "Di luar Git".
+Versi: `main` = `e99b227` (9 commit UAS di-merge lokal fast-forward dari `review/uas-integrasi`, dasar `d6cd6dd`), diperbarui 30 November 2026. Semua path relatif dari root repository kecuali bagian "Di luar Git".
 **Seluruh data analisis adalah data sintetis**, bukan data pendonor atau operasional UDD yang nyata.
 Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_uji/12_manifest_artefak.tsv` (kolom `path_repo`, `sumber_runtime`, `sha256`).
 
@@ -47,6 +47,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Konteks Tomcat contoh (sandi diganti placeholder) | `olap/mondrian/tomcat/mondrian.xml.example` |
 | Membuka Schema Workbench | `olap/mondrian/workbench_open.cmd` |
 | Screenshot JPivot | `docs/uas/evidence/jpivot/` |
+| Screenshot dashboard Analisis Donor sesudah perapian UI (bagian atas, kecamatan, kelurahan, persediaan) + arsip sebelum, log uji | `docs/uas/evidence/ui_dashboard_final/` (skrip: `scripts/uas/e2e/shot_final_ui.py`, `angka_dashboard.py`, `banding_angka.py`) |
 | Screenshot Schema Workbench final (schema, cube, hierarki/level, measure, MDX) | `docs/uas/evidence/workbench_final/` |
 
 ## 5. Skrip pendukung
@@ -56,7 +57,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | CSV master wilayah hasil ekstraksi (91.599 baris) | `database/data/wilayah/kandidat_wilayah_final.csv`; hash PDF sumber: `database/data/wilayah/sumber_pdf_sha256.txt` |
 | Generator data sintetis (seed 7) + unit test + importer | `scripts/uas/sintetis/gen_dummy_oltp_v2.py`, `test_gen_dummy_oltp_v2.py`, `import_sintetis.php` |
 | Browser E2E dan screenshot (termasuk `e2e_wilayah_snapshot.py`, `jpivot_penyumbangan.py`) | `scripts/uas/e2e/`; dijalankan dari salinan runtime `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\e2e` (isi identik) karena membaca sandi akun sintetis dari folder rahasia |
-| Runtime TEST (MySQL 3307, Tomcat 8090), uji migration, integritas, checksum, scan rahasia | `scripts/uas/runtime/` |
+| Runtime TEST (MySQL 3307, Tomcat 8090), uji migration, integritas, checksum, scan rahasia, cek aturan bisnis OLTP (`cek_aturan_oltp.sql`, hanya SELECT) | `scripts/uas/runtime/` |
 
 ## 6. Dokumentasi
 | Dokumen | Lokasi |
@@ -64,20 +65,22 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Dokumen utama 14 bab + lampiran | `docs/uas/01_DOKUMEN_UTAMA_UTS_KE_UAS.md` |
 | Alur sistem dan penjelasan teknologi | `docs/uas/02_ALUR_SISTEM_DAN_TEKNOLOGI.md` |
 | Panduan menjalankan dan pemulihan | `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md` |
-| Hasil pengujian final | `docs/uas/04_HASIL_PENGUJIAN_FINAL.md`; log staging `docs/uas/evidence/hasil_uji/`; log regresi worktree Git `docs/uas/evidence/hasil_uji_worktree/` |
+| Hasil pengujian final | `docs/uas/04_HASIL_PENGUJIAN_FINAL.md`; log final dari folder utama `docs/uas/evidence/hasil_uji_main/`; screenshot simulasi folder utama `docs/uas/evidence/simulasi_main/` (SIM01-SIM03); riwayat: log staging `docs/uas/evidence/hasil_uji/`, regresi worktree `docs/uas/evidence/hasil_uji_worktree/` |
 | Matriks keterlacakan materi kuliah | `docs/uas/05_MATRIKS_MATERI_KULIAH.md` |
 | Panduan presentasi dan demo | `docs/uas/06_PANDUAN_PRESENTASI_DEMO.md` |
 | Masalah terbuka dan keputusan pemilik | `docs/uas/07_MASALAH_TERBUKA.md` |
+| Data sintetis, alur OLTP -> ETL -> DW, hasil verifikasi, jawaban presentasi | `docs/uas/08_DATA_SINTETIS_DAN_ALUR_OLTP_DW.md` |
 
 ## 7. Di luar Git (sengaja tidak di-commit)
 | Item | Lokasi lokal permanen | Alasan | Cara membangkitkan / memulihkan |
 |---|---|---|---|
 | Runtime TEST lengkap (salinan kerja DEVELOPMENT, skrip, Tomcat base) | `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\` (ACL: pemilik, Administrators, SYSTEM) | memuat `.env`, rahasia, datadir | `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md` |
 | Datadir MySQL TEST 3307 (400 MB) | `...\UAS_BASDAT_DEV_RUNTIME\poc\mysql\data` | data runtime | dump di bawah, atau bangkitkan ulang data sintetis + ETL |
-| Dump konsisten TEST (`mysqldump --single-transaction`, 7 database) | `...\UAS_BASDAT_DEV_RUNTIME\backup\dump_test3307_2026-11-29.sql` (SHA-256 awal `fa6360f8d9e3380b`) | memuat hash sandi akun sintetis | restore ke instance TEST saja |
+| Dump konsisten TEST (`mysqldump --single-transaction`, 7 database) | `...\UAS_BASDAT_DEV_RUNTIME\backup\dump_test3307_2026-11-29.sql` (SHA-256 awal `fa6360f8d9e3380b`); terbaru `dump_test3307_2026-11-30_sebelum_uji_stop.sql` (`udd_g2_test` + `udd_dw_demo`, SHA-256 `c8b614af30f7d9b5...`) | memuat hash sandi akun sintetis | restore ke instance TEST saja |
 | `.env`, `poc\secrets\*` (cnf, kettle.properties, sandi akun sintetis), konteks Tomcat `conf\Catalina\localhost\mondrian.xml` | `...\UAS_BASDAT_DEV_RUNTIME\` | rahasia | contoh tanpa nilai: `etl/pentaho/kettle.properties.example`, `olap/mondrian/tomcat/mondrian.xml.example`, `.env.example` |
 | PDF Kepmendagri 300.2.2-2138/2025 (lampiran) dan 2430/2025 | `...\UAS_BASDAT_DEV_RUNTIME\ref_wilayah\` (SHA-256 `ac13b5a57358fcec...`, `b5ea05544536335e...`) | berukuran 64 MB | hash lengkap di `database/data/wilayah/sumber_pdf_sha256.txt` |
 | Data sintetis CSV dan laporan generator | dibangkitkan ulang | dapat direproduksi | `python -I scripts/uas/sintetis/gen_dummy_oltp_v2.py --out <dir> --seed 7 --wilayah-resmi database/data/wilayah/kandidat_wilayah_final.csv` (determinisme 13/13 CSV identik) |
+| Konfigurasi startup mesin: baris `autorun` di `C:\laragon\usr\Procfile`, `layanan_uas.ps1`, `START_UAS_TEST.cmd`/`STOP_UAS_TEST.cmd`, cadangan `.env` operasional + `PULIHKAN_ENV_OPERASIONAL.ps1` | `C:\laragon\usr\`, `...\UAS_BASDAT_DEV_RUNTIME\` | konfigurasi lokal mesin | `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md` bagian 1a |
 | Instalasi PDI 9.4, Schema Workbench 3.14, JDK 11, Tomcat 8.5 (XAMPP), MySQL 8.4.3 (Laragon) | `C:\Users\fawwaz\Downloads\BasisData_Setup\`, `C:\xampp\tomcat`, `C:\laragon` | perangkat lunak pihak ketiga | instal ulang sesuai `docs/uas/03_PANDUAN_MENJALANKAN_DAN_PEMULIHAN.md` |
 | Arsip nonrahasia lama (bukti per tahap) | `C:\Users\fawwaz\UAS_BASDAT_DEMO_ARSIP_2026-11-29\` | riwayat bukti | baca saja |
 | Folder kerja lama di Temp | `C:\Users\fawwaz\AppData\Local\Temp\claude\adb774fdde67c5fd\...` | **bukan lokasi utama**; Storage Sense aktif dan sudah menghapus 2 file | jangan dipakai; tidak dihapus sampai pemilik memutuskan |

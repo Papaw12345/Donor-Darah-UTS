@@ -28,7 +28,29 @@ Diambil 29-11-2026 23.59 sampai 30-11-2026 00.15 WIB dari aplikasi yang berjalan
 | WF06 | `workbench_final/WF06_cube_penyumbangan_persediaan.png` | `f9e7893cee303aeb` | `olap/mondrian/udd_dw_demo.xml` | cube Penyumbangan dan Persediaan Harian; calculated member Stok Akhir Periode |
 | WF07 | `workbench_final/WF07_mdx_penyumbangan_golongan_2025.png` | `4fcde2628d45cd66` | `kueri MDX sesi (lihat 06_PANDUAN_PRESENTASI_DEMO.md)` | A 70/27,800; AB 21/8,550; B 57/21,850; O 100/39,400 |
 
+Catatan kode gabungan: satu file dapat memuat dua kode. `WF02_WF05_...png` = WF02 (cube Pelayanan Donor, Table) dan WF05 (measure + caption); `WF03_WF04_...png` = WF03 (hierarki Wilayah) dan WF04 (hierarki Waktu). Jadi WF01-WF07 lengkap dalam 5 file.
+
+## Simulasi dari folder UTS utama (30-11-2026 01.02-01.07 WIB, sesudah merge lokal `main` = `e99b227`)
+| Kode | File | SHA-256 | Isi |
+|---|---|---|---|
+| SIM01 | `simulasi_main/SIM01_spoon_job_dari_folder_utama.png` | `e166d17b7d03c9ee` | job `jb_demo_muat_penuh` dibuka lewat File > Open dari folder utama dan dijalankan; 10 entri Success; kolom Filename `file:///C:/Users/fawwaz/On...` (OneDrive, bukan worktree) |
+| SIM02 | `simulasi_main/SIM02_workbench_mdx_dari_folder_utama.png` | `9596130ddc580af4` | kueri MDX WF07 pada `udd_dw_demo.xml` folder utama (daftar file terakhir Workbench `lastUsedUrl1` = folder utama): A 70/27,800; AB 21/8,550; B 57/21,850; O 100/39,400 |
+| SIM03 | `simulasi_main/SIM03_spoon_dibuka_ulang_tanpa_tab_lama.png` | `40d8dad2309e9e34` | Spoon dibuka ulang dengan path folder utama sesudah `OpenLastFile=N`: hanya tab Welcome + job |
+
+Tangkapan pertama SIM01 (00.59) tidak dipakai karena Spoon memulihkan tab worktree lama (kolom Filename menunjuk worktree).
+
 Tidak diambil, dengan alasan:
 - SF17 (Step Metrics transformasi tunggal): jumlah baris per langkah sudah tampil di SF16; menjalankan transformasi fakta terpisah hanya menulis ulang DW tanpa bukti baru.
 - Dialog koneksi Workbench: berisi sandi pembaca; sengaja tidak ditangkap.
 - Arsip lama: `spoon/` (29-11-2026, lokasi Temp) dan W01-W06 lama tidak dipakai sebagai bukti final.
+
+## Dashboard Analisis Donor sesudah perapian UI (30-11-2026, Laravel dari folder utama, `php artisan serve` port 8000)
+Diambil dengan `scripts/uas/e2e/shot_final_ui.py` (Playwright, login ADMIN sintetis; sandi dibaca dari folder rahasia dan tidak tampil). Tidak memuat identitas pendonor. Arsip tampilan sebelumnya: `ui_dashboard_final/sebelum/` (F01, F04, F05, F06; screenshot lama di `laravel/` tidak diubah).
+
+| Kode | File | SHA-256 | Isi |
+|---|---|---|---|
+| D01 | `ui_dashboard_final/sesudah/D01_bagian_atas_ringkas.png` | `a867696c9480e60c` | judul "Analisis Donor", baris "Data sintetis · Diperbarui 30 November 2026, 01.01 WIB", filter, KPI pelayanan |
+| D02 | `ui_dashboard_final/sesudah/D02_kecamatan_kota_surabaya.png` | `077af47c36e54b6a` | 31 kecamatan Kota Surabaya tampil sendiri (termasuk Sambikerep 1/1/0), tanpa baris digabung |
+| D03 | `ui_dashboard_final/sesudah/D03_kelurahan_rungkut.png` | `90a26684bf8c5b6f` | 6 kelurahan Rungkut, jumlah pendaftaran 45 (= SQL warehouse) |
+| D04 | `ui_dashboard_final/sesudah/D04_persediaan_2026-10-31_tanpa_bintang.png` | `a778081db75c1f69` | persediaan 31-10-2026 tanpa tanda `*`; ambang belum ditetapkan = angka bergaris titik (tooltip) |
+| F01 | `ui_dashboard_final/sesudah/F01_analisis_semua_tahun.png` | `393be30d6a398eea` | halaman penuh, semua tahun (dari E2E 57/57) |

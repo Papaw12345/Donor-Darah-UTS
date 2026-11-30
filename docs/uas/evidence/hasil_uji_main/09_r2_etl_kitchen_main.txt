@@ -1,0 +1,131 @@
+2026/11/30 00:54:25 - Kitchen - Logging is at level : Basic
+2026/11/30 00:54:25 - Kitchen - Start of run.
+2026/11/30 00:54:28 - jb_demo_muat_penuh - Start of job execution
+2026/11/30 00:54:28 - jb_demo_muat_penuh - Starting entry [tr_dim_waktu]
+2026/11/30 00:54:28 - tr_dim_waktu - Using run configuration [Pentaho local]
+2026/11/30 00:54:28 - tr_dim_waktu - Dispatching started for transformation [tr_dim_waktu]
+2026/11/30 00:54:28 - sumber dim_waktu.0 - Finished reading query, closing connection
+2026/11/30 00:54:28 - pilih kolom.0 - Finished processing (I=0, O=0, R=1127, W=1127, U=0, E=0)
+2026/11/30 00:54:28 - sumber dim_waktu.0 - Finished processing (I=1127, O=0, R=0, W=1127, U=0, E=0)
+2026/11/30 00:54:29 - dim_waktu.0 - Finished processing (I=1127, O=0, R=1127, W=1127, U=0, E=0)
+2026/11/30 00:54:29 - jb_demo_muat_penuh - Starting entry [tr_dim_profil]
+2026/11/30 00:54:29 - tr_dim_profil - Using run configuration [Pentaho local]
+2026/11/30 00:54:29 - tr_dim_profil - Dispatching started for transformation [tr_dim_profil]
+2026/11/30 00:54:29 - sumber dim_profil.0 - Finished reading query, closing connection
+2026/11/30 00:54:29 - pilih kolom.0 - Finished processing (I=0, O=0, R=22, W=22, U=0, E=0)
+2026/11/30 00:54:29 - sumber dim_profil.0 - Finished processing (I=22, O=0, R=0, W=22, U=0, E=0)
+2026/11/30 00:54:29 - dim_profil.0 - Finished processing (I=22, O=0, R=22, W=22, U=0, E=0)
+2026/11/30 00:54:29 - jb_demo_muat_penuh - Starting entry [tr_dim_golongan]
+2026/11/30 00:54:29 - tr_dim_golongan - Using run configuration [Pentaho local]
+2026/11/30 00:54:29 - tr_dim_golongan - Dispatching started for transformation [tr_dim_golongan]
+2026/11/30 00:54:29 - sumber dim_golongan.0 - Finished reading query, closing connection
+2026/11/30 00:54:29 - pilih kolom.0 - Finished processing (I=0, O=0, R=8, W=8, U=0, E=0)
+2026/11/30 00:54:29 - sumber dim_golongan.0 - Finished processing (I=8, O=0, R=0, W=8, U=0, E=0)
+2026/11/30 00:54:29 - dim_golongan.0 - Finished processing (I=8, O=0, R=8, W=8, U=0, E=0)
+2026/11/30 00:54:29 - jb_demo_muat_penuh - Starting entry [tr_dim_komponen]
+2026/11/30 00:54:29 - tr_dim_komponen - Using run configuration [Pentaho local]
+2026/11/30 00:54:29 - tr_dim_komponen - Dispatching started for transformation [tr_dim_komponen]
+2026/11/30 00:54:29 - sumber dim_komponen.0 - Finished reading query, closing connection
+2026/11/30 00:54:29 - sumber dim_komponen.0 - Finished processing (I=4, O=0, R=0, W=4, U=0, E=0)
+2026/11/30 00:54:29 - pilih kolom.0 - Finished processing (I=0, O=0, R=4, W=4, U=0, E=0)
+2026/11/30 00:54:29 - dim_komponen.0 - Finished processing (I=4, O=0, R=4, W=4, U=0, E=0)
+2026/11/30 00:54:29 - jb_demo_muat_penuh - Starting entry [tr_dim_wilayah]
+2026/11/30 00:54:29 - tr_dim_wilayah - Using run configuration [Pentaho local]
+2026/11/30 00:54:29 - tr_dim_wilayah - Dispatching started for transformation [tr_dim_wilayah]
+2026/11/30 00:54:30 - provinsi OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - provinsi OLTP.0 - Finished processing (I=40, O=0, R=0, W=40, U=0, E=0)
+2026/11/30 00:54:30 - kab/kota OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - kab/kota OLTP.0 - Finished processing (I=517, O=0, R=0, W=517, U=0, E=0)
+2026/11/30 00:54:30 - kecamatan OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - kecamatan OLTP.0 - Finished processing (I=7289, O=0, R=0, W=7289, U=0, E=0)
+2026/11/30 00:54:30 - kelurahan OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - kelurahan OLTP.0 - Finished processing (I=200, O=0, R=0, W=200, U=0, E=0)
+2026/11/30 00:54:30 - join kecamatan.0 - Finished processing (I=0, O=0, R=7489, W=200, U=0, E=0)
+2026/11/30 00:54:30 - join kab/kota.0 - Finished processing (I=0, O=0, R=717, W=200, U=0, E=0)
+2026/11/30 00:54:30 - join provinsi.0 - Finished processing (I=0, O=0, R=240, W=200, U=0, E=0)
+2026/11/30 00:54:30 - pilih kolom.0 - Finished processing (I=0, O=0, R=200, W=200, U=0, E=0)
+2026/11/30 00:54:30 - dim_wilayah.0 - Finished processing (I=200, O=0, R=200, W=200, U=0, E=0)
+2026/11/30 00:54:30 - jb_demo_muat_penuh - Starting entry [tr_peta_pendonor]
+2026/11/30 00:54:30 - tr_peta_pendonor - Using run configuration [Pentaho local]
+2026/11/30 00:54:30 - tr_peta_pendonor - Dispatching started for transformation [tr_peta_pendonor]
+2026/11/30 00:54:30 - pendonor baru.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - jb_demo_muat_penuh - Starting entry [tr_fact_pelayanan]
+2026/11/30 00:54:30 - tr_fact_pelayanan - Using run configuration [Pentaho local]
+2026/11/30 00:54:30 - tr_fact_pelayanan - Dispatching started for transformation [tr_fact_pelayanan]
+2026/11/30 00:54:30 - dim_wilayah.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - dim_profil.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - dim_wilayah.0 - Finished processing (I=200, O=0, R=0, W=200, U=0, E=0)
+2026/11/30 00:54:30 - dim_profil.0 - Finished processing (I=22, O=0, R=0, W=22, U=0, E=0)
+2026/11/30 00:54:30 - dim_waktu.0 - Finished reading query, closing connection
+2026/11/30 00:54:30 - dim_waktu.0 - Finished processing (I=1127, O=0, R=0, W=1127, U=0, E=0)
+2026/11/30 00:54:31 - pemesanan OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:31 - pemesanan OLTP.0 - Finished processing (I=1266, O=0, R=0, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - sk_waktu.0 - Finished processing (I=0, O=0, R=2393, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - sk_wilayah.0 - Finished processing (I=0, O=0, R=1466, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - sk_profil.0 - Finished processing (I=0, O=0, R=1288, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - validasi wilayah.0 - Finished processing (I=0, O=0, R=1266, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - pilih kolom fakta.0 - Finished processing (I=0, O=0, R=1266, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - fact_pelayanan_donor.0 - Finished processing (I=1266, O=0, R=1266, W=1266, U=0, E=0)
+2026/11/30 00:54:31 - jb_demo_muat_penuh - Starting entry [tr_fact_penyumbangan]
+2026/11/30 00:54:31 - tr_fact_penyumbangan - Using run configuration [Pentaho local]
+2026/11/30 00:54:31 - tr_fact_penyumbangan - Dispatching started for transformation [tr_fact_penyumbangan]
+2026/11/30 00:54:31 - dim_golongan.0 - Finished reading query, closing connection
+2026/11/30 00:54:31 - dim_profil.0 - Finished reading query, closing connection
+2026/11/30 00:54:31 - dim_waktu.0 - Finished reading query, closing connection
+2026/11/30 00:54:31 - dim_golongan.0 - Finished processing (I=8, O=0, R=0, W=8, U=0, E=0)
+2026/11/30 00:54:31 - dim_profil.0 - Finished processing (I=22, O=0, R=0, W=22, U=0, E=0)
+2026/11/30 00:54:31 - dim_waktu.0 - Finished processing (I=1127, O=0, R=0, W=1127, U=0, E=0)
+2026/11/30 00:54:31 - penyumbangan OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:31 - penyumbangan OLTP.0 - Finished processing (I=877, O=0, R=0, W=877, U=0, E=0)
+2026/11/30 00:54:31 - sk_waktu.0 - Finished processing (I=0, O=0, R=2004, W=877, U=0, E=0)
+2026/11/30 00:54:31 - sk_golongan.0 - Finished processing (I=0, O=0, R=885, W=877, U=0, E=0)
+2026/11/30 00:54:31 - sk_profil.0 - Finished processing (I=0, O=0, R=899, W=877, U=0, E=0)
+2026/11/30 00:54:31 - pilih kolom fakta.0 - Finished processing (I=0, O=0, R=877, W=877, U=0, E=0)
+2026/11/30 00:54:32 - fact_penyumbangan.0 - Finished processing (I=877, O=0, R=877, W=877, U=0, E=0)
+2026/11/30 00:54:32 - jb_demo_muat_penuh - Starting entry [tr_fact_persediaan_harian]
+2026/11/30 00:54:32 - tr_fact_persediaan_harian - Using run configuration [Pentaho local]
+2026/11/30 00:54:32 - tr_fact_persediaan_harian - Dispatching started for transformation [tr_fact_persediaan_harian]
+2026/11/30 00:54:32 - dim_komponen.0 - Finished reading query, closing connection
+2026/11/30 00:54:32 - dim_komponen.0 - Finished processing (I=4, O=0, R=0, W=4, U=0, E=0)
+2026/11/30 00:54:32 - dim_waktu.0 - Finished reading query, closing connection
+2026/11/30 00:54:32 - dim_golongan.0 - Finished reading query, closing connection
+2026/11/30 00:54:32 - dim_golongan.0 - Finished processing (I=8, O=0, R=0, W=8, U=0, E=0)2026/11/30 00:54:32 - dim_waktu.0 - Finished processing (I=1127, O=0, R=0, W=1127, U=0, E=0)
+
+2026/11/30 00:54:37 - stok as-of OLTP.0 - Finished reading query, closing connection
+2026/11/30 00:54:37 - sk_waktu.0 - Finished processing (I=0, O=0, R=35143, W=34016, U=0, E=0)
+2026/11/30 00:54:37 - stok as-of OLTP.0 - Finished processing (I=34016, O=0, R=0, W=34016, U=0, E=0)
+2026/11/30 00:54:38 - sk_komponen.0 - Finished processing (I=0, O=0, R=34020, W=34016, U=0, E=0)
+2026/11/30 00:54:42 - sk_golongan.0 - Finished processing (I=0, O=0, R=34024, W=34016, U=0, E=0)
+2026/11/30 00:54:46 - pilih kolom fakta.0 - Finished processing (I=0, O=0, R=34016, W=34016, U=0, E=0)
+2026/11/30 00:54:50 - fact_persediaan_harian.0 - Finished processing (I=34016, O=0, R=34016, W=34016, U=0, E=0)
+2026/11/30 00:54:50 - jb_demo_muat_penuh - Starting entry [tr_cek_rekonsiliasi]
+2026/11/30 00:54:50 - tr_cek_rekonsiliasi - Using run configuration [Pentaho local]
+2026/11/30 00:54:50 - tr_cek_rekonsiliasi - Dispatching started for transformation [tr_cek_rekonsiliasi]
+2026/11/30 00:55:39 - rekonsiliasi.0 - Finished reading query, closing connection
+2026/11/30 00:55:39 - selisih != 0 ?.0 - Finished processing (I=0, O=0, R=12, W=12, U=0, E=0)
+2026/11/30 00:55:39 - rekonsiliasi.0 - Finished processing (I=12, O=0, R=0, W=12, U=0, E=0)
+2026/11/30 00:55:39 - lulus.0 - Finished processing (I=0, O=0, R=12, W=12, U=0, E=0)
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Starting entry [tr_etl_selesai]
+2026/11/30 00:55:39 - tr_etl_selesai - Using run configuration [Pentaho local]
+2026/11/30 00:55:39 - tr_etl_selesai - Dispatching started for transformation [tr_etl_selesai]
+2026/11/30 00:55:39 - etl_run.0 - Connected to database [DW_DEMO] (commit=100)
+2026/11/30 00:55:39 - ringkasan run.0 - Finished reading query, closing connection
+2026/11/30 00:55:39 - ringkasan run.0 - Finished processing (I=1, O=0, R=0, W=1, U=0, E=0)
+2026/11/30 00:55:39 - etl_run.0 - Finished processing (I=0, O=1, R=1, W=1, U=0, E=0)
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Starting entry [Success]
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [Success] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_etl_selesai] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_cek_rekonsiliasi] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_fact_persediaan_harian] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_fact_penyumbangan] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_fact_pelayanan] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_peta_pendonor] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_dim_wilayah] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_dim_komponen] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_dim_golongan] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_dim_profil] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Finished job entry [tr_dim_waktu] (result=[true])
+2026/11/30 00:55:39 - jb_demo_muat_penuh - Job execution finished
+2026/11/30 00:55:39 - Kitchen - Finished!
+2026/11/30 00:55:39 - Kitchen - Start=2026/11/30 00:54:28.080, Stop=2026/11/30 00:55:39.584
+2026/11/30 00:55:39 - Kitchen - Processing ended after 1 minutes and 11 seconds (71 seconds total).
