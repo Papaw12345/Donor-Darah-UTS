@@ -1,0 +1,10 @@
+/: kpi sama; persediaan sama; wilayah 3 -> 3 baris
+?tahun=2025: kpi sama; persediaan sama; wilayah 3 -> 3 baris
+?tahun=2025&abo=O: kpi sama; persediaan sama; wilayah 3 -> 3 baris
+?level=kota&induk=KOTA_FOKUS: kpi sama; persediaan sama; wilayah 1 -> 1 baris
+?level=kecamatan&induk=35.78: kpi sama; persediaan sama; wilayah 29 -> 31 baris; baris gabungan sebelumnya: ['3 kecamatan lain (digabung) 27 9 19 -']; baris baru: 3
+?level=kelurahan&induk=35.78.03: kpi sama; persediaan sama; wilayah 0 -> 6 baris; baris baru: 6
+?level=kelurahan&induk=35.78.01: kpi sama; persediaan sama; wilayah 0 -> 4 baris; baris baru: 4
+?tanggal=2026-10-31: kpi sama; persediaan sama; wilayah 3 -> 3 baris
+?tanggal=2026-10-31&abo=O: kpi sama; persediaan sama; wilayah 3 -> 3 baris
+SELISIH ANGKA: 0

@@ -42,12 +42,17 @@ class AdminAnalitikController extends Controller
             $tanggal = $v['tanggal'] ?? $rentang['akhir'];
             $trenF1 = $dw->trenPelayanan($tahun);
             $trenF4 = $dw->trenPenyumbangan($tahun, $abo);
+            $dataSintetis = $etl && str_contains((string) $etl->catatan, 'SINTETIS');
+            // rincian wilayah tanpa penggabungan: konfigurasi server + data warehouse sintetis + bukan production (tidak lewat URL)
+            $rincianLengkap = config('udd.analitik_rincian_lengkap') === true && ! app()->isProduction() && $dataSintetis;
+            $jalur = $this->jalur($dw, $level, $filter['induk']);
 
             return view('admin.analitik', [
                 'tersedia' => true,
                 'filter' => $filter,
                 'etl' => $etl,
-                'dataSintetis' => $etl && str_contains((string) $etl->catatan, 'SINTETIS'),
+                'dataSintetis' => $dataSintetis,
+                'rincianLengkap' => $rincianLengkap,
                 'tahunTersedia' => $dw->tahunTersedia(),
                 'pelayanan' => $dw->pelayanan($tahun),
                 'penyumbangan' => $dw->penyumbangan($tahun, $abo),
@@ -59,7 +64,9 @@ class AdminAnalitikController extends Controller
                     'berhasil' => $trenF4[$p['kunci']] ?? ($p['status'] === 'akan_datang' ? null : 0),
                 ], $periode),
                 'golongan' => $dw->distribusiGolongan($tahun, $abo),
-                'wilayah' => $this->wilayahAman($dw, $level, $filter['induk'], $jalur = $this->jalur($dw, $level, $filter['induk'])),
+                'wilayah' => $rincianLengkap
+                    ? $dw->wilayah($level, $filter['induk'], true)
+                    : $this->wilayahAman($dw, $level, $filter['induk'], $jalur),
                 'jalurWilayah' => $jalur,
                 'kotaFokus' => $dw->namaKotaFokus(),
                 'levelTurunan' => self::TURUNAN[$level] ?? null,

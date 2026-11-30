@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Analisis Pelayanan Donor dan Persediaan Darah | Donor Darah UDD')
+@section('title', 'Analisis Donor | Donor Darah UDD')
 
 @php
     $nf = fn ($n) => $n === null ? 'Belum ada data' : number_format($n, 0, ',', '.');
@@ -21,12 +21,28 @@
     .jalur-wilayah a { margin-right:.2rem; }
     .viz-scroll { overflow-x:auto; }
     .viz-scroll svg { min-width:560px; }
+    .analisis-meta { margin:.35rem 0 0; font-size:.9rem; color:var(--ink-2); }
+    .viz-root .page-section { margin-top:2.5rem; padding-top:1.75rem; border-top:1px solid var(--grid); }
+    .viz-root .page-section:first-of-type { border-top:0; padding-top:0; }
+    .viz-root h3.section-title { font-size:1.05rem; margin:1.5rem 0 .5rem; }
+    .viz-root .summary-label { font-size:.85rem; line-height:1.35; }
+    .viz-root .data-table th, .viz-root .data-table td { vertical-align:middle; }
+    .viz-root .data-table .angka { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .viz-root .data-table thead th.angka { white-space:normal; }
+    .tabel-persediaan th, .tabel-persediaan td { white-space:nowrap; }
+    .tabel-persediaan .status-badge { white-space:nowrap; }
+    .viz-root .data-table td.aksi { white-space:nowrap; }
+    .tabel-persediaan abbr { text-decoration:none; font-weight:700; cursor:help; }
+    .stok-tanpa-ambang { color:var(--ink-2); border-bottom:1px dotted var(--ink-2); cursor:help; }
+    @media (max-width:1100px) { .viz-root .admin-summary { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 </style>
 <div class="container page-shell viz-root">
     <header class="page-header">
         <div class="page-header-main">
-            <h1 class="page-title">Analisis Pelayanan Donor dan Persediaan Darah</h1>
-            <p class="page-description">Ringkasan pelayanan donor, penyumbangan darah, sebaran domisili pendonor, dan persediaan darah untuk mendukung keputusan UDD.</p>
+            <h1 class="page-title">Analisis Donor</h1>
+            @if ($tersedia ?? false)
+                <p class="analisis-meta">@if ($dataSintetis)Data sintetis · @endif{{ $etl ? 'Diperbarui '.\Carbon\Carbon::parse($etl->selesai)->locale('id')->translatedFormat('j F Y, H.i').' WIB' : 'Belum pernah diperbarui' }}</p>
+            @endif
         </div>
     </header>
 
@@ -39,28 +55,6 @@
             Coba buka kembali halaman ini setelah layanan data analisis aktif.
         </div>
     @else
-        <section class="page-section" aria-labelledby="pembaruan">
-            <h2 class="section-title" id="pembaruan">Pembaruan Data Analisis</h2>
-            <p>
-                @if ($dataSintetis)<span class="status-badge status-warning">Data sintetis, bukan data pendonor nyata</span>@endif
-                @if ($etl)
-                    Data terakhir diperbarui <strong>{{ \Carbon\Carbon::parse($etl->selesai)->locale('id')->translatedFormat('j F Y, H.i') }} WIB</strong>.
-                @else
-                    <span class="status-badge status-neutral">Belum pernah diperbarui</span>
-                @endif
-            </p>
-            <details>
-                <summary>Informasi teknis</summary>
-                <ul class="analisis-catatan">
-                    <li>Sumber: data warehouse UDD melalui koneksi baca-saja, terpisah dari database pelayanan harian.</li>
-                    @if ($etl)<li>Baris dimuat pada pembaruan terakhir: pelayanan {{ $nf($etl->n_f1) }}, penyumbangan {{ $nf($etl->n_f4) }}, persediaan harian {{ $nf($etl->n_f3) }}. Pembaruan hanya dicatat setelah pemeriksaan kecocokan dengan data sumber lulus.</li>@endif
-                    <li>Pelayanan dikelompokkan menurut tanggal jadwal donor; penyumbangan menurut tanggal pengambilan darah; persediaan menurut tanggal persediaan.</li>
-                    <li>Jumlah pendonor (orang berbeda) tidak dijumlahkan antarperiode atau antarwilayah. Persediaan tidak dijumlahkan antarhari.</li>
-                    <li>Angka yang sama tersedia di cube OLAP (Mondrian) dengan nama ukuran yang sama.</li>
-                </ul>
-            </details>
-        </section>
-
         <section class="page-section" aria-labelledby="filter">
             <h2 class="section-title" id="filter">Pilih Periode dan Golongan Darah</h2>
             <form class="analisis-filter" method="GET" action="{{ route('admin.analitik') }}">
@@ -124,15 +118,15 @@
 
                 <h3 class="section-title">Hasil akhir pendaftaran</h3>
                 <div class="table-container"><table class="data-table table-compact">
-                    <thead><tr><th scope="col">Hasil</th><th scope="col">Jumlah pendaftaran</th><th scope="col">Persentase</th></tr></thead>
+                    <thead><tr><th scope="col">Hasil</th><th scope="col" class="angka">Jumlah pendaftaran</th><th scope="col" class="angka">Persentase</th></tr></thead>
                     <tbody>
                     @foreach ([['Donor berhasil', $pelayanan['berhasil']], ['Donor gagal saat pengambilan', $pelayanan['gagal']],
                         ['Tidak lolos seleksi (ditunda atau ditolak)', $pelayanan['diseleksi'] - $pelayanan['layak']],
                         ['Dihentikan pada praseleksi kuesioner', $pelayanan['dihentikan']], ['Tidak hadir', $pelayanan['tidak_hadir']],
                         ['Dibatalkan', $pelayanan['dibatalkan']], ['Masih terjadwal (jadwal belum selesai)', $pelayanan['terbuka']]] as [$nama, $nilai])
-                        <tr><td>{{ $nama }}</td><td>{{ $nf($nilai) }}</td><td>{{ $persen($nilai, $pelayanan['pendaftaran']) }}</td></tr>
+                        <tr><td>{{ $nama }}</td><td class="angka">{{ $nf($nilai) }}</td><td class="angka">{{ $persen($nilai, $pelayanan['pendaftaran']) }}</td></tr>
                     @endforeach
-                    <tr><th scope="row">Total pendaftaran</th><th>{{ $nf($pelayanan['pendaftaran']) }}</th><th>100,0%</th></tr>
+                    <tr><th scope="row">Total pendaftaran</th><th class="angka">{{ $nf($pelayanan['pendaftaran']) }}</th><th class="angka">100,0%</th></tr>
                     </tbody>
                 </table></div>
             @endif
@@ -249,7 +243,7 @@
         @endphp
         <section class="page-section" aria-labelledby="domisili">
             <h2 class="section-title" id="domisili">Sebaran Pendonor Berdasarkan Domisili</h2>
-            <p class="section-description">Domisili yang tercatat saat pendaftaran jadwal donor, seluruh periode data. Pilih "Lihat rincian" untuk turun ke tingkat wilayah berikutnya.</p>
+            <p class="section-description">Domisili yang tercatat saat pendaftaran jadwal donor, seluruh periode data. Pilih "Lihat rincian" untuk turun dari cakupan ke kabupaten/kota, kecamatan, lalu kelurahan.</p>
             <nav class="jalur-wilayah" aria-label="Tingkat wilayah">
                 @foreach ($jalurWilayah as $i => [$label, $lv, $kd])
                     @if ($i < count($jalurWilayah) - 1)
@@ -268,13 +262,13 @@
                 <div class="empty-state">Belum ada data domisili pendaftaran.</div>
             @else
                 <div class="table-container"><table class="data-table table-compact">
-                    <thead><tr><th scope="col">{{ $namaTingkat[$filter['level']] }}</th><th scope="col">Jumlah pendaftaran jadwal donor</th><th scope="col">Jumlah pendonor yang mendaftar (orang)</th><th scope="col">Pendaftaran dengan donor berhasil</th><th scope="col">Rincian</th></tr></thead>
+                    <thead><tr><th scope="col">{{ $namaTingkat[$filter['level']] }}</th><th scope="col" class="angka">Pendaftaran jadwal donor</th><th scope="col" class="angka">Pendonor yang mendaftar (orang)</th><th scope="col" class="angka">Pendaftaran berakhir donor berhasil</th><th scope="col">Rincian</th></tr></thead>
                     <tbody>
                     @foreach ($wilayah['baris'] as $r)
                         <tr>
                             <td>{{ $labelCakupan[$r['nama']] ?? $r['nama'] }}</td>
-                            <td>{{ $nf($r['pendaftaran']) }}</td><td>{{ $nf($r['pendonor_unik']) }}</td><td>{{ $nf($r['berhasil']) }}</td>
-                            <td>
+                            <td class="angka">{{ $nf($r['pendaftaran']) }}</td><td class="angka">{{ $nf($r['pendonor_unik']) }}</td><td class="angka">{{ $nf($r['berhasil']) }}</td>
+                            <td class="aksi">
                                 @if ($levelTurunan && $r['kode'] !== 'BELUM_TERPETAKAN' && $r['kode'] !== '-1')
                                     <a href="{{ $q(['level' => $levelTurunan, 'induk' => $r['kode']]) }}">Lihat rincian {{ strtolower($namaTingkat[$levelTurunan]) }}</a>
                                 @else
@@ -286,12 +280,15 @@
                     @if ($wilayah['gabungan'])
                         <tr>
                             <td>{{ $wilayah['gabungan']['jumlah_wilayah'] }} {{ strtolower($namaTingkat[$filter['level']]) }} lain (digabung)</td>
-                            <td>{{ $nf($wilayah['gabungan']['pendaftaran']) }}</td><td>{{ $nf($wilayah['gabungan']['pendonor_unik']) }}</td><td>{{ $nf($wilayah['gabungan']['berhasil']) }}</td><td>-</td>
+                            <td class="angka">{{ $nf($wilayah['gabungan']['pendaftaran']) }}</td><td class="angka">{{ $nf($wilayah['gabungan']['pendonor_unik']) }}</td><td class="angka">{{ $nf($wilayah['gabungan']['berhasil']) }}</td><td>-</td>
                         </tr>
                     @endif
                     </tbody>
                 </table></div>
-                <p class="analisis-catatan">Wilayah dengan kurang dari {{ $ambangPrivasi }} pendonor digabung bersama wilayah lain agar data pendonor tidak dapat dikenali. Jumlah pendonor tiap baris tidak dijumlahkan karena satu pendonor dapat mendaftar dengan domisili berbeda. Angka ini menggambarkan pendonor yang dilayani UDD, bukan tingkat partisipasi penduduk.</p>
+                <p class="analisis-catatan">
+                    @unless ($rincianLengkap)Wilayah dengan kurang dari {{ $ambangPrivasi }} pendonor digabung bersama wilayah lain agar data pendonor tidak dapat dikenali. @endunless
+                    Jumlah pendonor tiap baris tidak dijumlahkan karena satu pendonor dapat mendaftar dengan domisili berbeda. Angka ini menggambarkan pendonor yang dilayani UDD, bukan tingkat partisipasi penduduk.
+                </p>
             @endif
         </section>
 
@@ -317,35 +314,38 @@
                 @if ($rekonstruksi)
                     <p><span class="status-badge status-neutral">Dihitung dari riwayat unit darah</span> Jumlah persediaan pada periode ini dihitung ulang dari riwayat unit darah. Data ini bukan hasil pencatatan stok harian secara langsung.</p>
                 @endif
-                <div class="table-container"><table class="data-table table-compact">
-                    <thead><tr><th scope="col">Jenis komponen</th>@foreach ($persediaan['golongan'] as $g)<th scope="col">{{ $g }}</th>@endforeach<th scope="col">Jumlah persediaan</th><th scope="col">Golongan darah dengan persediaan rendah</th></tr></thead>
+                <div class="table-container"><table class="data-table table-compact tabel-persediaan">
+                    <thead><tr><th scope="col">Komponen</th>@foreach ($persediaan['golongan'] as $g)<th scope="col" class="angka">{{ $g }}</th>@endforeach<th scope="col" class="angka">Jumlah</th><th scope="col" class="angka">Golongan rendah</th></tr></thead>
                     <tbody>
                     @foreach ($persediaan['komponen'] as $kode => $k)
                         <tr>
-                            <td>{{ $kode }} - {{ $k['nama'] }}</td>
+                            <th scope="row"><abbr title="{{ $k['nama'] }}">{{ $kode }}</abbr></th>
                             @foreach ($persediaan['golongan'] as $g)
                                 @php $sel = $k['sel'][$g] ?? null; @endphp
-                                <td>
+                                <td class="angka">
                                     @if (! $sel) -
                                     @elseif ($sel['rendah'])<span class="status-badge status-danger" title="Batas minimum {{ $sel['minimum'] }}">{{ $sel['stok'] }} rendah</span>
-                                    @elseif ($sel['rendah'] === null){{ $sel['stok'] }}*
+                                    @elseif ($sel['rendah'] === null)<span class="stok-tanpa-ambang" title="Jumlah minimum belum ditetapkan; tidak dinilai rendah">{{ $sel['stok'] }}</span>
                                     @else{{ $sel['stok'] }}
                                     @endif
                                 </td>
                             @endforeach
-                            <td><strong>{{ $nf($k['total']) }}</strong></td>
-                            <td>{{ $k['rendah'] }}</td>
+                            <td class="angka"><strong>{{ $nf($k['total']) }}</strong></td>
+                            <td class="angka">{{ $k['rendah'] }}</td>
                         </tr>
                     @endforeach
                     </tbody>
                 </table></div>
-                <p class="analisis-catatan">Rendah berarti persediaan berada pada atau di bawah jumlah minimum. Tanda * berarti jumlah minimum belum diatur, sehingga tidak dinilai rendah.</p>
+                <p class="analisis-catatan">
+                    {{ collect($persediaan['komponen'])->map(fn ($k, $kode) => $kode.' = '.$k['nama'])->implode(' · ') }}.
+                    Rendah berarti persediaan berada pada atau di bawah jumlah minimum. Angka bergaris titik: jumlah minimum belum ditetapkan, sehingga tidak dinilai rendah.
+                </p>
 
                 @if ($persediaanAkhirBulan)
                     <h3 class="section-title">Persediaan pada tanggal data terakhir setiap bulan, tahun {{ substr($tanggalPersediaan, 0, 4) }}</h3>
                     <div class="table-container"><table class="data-table table-compact">
-                        <thead><tr><th scope="col">Bulan</th><th scope="col">Tanggal data terakhir</th>@foreach (array_keys($persediaan['komponen']) as $kode)<th scope="col">{{ $kode }}</th>@endforeach</tr></thead>
-                        <tbody>@foreach ($persediaanAkhirBulan as $bulan => $b)<tr><td>{{ $namaBulan[$bulan - 1] }}</td><td>{{ \Carbon\Carbon::parse($b['tanggal'])->format('d-m-Y') }} {{ $b['akhir_bulan_kalender'] ? '(akhir bulan)' : '(bukan akhir bulan; data terakhir yang tersedia)' }}</td>@foreach (array_keys($persediaan['komponen']) as $kode)<td>{{ $nf($b['stok'][$kode] ?? null) }}</td>@endforeach</tr>@endforeach</tbody>
+                        <thead><tr><th scope="col">Bulan</th><th scope="col">Tanggal data terakhir</th>@foreach (array_keys($persediaan['komponen']) as $kode)<th scope="col" class="angka">{{ $kode }}</th>@endforeach</tr></thead>
+                        <tbody>@foreach ($persediaanAkhirBulan as $bulan => $b)<tr><td>{{ $namaBulan[$bulan - 1] }}</td><td>{{ \Carbon\Carbon::parse($b['tanggal'])->format('d-m-Y') }} {{ $b['akhir_bulan_kalender'] ? '(akhir bulan)' : '(bukan akhir bulan; data terakhir yang tersedia)' }}</td>@foreach (array_keys($persediaan['komponen']) as $kode)<td class="angka">{{ $nf($b['stok'][$kode] ?? null) }}</td>@endforeach</tr>@endforeach</tbody>
                     </table></div>
                     <p class="analisis-catatan">Nilai diambil pada tanggal terakhir yang memiliki data di setiap bulan. Untuk bulan yang sedang berjalan atau datanya berhenti sebelum akhir bulan, angka ini adalah persediaan pada tanggal tersebut, bukan saldo akhir bulan kalender. Persediaan harian tidak dijumlahkan menjadi angka bulanan.</p>
                 @endif

@@ -49,15 +49,108 @@ class AdminAnalitikDwTest extends TestCase
 
         $y = $res->viewData('penyumbangan');
         $this->assertSame([3, 1, 2, 1350], [$y['berhasil'], $y['gagal'], $y['pendonor_unik_berhasil'], $y['volume']]);
-        $res->assertSee('Data sintetis, bukan data pendonor nyata')->assertDontSee('untuk demo')->assertSee('29 November 2026, 10.00');
+        $res->assertSee('Diperbarui 29 November 2026, 10.00 WIB')->assertDontSee('untuk demo');
         $res->assertDontSee('11.00'); // run GAGAL lebih baru tidak dipakai
+    }
+
+    public function test_bagian_atas_ringkas_tanpa_panel_teknis(): void
+    {
+        $this->buatDw();
+        $res = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik')->assertOk();
+        $res->assertSeeInOrder(['Analisis Donor', 'Data sintetis · Diperbarui 29 November 2026, 10.00 WIB', 'Pilih Periode dan Golongan Darah']);
+        foreach (['Pembaruan Data Analisis', 'Informasi teknis', 'bukan data pendonor nyata', 'baca-saja', 'Baris dimuat', 'cube OLAP'] as $teks) {
+            $res->assertDontSee($teks);
+        }
+        $this->assertNotNull($res->viewData('etl'), 'metadata pembaruan tetap dibaca dari etl_run');
+
+        // penanda sintetis mengikuti metadata warehouse, bukan selalu tampil
+        DB::connection('dw')->table('etl_run')->where('status', 'SUKSES')->update(['catatan' => 'rekonsiliasi lulus']);
+        $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik')->assertOk()
+            ->assertSee('Diperbarui 29 November 2026, 10.00 WIB')->assertDontSee('Data sintetis');
+    }
+
+    public function test_halaman_analitik_tanpa_identitas_pendonor(): void
+    {
+        $this->buatDw();
+        config(['udd.analitik_rincian_lengkap' => true]);
+        $admin = $this->akun('ADMIN');
+        foreach (['', '?level=kecamatan&induk=35.78', '?level=kelurahan&induk=35.78.03', '?tanggal=2026-10-31'] as $u) {
+            $html = $this->actingAs($admin)->get('/admin/analitik'.$u)->assertOk()->getContent();
+            // kunci pendonor (pseudonim di warehouse) tidak pernah dikirim ke halaman; tidak ada pola NIK 16 digit
+            foreach (['P1', 'Q1', 'R1', 'S1', 'T1', 'kunci_pendonor'] as $k) {
+                $this->assertDoesNotMatchRegularExpression('/\b'.$k.'\b/', strip_tags($html), "$k tidak boleh tampil ($u)");
+            }
+            $this->assertDoesNotMatchRegularExpression('/\b\d{16}\b/', $html);
+        }
+    }
+
+    public function test_rincian_wilayah_lengkap_hanya_dengan_konfigurasi_server_dan_data_sintetis(): void
+    {
+        $this->buatDw();
+        $admin = $this->akun('ADMIN');
+        config(['udd.analitik_rincian_lengkap' => true]);
+
+        // kecamatan Kota Surabaya: semua tampil sendiri, termasuk Gubeng (2 pendonor), tanpa baris gabungan
+        $w = $this->actingAs($admin)->get('/admin/analitik?level=kecamatan&induk=35.78')->assertOk()->viewData('wilayah');
+        $this->assertSame(['Gubeng' => 2, 'Rungkut' => 15, 'Tenggilis Mejoyo' => 6], collect($w['baris'])->pluck('pendonor_unik', 'nama')->sortKeys()->all());
+        $this->assertNull($w['gabungan']);
+
+        // kelurahan Rungkut: Medokan Ayu tampil dengan angka 1, tanpa penyamaran
+        $res = $this->actingAs($admin)->get('/admin/analitik?level=kelurahan&induk=35.78.03')->assertOk();
+        $w = $res->viewData('wilayah');
+        $this->assertSame(['Kalirungkut' => [6, 6, 4], 'Medokan Ayu' => [1, 1, 0], 'Rungkut Kidul' => [7, 6, 7], 'Wonorejo' => [2, 2, 0]],
+            collect($w['baris'])->mapWithKeys(fn ($r) => [$r['nama'] => [$r['pendaftaran'], $r['pendonor_unik'], $r['berhasil']]])->sortKeys()->all());
+        $this->assertFalse($w['ditahan']);
+        $res->assertSee('Medokan Ayu')->assertDontSee('digabung')->assertDontSee('kurang dari 5 pendonor');
+        $this->assertSame($w['total']['pendaftaran'], array_sum(array_column($w['baris'], 'pendaftaran')));
+
+        // kecamatan yang dahulu digabung kini dapat dibuka
+        $this->assertSame(['Gubeng'], array_column($this->actingAs($admin)->get('/admin/analitik?level=kelurahan&induk=35.78.04')->viewData('wilayah')['baris'], 'nama'));
+    }
+
+    public function test_rincian_lengkap_tidak_aktif_tanpa_syarat_server(): void
+    {
+        $this->buatDw();
+        $admin = $this->akun('ADMIN');
+
+        // 1. parameter URL tidak dapat menyalakan mode rincian lengkap
+        config(['udd.analitik_rincian_lengkap' => false]);
+        $w = $this->actingAs($admin)->get('/admin/analitik?level=kelurahan&induk=35.78.03&rincian_lengkap=1&udd_analitik_rincian_lengkap=1')->assertOk()->viewData('wilayah');
+        $this->assertSame(['Rungkut Kidul'], array_column($w['baris'], 'nama'));
+
+        // 2. konfigurasi aktif tetapi data warehouse tidak bertanda sintetis -> perlindungan kelompok kecil tetap berlaku
+        config(['udd.analitik_rincian_lengkap' => true]);
+        DB::connection('dw')->table('etl_run')->where('status', 'SUKSES')->update(['catatan' => 'rekonsiliasi lulus']);
+        $res = $this->actingAs($admin)->get('/admin/analitik?level=kelurahan&induk=35.78.03')->assertOk();
+        $this->assertSame(['Rungkut Kidul'], array_column($res->viewData('wilayah')['baris'], 'nama'));
+        $res->assertDontSee('Medokan Ayu')->assertSee('digabung');
+
+        // 3. lingkungan production tidak pernah memakai rincian lengkap
+        DB::connection('dw')->table('etl_run')->where('status', 'SUKSES')->update(['catatan' => 'DATA SINTETIS']);
+        $this->app['env'] = 'production';
+        $w = $this->actingAs($admin)->get('/admin/analitik?level=kelurahan&induk=35.78.03')->assertOk()->viewData('wilayah');
+        $this->assertSame(['Rungkut Kidul'], array_column($w['baris'], 'nama'));
+    }
+
+    public function test_persediaan_tanpa_tanda_bintang_dan_ambang_null_tetap_tidak_dinilai(): void
+    {
+        $this->buatDw();
+        $res = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tanggal=2026-10-31')->assertOk();
+        $html = $res->getContent();
+        $this->assertDoesNotMatchRegularExpression('/\d\*/', strip_tags($html), 'angka stok tidak boleh ditempeli *');
+        $this->assertStringNotContainsString('Tanda *', $html);
+        $s = $res->viewData('persediaan');
+        $this->assertSame(['stok' => 1, 'minimum' => null, 'rendah' => null], $s['komponen']['FFP']['sel']['A+']);
+        $res->assertSee('Jumlah minimum belum ditetapkan')                // indikator terpisah (tooltip + keterangan)
+            ->assertSee('<abbr title="Fresh Frozen Plasma">FFP</abbr>', false)
+            ->assertDontSee('FFP - Fresh Frozen Plasma');
     }
 
     public function test_bahasa_halaman_tanpa_istilah_teknis_dan_tanpa_em_dash(): void
     {
         $this->buatDw();
         $html = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tanggal=2026-10-31')->assertOk()
-            ->assertSee('Analisis Pelayanan Donor dan Persediaan Darah')->assertSee('Lihat rincian')
+            ->assertSee('Analisis Donor')->assertSee('Lihat rincian')
             ->assertSee('Dihitung dari riwayat unit darah')
             // istilah UDD: pendaftaran, orang, kehadiran, donor berhasil dibedakan
             ->assertSee('Jumlah pendaftaran jadwal donor')->assertSee('Jumlah pendonor yang mendaftar jadwal (orang)')
@@ -113,6 +206,7 @@ class AdminAnalitikDwTest extends TestCase
     {
         $this->buatDw();
         $admin = $this->akun('ADMIN');
+        config(['udd.analitik_rincian_lengkap' => false]); // perilaku bawaan / data nyata
 
         $w = $this->actingAs($admin)->get('/admin/analitik?tahun=2025')->viewData('wilayah');
         $this->assertSame(['KOTA_FOKUS' => 24, 'LUAR_KOTA_FOKUS' => 5, 'BELUM_TERPETAKAN' => 5],

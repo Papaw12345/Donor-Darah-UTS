@@ -54,9 +54,11 @@ with sync_playwright() as p:
         html = page.content()
         bocor = [t for t in TERLARANG if t in html]
         cek(f'tidak ada istilah teknis/em dash di halaman {bocor}', not bocor)
-        cek('judul Analisis Pelayanan Donor dan Persediaan Darah', page.locator('h1').inner_text().strip() == 'Analisis Pelayanan Donor dan Persediaan Darah')
-        cek('label data sintetis tampil', page.get_by_text('Data sintetis, bukan data pendonor nyata').is_visible())
-        cek('waktu pembaruan data tampil', 'Data terakhir diperbarui' in page.inner_text('body'))
+        cek('judul Analisis Donor', page.locator('h1').inner_text().strip() == 'Analisis Donor')
+        body = page.inner_text('body')
+        cek('bagian atas ringkas: tanpa panel teknis', not any(x in body for x in ['Informasi teknis', 'Pembaruan Data Analisis', 'bukan data pendonor nyata', 'baca-saja']))
+        cek('penanda data sintetis + waktu pembaruan tampil', page.locator('.analisis-meta').inner_text().strip().startswith('Data sintetis · Diperbarui '))
+        cek('tanpa identitas pendonor di halaman (NIK 16 digit / email pendonor)', not re.search(r'\b\d{16}\b|sintetis\.p\d{5}@', html))
         harap = {'Pendaftaran jadwal donor': '1.266', 'Pendonor yang mendaftar jadwal': '408', 'Tingkat kehadiran pendonor': '82,0%',
                  'berakhir dengan donor berhasil': '65,6%', 'Jumlah donor berhasil': '831', 'Pendonor yang berhasil mendonor': '357',
                  'Total volume darah': '331.450', 'Donor gagal saat pengambilan': '46'}
@@ -88,11 +90,13 @@ with sync_playwright() as p:
         page.locator(f'{dom} tbody tr', has_text='Kota Surabaya').get_by_role('link').click(); page.wait_for_load_state('networkidle')
         cek('rincian kecamatan: Rungkut 45', re.search(r'Rungkut\s+45\b', page.locator(f'{dom} table').inner_text()) is not None)
         cek('jalur wilayah menampilkan Kota Surabaya', 'Kota Surabaya' in page.locator('nav.jalur-wilayah').inner_text())
+        cek('kecamatan Kota Surabaya tampil sendiri-sendiri (tanpa baris digabung)', 'digabung' not in page.locator(f'{dom} table').inner_text())
         page.locator(dom).screenshot(path=str(OUT / 'F04_rincian_kecamatan.png'))
         page.locator(f'{dom} tbody tr', has_text='Rungkut').first.get_by_role('link').click(); page.wait_for_load_state('networkidle')
-        teks = page.locator(dom).inner_text()
-        ada_kecil = re.findall(r'\n(\S[^\n]*)\t(\d+)\t([0-4])\t', page.locator(f'{dom} table').inner_text()) if page.locator(f'{dom} table').count() else []
-        cek('rincian kelurahan Rungkut: tabel aman atau penjelasan ditahan', ('terlalu sedikit' in teks) or (page.locator(f'{dom} table').count() == 1 and not ada_kecil))
+        sel = [r.locator('td').all_inner_texts() for r in page.locator(f'{dom} tbody tr').all()]
+        daftar = sum(int(c[1].replace('.', '')) for c in sel)
+        cek(f'rincian kelurahan Rungkut lengkap: {len(sel)} kelurahan, jumlah pendaftaran {daftar} = 45, tanpa baris digabung',
+            len(sel) > 1 and daftar == 45 and not any('digabung' in c[0] for c in sel))
         page.locator(dom).screenshot(path=str(OUT / 'F05_rincian_kelurahan_rungkut.png'))
         page.get_by_role('link', name='Kembali ke tingkat sebelumnya').click(); page.wait_for_load_state('networkidle')
         cek('kembali ke tingkat kecamatan', 'level=kecamatan' in page.url)
@@ -100,6 +104,7 @@ with sync_playwright() as p:
         ke(page, '/admin/analitik?tanggal=2026-10-31')
         per = 'section:has(#persediaan)'
         cek('persediaan FFP 2026-10-31 = 49', re.search(r'\t49\t', baris(page, f'{per} table', 'FFP')) is not None)
+        cek('angka persediaan tanpa tanda *', re.search(r'\d\*', page.locator(f'{per} table').first.inner_text()) is None)
         cek('keterangan dihitung dari riwayat unit', 'bukan hasil pencatatan stok harian secara langsung' in page.locator(per).inner_text())
         page.locator(per).screenshot(path=str(OUT / 'F06_persediaan_2026-10-31.png'))
         ke(page, '/admin/analitik?tanggal=2023-06-01')

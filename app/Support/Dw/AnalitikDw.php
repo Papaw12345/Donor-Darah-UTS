@@ -97,8 +97,9 @@ class AnalitikDw
      *  2. baris gabungan harus berisi >= AMBANG_PRIVASI pendonor berbeda (otomatis >= 2 wilayah); bila belum, wilayah terkecil ikut digabung;
      *  3. bila tidak ada wilayah yang tetap dapat ditampilkan sendiri, rincian ditahan seluruhnya.
      * Total induk dikurangi baris yang tampil hanya mengungkap agregat gabungan yang sudah memenuhi ambang.
+     * $rincianLengkap = true (hanya untuk data sintetis, diputuskan controller dari konfigurasi server): semua wilayah tampil sendiri.
      */
-    public function wilayah(string $level, ?string $induk): array
+    public function wilayah(string $level, ?string $induk, bool $rincianLengkap = false): array
     {
         [$kolomKode, $kolomNama, $kolomInduk] = self::KOLOM_WILAYAH[$level];
         $dasar = fn () => $this->db->table('fact_pelayanan_donor as f')->join('dim_wilayah as w', 'w.sk_wilayah', '=', 'f.sk_wilayah')
@@ -108,6 +109,11 @@ class AnalitikDw
                          COUNT(DISTINCT f.kunci_pendonor) as pendonor_unik, SUM(f.penyumbangan_berhasil) as berhasil")
             ->get()->map(fn ($r) => ['kode' => $r->kode, 'nama' => $r->nama, 'pendaftaran' => (int) $r->pendaftaran,
                 'pendonor_unik' => (int) $r->pendonor_unik, 'berhasil' => (int) $r->berhasil])->values();
+
+        if ($rincianLengkap) {
+            return ['baris' => $baris->all(), 'gabungan' => null, 'ditahan' => false,
+                'total' => ['pendaftaran' => $baris->sum('pendaftaran'), 'berhasil' => $baris->sum('berhasil')]];
+        }
 
         $gabung = $baris->filter(fn ($r) => $r['pendonor_unik'] < self::AMBANG_PRIVASI)->pluck('kode')->all();
         $unikGabung = fn (array $kode) => (int) $dasar()->whereIn($kolomKode, $kode)->selectRaw('COUNT(DISTINCT f.kunci_pendonor) as n')->first()->n;
