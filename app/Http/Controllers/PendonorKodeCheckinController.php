@@ -25,8 +25,8 @@ class PendonorKodeCheckinController extends Controller
         $pesanTidakTersedia = $pemesananMilikPendonor->kode_checkin === null
             ? match (true) {
                 $statusTinjauan === 'MENUNGGU_TINJAUAN' => 'Kuesioner Anda sedang menunggu tinjauan Petugas. Kode check-in akan tersedia setelah tinjauan selesai.',
-                in_array($statusTinjauan, ['DITUNDA', 'DITOLAK', 'KEDALUWARSA'], true) => 'Proses donor untuk agenda ini dihentikan pada tahap praseleksi. Penjelasan Petugas tersedia di menu Pemberitahuan.',
-                default => 'Kode Check-in belum tersedia untuk agenda donor ini.',
+                in_array($statusTinjauan, ['DITUNDA', 'DITOLAK', 'KEDALUWARSA'], true) => 'Proses donor untuk pendaftaran ini dihentikan setelah tinjauan kuesioner. Penjelasan Petugas tersedia di menu Pemberitahuan.',
+                default => 'Kode Check-in belum tersedia untuk pendaftaran donor ini.',
             }
             : null;
 

@@ -1,0 +1,26 @@
+Bukti revisi D4: pendaftaran donor darah per tahun dan per bulan, bar chart dengan angka, drill-down dan roll-up
+Tanggal: 8 Desember 2026. Instance: TEST 127.0.0.1:3307. DATA SINTETIS.
+Sumber: chat kelompok CB baris 1530 ("trend nya jgn kebanyakan"), 1542 ("ga butuh tren donor berhasil, redundant. jadiin bar chart
+yang ada angkanya"). Drill-down dan roll-up: slide "Week 11 OLAP (2).pdf" hlm. 14-16 (Drilling Down and Rolling Up);
+"TRANSKRIP DATA WAREHOUSE BU MAR.txt" baris 548.
+
+Perubahan:
+  - resources/views/admin/analitik.blade.php: grafik "Tren pendaftaran dan kehadiran" (2 seri, angka hanya di tabel) diganti
+    "Pendaftaran donor darah per tahun / per bulan, tahun X" (1 seri, angka di atas batang). Label tahun = tautan drill-down
+    ke ?tahun=X#tren (filter lain ikut terbawa lewat helper $q). Tampilan bulan punya tombol "Kembali ke per tahun" (roll-up).
+  - app/Support/Dw/AnalitikDw.php trenPelayanan(): ukuran hadir dihapus (tidak dipakai lagi).
+  - app/Http/Controllers/AdminAnalitikController.php: pemetaan hadir dihapus.
+
+SQL DW per tahun: 2024 = 452, 2025 = 396, 2026 = 430
+Halaman (semua tahun), angka batang dari DOM: 452, 396, 430; tautan 2024/2025/2026 -> ?tahun=X&level=cakupan#tren
+Klik label 2025 di grafik -> URL ?tahun=2025&level=cakupan#tren, judul "Pendaftaran donor darah per bulan, tahun 2025"
+SQL DW 2025 per bulan: 43,29,20,30,46,32,29,31,29,45,35,27
+Halaman 2025, angka batang dari DOM: 43,29,20,30,46,32,29,31,29,45,35,27
+Tombol "Kembali ke per tahun" -> ?level=cakupan#tren
+Hasil: 15 angka halaman sama dengan SQL.
+
+Test: test_tren_membedakan_nol_bulan_berjalan_dan_bulan_mendatang ditambah assertion D4 (tanpa hadir, judul, tautan drill-down,
+tombol roll-up, angka di batang) -> gagal -> implementasi -> lulus. Assertion lama "Kehadiran pendonor (check-in)" (legenda yang
+dihapus) diganti "Hadir (check-in)" pada grafik tahapan.
+PHPUnit SQLite: 528 test, 526 passed, 2 skipped, exit 0.
+PHPUnit MySQL (phpunit.mysql-g2.xml): 528 test, 528 passed, exit 0.

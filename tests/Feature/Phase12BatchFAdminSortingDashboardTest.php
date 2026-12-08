@@ -174,7 +174,7 @@ class Phase12BatchFAdminSortingDashboardTest extends TestCase
         ] as [$account, $route]) {
             $response = $this->actingAs($account)->get(route($route))
                 ->assertOk()
-                ->assertSee('Status Administratif')
+                ->assertSee('Status Jadwal')
                 ->assertSeeText($label);
 
             if ($ended) {
@@ -210,9 +210,9 @@ class Phase12BatchFAdminSortingDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('aria-describedby="status-jadwal-help"', false)
             ->assertSee('id="status-jadwal-help"', false)
-            ->assertSeeText('Mengubah status menjadi Dibatalkan akan membatalkan agenda terkait yang masih Terjadwal.')
-            ->assertSeeText('Agenda berstatus Check-in, Selesai, Dibatalkan, atau Tidak Hadir tidak berubah.')
-            ->assertSeeText('Membuka kembali jadwal tidak memulihkan agenda yang sudah dibatalkan.');
+            ->assertSeeText('Mengubah status menjadi Dibatalkan akan membatalkan pendaftaran terkait yang masih Terjadwal.')
+            ->assertSeeText('Pendaftaran berstatus Check-in, Selesai, Dibatalkan, atau Tidak Hadir tidak berubah.')
+            ->assertSeeText('Membuka kembali jadwal tidak memulihkan pendaftaran yang sudah dibatalkan.');
 
         $this->assertSame($before, $schedule->fresh()->getAttributes());
     }

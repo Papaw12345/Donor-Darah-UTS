@@ -181,7 +181,7 @@ class Phase8GPelulusanPetugasTest extends TestCase
     {
         $releaser = $this->createPetugas();
         $hostilePetugas = $this->createPetugas();
-        $target = $this->createFixture(['tanggal_kedaluwarsa' => '2020-01-01', 'waktu_distribusi' => '2026-01-02 03:04:05']);
+        $target = $this->createFixture(['tanggal_pembuatan' => '2019-12-01', 'tanggal_kedaluwarsa' => '2020-01-01', 'waktu_distribusi' => '2026-01-02 03:04:05']);
         $other = $this->createFixture();
         $unit = $target['unit'];
         $unitBefore = $unit->fresh()->getAttributes();

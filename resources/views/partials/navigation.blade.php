@@ -24,7 +24,7 @@
                 @if (auth()->user()->peran === 'PENDONOR')
                     <a class="nav-link {{ request()->routeIs('pendonor.home', 'pendonor.donor-berikutnya.*') ? 'is-active' : '' }}" href="{{ route('pendonor.home') }}">Dashboard</a>
                     <a class="nav-link {{ request()->routeIs('pendonor.jadwal.*') ? 'is-active' : '' }}" href="{{ route('pendonor.jadwal.index') }}">Jadwal Donor</a>
-                    <a class="nav-link {{ request()->routeIs('pendonor.pemesanan.*', 'pendonor.kuesioner.*', 'pendonor.kode-checkin.*') ? 'is-active' : '' }}" href="{{ route('pendonor.pemesanan.index') }}">Agenda Donor</a>
+                    <a class="nav-link {{ request()->routeIs('pendonor.pemesanan.*', 'pendonor.kuesioner.*', 'pendonor.kode-checkin.*') ? 'is-active' : '' }}" href="{{ route('pendonor.pemesanan.index') }}">Pendaftaran Donor</a>
                     <a class="nav-link {{ request()->routeIs('pendonor.riwayat.*') ? 'is-active' : '' }}" href="{{ route('pendonor.riwayat.index') }}">Riwayat Donor</a>
                     <a class="nav-link {{ request()->routeIs('pendonor.pemberitahuan.*') ? 'is-active' : '' }}" href="{{ route('pendonor.pemberitahuan.index') }}">Pemberitahuan</a>
                     <a class="nav-link {{ request()->routeIs('pendonor.profil.*') ? 'is-active' : '' }}" href="{{ route('pendonor.profil.show') }}">Profil</a>
@@ -42,17 +42,17 @@
                             @endif
                             <a class="nav-link {{ request()->routeIs('petugas.check-in.*', 'petugas.kuesioner.*') ? 'is-active' : '' }}" href="{{ route('petugas.check-in.index') }}">Check-in</a>
                             <a class="nav-link {{ request()->routeIs('petugas.seleksi.*') ? 'is-active' : '' }}" href="{{ route('petugas.seleksi.index') }}">Seleksi Donor</a>
-                            <a class="nav-link {{ request()->routeIs('petugas.penyumbangan.*') ? 'is-active' : '' }}" href="{{ route('petugas.penyumbangan.index') }}">Penyumbangan</a>
+                            <a class="nav-link {{ request()->routeIs('petugas.penyumbangan.*') ? 'is-active' : '' }}" href="{{ route('petugas.penyumbangan.index') }}">Pengambilan Darah</a>
                             <a class="nav-link {{ request()->routeIs('petugas.unit-komponen.*') ? 'is-active' : '' }}" href="{{ route('petugas.unit-komponen.index') }}">Unit Komponen</a>
                             <a class="nav-link {{ request()->routeIs('petugas.pelulusan.*') ? 'is-active' : '' }}" href="{{ route('petugas.pelulusan.index') }}">Pelulusan</a>
                             <a class="nav-link {{ request()->routeIs('petugas.distribusi.*') ? 'is-active' : '' }}" href="{{ route('petugas.distribusi.index') }}">Distribusi</a>
                         </div>
                     </details>
-                    <details class="nav-dropdown" name="petugas-navigation" aria-label="Monitoring">
+                    <details class="nav-dropdown" name="petugas-navigation" aria-label="Pemantauan">
                         <summary class="nav-dropdown-summary nav-link {{ request()->routeIs(
                             'petugas.jadwal.*', 'petugas.riwayat-pelayanan.*', 'petugas.persediaan.*',
                             'petugas.persediaan-rendah.*', 'petugas.pemanggilan.*', 'petugas.pemberitahuan.*'
-                        ) ? 'is-active' : '' }}">Monitoring</summary>
+                        ) ? 'is-active' : '' }}">Pemantauan</summary>
                         <div class="nav-dropdown-panel">
                             <a class="nav-link {{ request()->routeIs('petugas.jadwal.*') ? 'is-active' : '' }}" href="{{ route('petugas.jadwal.index') }}">Jadwal Pelayanan</a>
                             <a class="nav-link {{ request()->routeIs('petugas.riwayat-pelayanan.*') ? 'is-active' : '' }}" href="{{ route('petugas.riwayat-pelayanan.index') }}">Riwayat Pelayanan</a>

@@ -18,6 +18,8 @@ Diverifikasi 30-11-2026 dengan SQL aktual pada MySQL TEST 3307 (hanya SELECT) da
 4. **Seeder Laravel** hanya untuk data referensi: master wilayah (`WilayahKepmendagriSeeder` dari CSV Kepmendagri berhash), 41 pertanyaan kuesioner, konfigurasi pemicu. Transaksi **tidak** dimasukkan lewat seeder dan tidak lewat formulir website.
 5. **Pentaho** membaca OLTP tersebut dan memuat warehouse.
 
+**Ambang persediaan (diubah 8 Desember 2026).** `jumlah_minimum` di `ambang_persediaan` dihitung dengan Permenkes 91/2015 hlm. 191–192 metode 2: rerata unit didistribusikan per hari per komponen dan golongan (ABO + Rh) dikali 3 hari stok (`N_HARI_STOK`, angka terkecil dari contoh 3, 4, atau 7 hari di hlm. 192), dibulatkan ke atas. Pasangan tanpa riwayat distribusi tidak diberi ambang. Sebelumnya ambang dipilih acak dari 2, 3, 5, atau 8 tanpa sumber. Hlm. 191–192 ditulis untuk BDRS, jadi penerapannya ke UDD adalah analogi. Hasilnya 26 baris ambang, semuanya bernilai 1, karena volume distribusi sintetis kecil (paling banyak sekitar 0,2 unit per hari per pasangan). Di database TEST hanya tabel `ambang_persediaan` yang diganti (tanpa importer penuh), lalu `fact_persediaan_harian` dikosongkan dan dimuat ulang, karena ETL F3 tidak memperbarui baris yang sudah ada. Bukti: `docs/uas/evidence/ui_dashboard_final/07_ambang_permenkes.txt`.
+
 Generator dan importer hanya dijalankan untuk persiapan atau pemulihan. `php artisan serve` tidak menjalankan migration, seeder, importer, atau reset (tidak ada pemanggilan `migrate`/`db:seed`/`truncate` di `app/`, `bootstrap/`, `routes/`, `config/`, `composer.json`). Checksum 67 tabel sebelum dan sesudah seluruh uji 30-11-2026 identik (kecuali log `etl_run`).
 
 ## 3. Isi OLTP aktual (`udd_g2_test`, 30-11-2026)
@@ -45,28 +47,27 @@ Laravel dari folder utama membaca data yang sama: `php artisan tinker` menunjukk
 | R4-R8 kronologi: pesan sebelum jadwal berakhir; check-in di dalam jam_mulai..jam_selesai; kuesioner sebelum check-in; seleksi sesudah check-in; penyumbangan sesudah seleksi | 0 |
 | R9-R11 hasil seleksi: penyumbangan hanya dari LAYAK; setiap LAYAK punya penyumbangan; seleksi hanya pada pemesanan SELESAI | 0 |
 | R12-R16 unit: hanya dari penyumbangan BERHASIL; golongan unit = golongan pendonor; kedaluwarsa > pembuatan >= pengambilan; distribusi sesudah pelulusan; setiap BERHASIL punya unit | 0 |
-| F1-F4 foreign key: tidak ada baris yatim; kode kelurahan ada di master wilayah | 0 |
+| Foreign key F1, F2, F3: tidak ada baris yatim; kode kelurahan ada di master wilayah | 0 |
 
 **Temuan R1:** generator memakai jeda 60 hari (`gen_dummy_oltp_v2.py` baris 121), bukan 2 bulan kalender seperti aplikasi (`addMonthsNoOverflow(2)`). Akibatnya 2 dari 831 donor berhasil terjadi 1 hari sebelum batas (penyumbangan #75: donor sebelumnya 2025-12-06, jadwal 2026-02-05, batas 2026-02-06; #187: 2024-06-18 -> 2024-08-17, batas 2024-08-18). Aplikasi sendiri menolak pemesanan seperti ini (test `Phase7DPemesananTest`, `Phase7HDonorBerikutnyaTest`). Dataset dipertahankan sebagai keputusan konservatif pemilik (30-11-2026) agar angka demo, KPI, dan screenshot tetap konsisten, **bukan** karena kedua pelanggaran dianggap memenuhi aturan. Keduanya tetap temuan kualitas data yang diketahui (`07_MASALAH_TERBUKA.md` butir 12); data sintetis **tidak** memenuhi seluruh aturan tanpa pengecualian.
 
 ## 5. Jejak satu transaksi OLTP -> ETL -> fakta -> OLAP
-Contoh: **penyumbangan #25**, donor ulang yang memenuhi aturan (diperiksa SELECT-only 30-11-2026; log `docs/uas/evidence/hasil_uji_main/17_jejak_oltp_ke_dw_contoh_valid_25.txt`). Identitas pribadi tidak ditampilkan.
+Revisi A1 (8-12-2026, data sesudah B1 dan ganti nama akun; diperiksa SELECT-only). Contoh: **unit #51** dari penyumbangan #25. Identitas pribadi tidak ditampilkan.
 
-**OLTP (`udd_g2_test`):** pemesanan #37 (pendonor #10, laki-laki), status SELESAI, jadwal 2025-11-13 08.00-12.00; kuesioner diisi sebelum check-in; check-in di dalam jam jadwal; usia >= 17; seleksi LAYAK sesudah check-in; pengambilan 2025-11-13 sesudah seleksi; BERHASIL, 450 mL, golongan O POSITIF; 1 unit komponen dengan golongan sama. Donor berhasil sebelumnya 2025-07-03, batas interval 2025-09-03 (terpenuhi); 2 donor berhasil pada 2025 (batas laki-laki 6).
+**OLTP (`udd_g2_test`):** penyumbangan #25 BERHASIL dan menghasilkan 2 unit, #50 PRC dan #51 TC, golongan A POSITIF. Unit #51 dibuat 2026-10-06, kedaluwarsa 2026-10-11, lulus pelulusan 2026-10-08, didistribusikan 2026-10-09 (status DIDISTRIBUSIKAN).
 
-**ETL (`tr_fact_penyumbangan.ktr`):** Table Input `udd_g2_test.penyumbangan` JOIN `seleksi_donor`, `pemesanan_donor`, `pendonor`, `udd_dw_demo_kunci.peta_pendonor`; Stream Lookup `sk_waktu` (tanggal pengambilan), `sk_golongan` (`id_golongan_darah`), `sk_profil` (kelompok usia 5 tahun + jenis kelamin); Insert/Update ke `fact_penyumbangan` dengan kunci `id_penyumbangan` (ETL diulang tidak menggandakan baris).
+**ETL (`tr_fact_unit_darah.ktr`):** Table Input `udd_g2_test.unit_komponen_darah` dengan parameter `TGL_ACUAN` (dari `etl_parameter.tgl_acuan`, 2026-12-07); Stream Lookup `sk_waktu` (tanggal pembuatan), `sk_komponen` (`id_jenis_komponen`), `sk_golongan` (`id_golongan_darah`); Insert/Update ke `fact_unit_darah` dengan kunci `id_unit` (ETL diulang tidak menggandakan baris, status yang berubah ikut diperbarui). Sejak keputusan A12 (8 Desember 2026), Table Input juga menelusuri `penyumbangan` → `seleksi_donor` → `pemesanan_donor` → `udd_dw_demo_kunci.peta_pendonor` untuk mengisi `kunci_pendonor` (pseudonim, bukan dimension), sehingga jumlah orang per golongan darah dapat dihitung dengan `COUNT(DISTINCT kunci_pendonor)`.
 
-| Sisi | id_penyumbangan | Waktu | Golongan | Profil | Hasil | Volume |
+| Sisi | id_unit | Waktu | Komponen | Golongan | Status | Hari sampai distribusi |
 |---|---|---|---|---|---|---|
-| OLTP | 25 | pengambilan 2025-11-13 | O POSITIF | laki-laki, usia 30-34 saat donor | BERHASIL | 450 mL |
-| DW `fact_penyumbangan` | 25 | `sk_waktu` 20251113 (`dim_waktu.tanggal` 2025-11-13) | `sk_golongan` 7 = O POSITIF | `sk_profil` 41 = 30-34, Laki-laki | `berhasil` 1, `gagal` 0 | `volume_ml_berhasil` 450; kunci pendonor berupa pseudonim |
+| OLTP | 51 | dibuat 2026-10-06 | TC | A POSITIF | DIDISTRIBUSIKAN 2026-10-09 | 3 |
+| DW `fact_unit_darah` | 51 | `sk_waktu` 20261006 | `sk_komponen` 3 = TC | `sk_golongan` 1 = A POSITIF | `didistribusikan` 1, lainnya 0 | `hari_sampai_distribusi` 3 |
 
-Pemesanan #37 juga tercatat 1 baris di `fact_pelayanan_donor`. **OLAP:** transaksi ini masuk sel O x 2025 pada cube `Penyumbangan`; jumlah sel itu dari SQL DW = 100 donasi berhasil / 39.400 mL, sama dengan MDX WF07 (SIM02) dan JPivot J11.
+**OLAP:** unit ini masuk sel TC x 2026 x A pada cube `Unit Darah`. Pembanding yang diuji (D6, `20_rekonsiliasi_mdx_dw_oltp.sql`): TC dibuat 2025 = 123 unit, didistribusikan 92, kedaluwarsa 25; SQL DW = OLTP = MDX Mondrian 3.5 dan 3.14 (`olap/mondrian/hasil/`).
 
 **Rekonsiliasi (dua mekanisme berbeda):**
-- Di dalam job ETL, `tr_cek_rekonsiliasi.ktr` menjalankan **12 pemeriksaan** DW terhadap SQL independen ke OLTP; bila ada selisih job berhenti. Run Kitchen dari folder utama: 12 baris ke `lulus` (`09_r2_etl_kitchen_main.txt`); job terakhir `etl_run` #13 (30-11-2026 01.01) SUKSES.
-- Di luar ETL, skrip `scripts/uas/runtime/integritas.py` membandingkan **15 KPI** DW vs OLTP (D1-D9 pada `database/warehouse/20_rekonsiliasi_mdx_dw_oltp.sql`): 15 PASS, selisih 0 (`docs/uas/evidence/hasil_uji_worktree/10_integritas_rekonsiliasi.txt`, run worktree 29-11-2026 dengan data yang sama).
-- Total yang diperiksa ulang 30-11-2026 (`16_jejak_oltp_ke_dw.txt`): OLTP 877 penyumbangan / 831 berhasil / 331.450 mL = DW 877 / 831 / 331.450; `pemesanan_donor` 1.266 = `fact_pelayanan_donor` 1.266. (File 16 juga memuat jejak awal penyumbangan #75; contoh itu diganti #25 karena #75 termasuk pengecualian interval.)
+- Di dalam job ETL, `tr_cek_rekonsiliasi.ktr` menjalankan **18 pemeriksaan** DW terhadap SQL independen ke OLTP (termasuk R4-R4e jumlah unit per status, R4f pendonor per unit, dan R12-R12c penyebab seleksi ditunda); bila ada selisih job berhenti. Run Kitchen tag `a12_kunci_f2`: 18 baris selisih 0.
+- Di luar ETL, skrip `scripts/uas/runtime/integritas.py` memeriksa FK fakta, jumlah baris (F1 1.278, F2 1.708, F3 34.304), grain unik F2 dan F3, dan KPI D1-D13 DW vs OLTP: gagal 0 (8-12-2026).
 
 Dashboard Laravel membaca tabel fakta yang sama lewat SQL (koneksi `dw`), bukan lewat Mondrian.
 

@@ -21,6 +21,7 @@ class KuesionerPradonasi extends Model
     protected $fillable = [
         'id_pemesanan',
         'waktu_pengisian',
+        'waktu_persetujuan',
         'status_tinjauan',
         'id_petugas_peninjau',
         'waktu_tinjauan',
@@ -31,6 +32,7 @@ class KuesionerPradonasi extends Model
     {
         return [
             'waktu_pengisian' => 'datetime',
+            'waktu_persetujuan' => 'datetime',
             'waktu_tinjauan' => 'datetime',
         ];
     }

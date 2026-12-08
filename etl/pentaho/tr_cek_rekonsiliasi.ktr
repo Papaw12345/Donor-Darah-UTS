@@ -8,6 +8,7 @@
     <trans_type>Normal</trans_type>
     <directory>/</directory>
     <parameters>
+      <parameter><name>TGL_ACUAN</name><default_value>2026-12-07</default_value><description>tanggal acuan status unit F2 (tanggal data diperbarui)</description></parameter>
     </parameters>
     <log/>
     <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
@@ -25,7 +26,7 @@
     <created_user>CLAUDE-DEMO</created_user>
     <modified_user>CLAUDE-DEMO</modified_user>
   </info>
-  <notepads><notepad><note>R1-R11: jumlah pemesanan, berhasil, volume, snapshot wilayah, baris tanpa pasangan, 32 baris F3/tanggal, stok F3 vs as-of OLTP.</note><xloc>32</xloc><yloc>8</yloc><width>900</width><heigth>40</heigth>
+  <notepads><notepad><note>R1-R12: jumlah pemesanan, berhasil, volume, unit F2 per status, snapshot wilayah, baris tanpa pasangan, penyebab seleksi, 32 baris F3/tanggal, stok F3 vs as-of OLTP.</note><xloc>32</xloc><yloc>8</yloc><width>900</width><heigth>40</heigth>
     <fontname/><fontsize>-1</fontsize><fontbold>N</fontbold><fontitalic>N</fontitalic><fontcolorred>0</fontcolorred><fontcolorgreen>0</fontcolorgreen>
     <fontcolorblue>0</fontcolorblue><backgroundcolorred>255</backgroundcolorred><backgroundcolorgreen>205</backgroundcolorgreen>
     <backgroundcolorblue>112</backgroundcolorblue><bordercolorred>100</bordercolorred><bordercolorgreen>100</bordercolorgreen>
@@ -68,12 +69,30 @@
     <sql>SELECT 'R1 jumlah pemesanan' AS cek, (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor) - (SELECT COUNT(*) FROM udd_dw_demo.fact_pelayanan_donor) AS selisih
 UNION ALL SELECT 'R2 penyumbangan berhasil F1 vs OLTP',
   (SELECT COUNT(*) FROM udd_g2_test.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(penyumbangan_berhasil) FROM udd_dw_demo.fact_pelayanan_donor)
-UNION ALL SELECT 'R2 penyumbangan berhasil F4 vs OLTP',
-  (SELECT COUNT(*) FROM udd_g2_test.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(berhasil) FROM udd_dw_demo.fact_penyumbangan)
-UNION ALL SELECT 'R3 volume F4 vs OLTP',
-  (SELECT COALESCE(SUM(volume_ml),0) FROM udd_g2_test.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(volume_ml_berhasil) FROM udd_dw_demo.fact_penyumbangan)
-UNION ALL SELECT 'R3 volume F1 vs F4', (SELECT SUM(volume_ml_berhasil) FROM udd_dw_demo.fact_pelayanan_donor) - (SELECT SUM(volume_ml_berhasil) FROM udd_dw_demo.fact_penyumbangan)
-UNION ALL SELECT 'R4 jumlah penyumbangan F4', (SELECT COUNT(*) FROM udd_g2_test.penyumbangan) - (SELECT COUNT(*) FROM udd_dw_demo.fact_penyumbangan)
+UNION ALL SELECT 'R3 volume F1 vs OLTP',
+  (SELECT COALESCE(SUM(volume_ml),0) FROM udd_g2_test.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(volume_ml_berhasil) FROM udd_dw_demo.fact_pelayanan_donor)
+UNION ALL SELECT 'R4 jumlah unit F2 vs OLTP', (SELECT COUNT(*) FROM udd_g2_test.unit_komponen_darah) - (SELECT COUNT(*) FROM udd_dw_demo.fact_unit_darah)
+UNION ALL SELECT 'R4b unit didistribusikan F2 vs OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.unit_komponen_darah WHERE status_unit='DIDISTRIBUSIKAN') - (SELECT SUM(didistribusikan) FROM udd_dw_demo.fact_unit_darah)
+UNION ALL SELECT 'R4c unit ditolak pelulusan F2 vs OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.unit_komponen_darah WHERE status_unit='DITOLAK') - (SELECT SUM(ditolak_pelulusan) FROM udd_dw_demo.fact_unit_darah)
+UNION ALL SELECT 'R4d unit kedaluwarsa F2 vs OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.unit_komponen_darah WHERE status_unit='TERSEDIA' AND tanggal_kedaluwarsa &lt; DATE('${TGL_ACUAN}')) - (SELECT SUM(kedaluwarsa) FROM udd_dw_demo.fact_unit_darah)
+UNION ALL SELECT 'R4e unit F2 beda komponen/golongan/tanggal dengan OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.unit_komponen_darah u JOIN udd_dw_demo.fact_unit_darah f ON f.id_unit = u.id_unit
+   JOIN udd_dw_demo.dim_komponen k ON k.sk_komponen = f.sk_komponen JOIN udd_dw_demo.dim_golongan g ON g.sk_golongan = f.sk_golongan
+   WHERE k.id_jenis_komponen &lt;&gt; u.id_jenis_komponen OR g.id_golongan_darah &lt;&gt; u.id_golongan_darah OR f.sk_waktu &lt;&gt; CAST(DATE_FORMAT(u.tanggal_pembuatan,'%Y%m%d') AS SIGNED))
+UNION ALL SELECT 'R4f unit F2 beda pendonor dengan OLTP',
+  (SELECT COUNT(*) FROM udd_dw_demo.fact_unit_darah f
+   LEFT JOIN udd_g2_test.unit_komponen_darah u ON u.id_unit = f.id_unit LEFT JOIN udd_g2_test.penyumbangan y ON y.id_penyumbangan = u.id_penyumbangan
+   LEFT JOIN udd_g2_test.seleksi_donor s ON s.id_seleksi = y.id_seleksi LEFT JOIN udd_g2_test.pemesanan_donor pm ON pm.id_pemesanan = s.id_pemesanan
+   LEFT JOIN udd_dw_demo_kunci.peta_pendonor m ON m.id_pendonor = pm.id_pendonor WHERE NOT (f.kunci_pendonor &lt;=&gt; m.kunci_pendonor))
+UNION ALL SELECT 'R12 seleksi ditunda F1 vs OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.seleksi_donor WHERE keputusan_seleksi='DITUNDA') - (SELECT SUM(seleksi_ditunda) FROM udd_dw_demo.fact_pelayanan_donor)
+UNION ALL SELECT 'R12b seleksi ditolak F1 vs OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.seleksi_donor WHERE keputusan_seleksi='DITOLAK') - (SELECT SUM(seleksi_ditolak) FROM udd_dw_demo.fact_pelayanan_donor)
+UNION ALL SELECT 'R12c ditunda karena Hb F1 vs OLTP',
+  (SELECT COUNT(*) FROM udd_g2_test.seleksi_donor WHERE keputusan_seleksi='DITUNDA' AND (kadar_hb &lt; 12.5 OR kadar_hb &gt; 17)) - (SELECT SUM(sebab_hb) FROM udd_dw_demo.fact_pelayanan_donor)
 UNION ALL SELECT 'R10 snapshot berkode tetapi sk_wilayah -1',
   (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor p JOIN udd_dw_demo.fact_pelayanan_donor f ON f.id_pemesanan = p.id_pemesanan
    WHERE p.kode_kelurahan_saat_pesan IS NOT NULL AND f.sk_wilayah = -1)
@@ -98,7 +117,7 @@ UNION ALL SELECT 'R5 stok F3 vs as-of OLTP (baris beda)',
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
-    <variables_active>N</variables_active>
+    <variables_active>Y</variables_active>
     <lazy_conversion_active>N</lazy_conversion_active>
     <cached_row_meta_active>N</cached_row_meta_active>
     <attributes/><cluster_schema/>

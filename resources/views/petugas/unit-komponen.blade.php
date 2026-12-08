@@ -8,18 +8,18 @@
             <div class="page-header-main">
                 <h1 class="page-title">Unit Komponen Darah</h1>
             </div>
-            <a class="button button-secondary" href="{{ route('petugas.penyumbangan.show', $penyumbangan->seleksiDonor) }}">Kembali ke Penyumbangan</a>
+            <a class="button button-secondary" href="{{ route('petugas.penyumbangan.show', $penyumbangan->seleksiDonor) }}">Kembali ke Pengambilan Darah</a>
         </header>
 
         @include('partials.alerts')
 
         {{-- Konteks penyumbangan --}}
         <section class="page-section" aria-labelledby="konteks-penyumbangan">
-            <h2 class="section-title" id="konteks-penyumbangan">Data Penyumbangan</h2>
+            <h2 class="section-title" id="konteks-penyumbangan">Data Pengambilan Darah</h2>
 
             <dl class="identity-panel identity-grid">
                 <div class="identity-item">
-                    <dt>Hasil Penyumbangan</dt>
+                    <dt>Hasil Pengambilan</dt>
                     <dd><span class="status-badge status-success">{{ ['BERHASIL' => 'Berhasil', 'GAGAL' => 'Gagal'][$penyumbangan->hasil_penyumbangan] ?? $penyumbangan->hasil_penyumbangan }}</span></dd>
                 </div>
 
@@ -130,7 +130,7 @@
                         <select id="id_jenis_komponen" name="id_jenis_komponen" required>
                             <option value="">Pilih jenis</option>
                             @foreach ($jenisKomponen as $jenis)
-                                <option value="{{ $jenis->id_jenis_komponen }}" @selected((string) old('id_jenis_komponen') === (string) $jenis->id_jenis_komponen)>
+                                <option value="{{ $jenis->id_jenis_komponen }}" data-masa-simpan-maks="{{ \App\Models\JenisKomponenDarah::MASA_SIMPAN_MAKS_HARI[$jenis->kode_komponen] }}" data-masa-simpan-awal="{{ \App\Models\JenisKomponenDarah::MASA_SIMPAN_AWAL_HARI[$jenis->kode_komponen] }}" @selected((string) old('id_jenis_komponen') === (string) $jenis->id_jenis_komponen)>
                                     {{ $jenis->kode_komponen }} - {{ $jenis->nama_komponen }}
                                 </option>
                             @endforeach
@@ -139,12 +139,13 @@
 
                     <div class="form-field">
                         <label for="tanggal_pembuatan">Tanggal pembuatan</label>
-                        <input id="tanggal_pembuatan" name="tanggal_pembuatan" type="date" value="{{ old('tanggal_pembuatan') }}" required>
+                        <input id="tanggal_pembuatan" name="tanggal_pembuatan" type="date" value="{{ old('tanggal_pembuatan', $penyumbangan->waktu_pengambilan->toDateString()) }}" min="{{ $penyumbangan->waktu_pengambilan->toDateString() }}" max="{{ $tanggalAcuan }}" required>
                     </div>
 
                     <div class="form-field">
                         <label for="tanggal_kedaluwarsa">Tanggal kedaluwarsa</label>
                         <input id="tanggal_kedaluwarsa" name="tanggal_kedaluwarsa" type="date" value="{{ old('tanggal_kedaluwarsa') }}" required>
+                        <p class="form-hint" id="batas-kedaluwarsa">Terisi otomatis sesuai jenis komponen: WB 35 hari, PRC 42 hari, TC 5 hari, FFP 1 tahun (maks. 2 tahun bila disimpan -40 s.d. -64 &deg;C).</p>
                     </div>
                 </div>
 
@@ -152,6 +153,27 @@
                     <button class="button button-primary" type="submit">Simpan Unit Komponen</button>
                 </div>
             </form>
+            <script>
+                (() => {
+                    const jenis = document.getElementById('id_jenis_komponen');
+                    const buat = document.getElementById('tanggal_pembuatan');
+                    const kedaluwarsa = document.getElementById('tanggal_kedaluwarsa');
+                    const tambahHari = (tanggal, hari) => {
+                        const d = new Date(tanggal + 'T00:00:00Z');
+                        d.setUTCDate(d.getUTCDate() + hari);
+                        return d.toISOString().slice(0, 10);
+                    };
+                    const isi = () => {
+                        const pilihan = jenis.selectedOptions[0];
+                        if (!pilihan || !pilihan.dataset.masaSimpanAwal || !buat.value) return;
+                        kedaluwarsa.min = buat.value;
+                        kedaluwarsa.max = tambahHari(buat.value, Number(pilihan.dataset.masaSimpanMaks));
+                        kedaluwarsa.value = tambahHari(buat.value, Number(pilihan.dataset.masaSimpanAwal));
+                    };
+                    jenis.addEventListener('change', isi);
+                    buat.addEventListener('change', isi);
+                })();
+            </script>
         </section>
     </div>
 @endsection

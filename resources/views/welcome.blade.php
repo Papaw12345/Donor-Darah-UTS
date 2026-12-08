@@ -9,10 +9,7 @@
             <div class="hero-copy">
                 <p class="eyebrow">Sistem Informasi Donor Darah</p>
                 <h1 id="hero-title">Sistem Informasi Donor dan Persediaan Darah</h1>
-                <p class="hero-lead">
-                    Aplikasi ini membantu pengelolaan proses donor pada satu UDD, mulai dari jadwal
-                    dan pendaftaran donor sampai pencatatan unit dan persediaan darah.
-                </p>
+                <p class="hero-lead">Jadwal dan pendaftaran donor, pencatatan unit darah, dan persediaan darah di satu UDD.</p>
 
                 <div class="hero-actions">
                     @auth
@@ -55,12 +52,12 @@
             <article class="process-card">
                 <span class="process-number">02</span>
                 <h3 class="process-title">Kuesioner &amp; Check-in</h3>
-                <p class="process-description">Isi Kuesioner Pra-Donor dan tunjukkan Kode Check-in saat datang ke UDD.</p>
+                <p class="process-description">Isi Kuesioner Donor dan tunjukkan Kode Check-in saat datang ke UDD.</p>
             </article>
             <article class="process-card">
                 <span class="process-number">03</span>
                 <h3 class="process-title">Proses Donor</h3>
-                <p class="process-description">Petugas melanjutkan check-in, seleksi, penyumbangan, dan pencatatan unit darah.</p>
+                <p class="process-description">Petugas mencatat check-in, seleksi, pengambilan darah, dan unit darah.</p>
             </article>
         </div>
     </section>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GolonganDarah;
+use App\Models\KuesionerPradonasi;
 use App\Models\PemesananDonor;
 use App\Models\Pendonor;
 use App\Models\SeleksiDonor;
@@ -76,7 +77,7 @@ class PetugasSeleksiController extends Controller
             'denyut_nadi' => ['required', 'integer', 'gt:0', 'between:-32768,32767'],
             'suhu_tubuh' => ['required', 'numeric', 'decimal:0,1', 'gt:0', 'between:-999.9,999.9'],
             'kadar_hb' => ['required', 'numeric', 'decimal:0,1', 'gt:0', 'between:-999.9,999.9'],
-            'hasil_pemeriksaan_kesehatan' => ['required', 'string', 'max:65535', new MySqlTextBytes],
+            'hasil_pemeriksaan_kesehatan' => ['nullable', 'string', 'max:65535', new MySqlTextBytes],
             'keputusan_seleksi' => ['required', Rule::in(['LAYAK', 'DITUNDA', 'DITOLAK'])],
             'alasan_keputusan' => ['required_if:keputusan_seleksi,DITUNDA,DITOLAK', 'nullable', 'string', 'max:65535', new MySqlTextBytes],
             'id_golongan_darah' => [
@@ -187,6 +188,28 @@ class PetugasSeleksiController extends Controller
             if (in_array($validated['keputusan_seleksi'], ['DITUNDA', 'DITOLAK'], true)) {
                 $lockedPemesanan->update(['status_pemesanan' => 'SELESAI']);
             }
+
+            if ($validated['keputusan_seleksi'] === 'DITOLAK') {
+                // Penolakan permanen: agenda lain milik pendonor yang masih terjadwal ikut dibatalkan.
+                $idAgendaLain = PemesananDonor::query()
+                    ->where('id_pendonor', $pendonor->id_pendonor)
+                    ->where('status_pemesanan', 'TERJADWAL')
+                    ->lockForUpdate()
+                    ->pluck('id_pemesanan');
+
+                PemesananDonor::query()
+                    ->whereIn('id_pemesanan', $idAgendaLain)
+                    ->update(['status_pemesanan' => 'DIBATALKAN']);
+
+                KuesionerPradonasi::query()
+                    ->whereIn('id_pemesanan', $idAgendaLain)
+                    ->where('status_tinjauan', 'MENUNGGU_TINJAUAN')
+                    ->update([
+                        'status_tinjauan' => 'DIBATALKAN',
+                        'waktu_tinjauan' => now(),
+                        'alasan_tinjauan' => 'Pendonor mendapat penolakan permanen pada seleksi donor.',
+                    ]);
+            }
         });
 
         return redirect()
@@ -212,7 +235,7 @@ class PetugasSeleksiController extends Controller
         abort_unless(
             $pemesanan->status_pemesanan === 'CHECK_IN',
             409,
-            'Status pemesanan tidak sesuai untuk membuat seleksi donor.'
+            'Status pendaftaran tidak sesuai untuk membuat seleksi donor.'
         );
 
         abort_if(
@@ -226,7 +249,7 @@ class PetugasSeleksiController extends Controller
         abort_if(
             $kuesioner === null,
             409,
-            'Data kuesioner pradonasi belum tersedia untuk pemesanan ini.'
+            'Data kuesioner donor belum tersedia untuk pendaftaran ini.'
         );
 
         abort_unless(
@@ -238,7 +261,7 @@ class PetugasSeleksiController extends Controller
         abort_if(
             $pemesanan->seleksiDonor()->exists(),
             409,
-            'Seleksi donor untuk pemesanan ini sudah tersimpan dan tidak dapat diubah.'
+            'Seleksi donor untuk pendaftaran ini sudah tersimpan dan tidak dapat diubah.'
         );
     }
 }

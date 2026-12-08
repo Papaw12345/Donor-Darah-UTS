@@ -178,12 +178,12 @@ class Phase12BatchEPetugasQueuesNavigationTest extends TestCase
         $response->assertSee('Tidak ada pendonor yang menunggu seleksi.');
         $content = $response->getContent();
         $this->assertStringContainsString('aria-label="Operasional"', $content);
-        $this->assertStringContainsString('aria-label="Monitoring"', $content);
+        $this->assertStringContainsString('aria-label="Pemantauan"', $content);
         $links = [
             'petugas.home' => 'Dashboard',
             'petugas.check-in.index' => 'Check-in',
             'petugas.seleksi.index' => 'Seleksi Donor',
-            'petugas.penyumbangan.index' => 'Penyumbangan',
+            'petugas.penyumbangan.index' => 'Pengambilan Darah',
             'petugas.unit-komponen.index' => 'Unit Komponen',
             'petugas.pelulusan.index' => 'Pelulusan',
             'petugas.distribusi.index' => 'Distribusi',

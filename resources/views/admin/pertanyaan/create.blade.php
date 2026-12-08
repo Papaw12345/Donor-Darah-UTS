@@ -38,7 +38,7 @@
                         <input id="urutan" type="number" name="urutan" value="{{ old('urutan') }}" required>
                     </div>
                     <div class="form-field form-field-full">
-                        <label for="konfigurasi_pemicu">Konfigurasi Pemicu Tinjauan</label>
+                        <label for="konfigurasi_pemicu">Aturan Tinjauan</label>
                         <select id="konfigurasi_pemicu" name="konfigurasi_pemicu" required>
                             @foreach (\App\Support\KuesionerPemicu::KONFIGURASI as $nilai => $label)
                                 <option value="{{ $nilai }}" @selected(old('konfigurasi_pemicu', 'BELUM_DIKONFIGURASI') === $nilai)>{{ $label }}</option>

@@ -123,7 +123,7 @@ class Phase8CKuesionerPetugasTest extends TestCase
             $this->actingAs($petugas->akun)
                 ->get(route('petugas.kuesioner.show', $booking))
                 ->assertStatus(409)
-                ->assertSee('Status pemesanan tidak sesuai');
+                ->assertSee('Status pendaftaran tidak sesuai');
         }
 
         foreach (['CHECK_IN', 'SELESAI'] as $status) {
@@ -173,7 +173,7 @@ class Phase8CKuesionerPetugasTest extends TestCase
         $this->actingAs($petugas->akun)
             ->get(route('petugas.kuesioner.show', $missingQuestionnaire))
             ->assertStatus(409)
-            ->assertSee('Data kuesioner pradonasi belum tersedia');
+            ->assertSee('Data kuesioner donor belum tersedia');
 
         $this->assertDatabaseCount('kuesioner_pradonasi', 0);
         $this->assertDatabaseCount('jawaban_kuesioner', 0);
@@ -362,7 +362,7 @@ class Phase8CKuesionerPetugasTest extends TestCase
             ->assertDontSee('LAYAK')
             ->assertDontSee('DITUNDA')
             ->assertDontSee('DITOLAK')
-            ->assertDontSee('Catat Penyumbangan')
+            ->assertDontSee('Catat Pengambilan Darah')
             ->assertDontSee('/petugas/penyumbangan/', false)
             ->assertDontSee('Kirim Pemberitahuan')
             ->assertDontSee('Edit Kuesioner')

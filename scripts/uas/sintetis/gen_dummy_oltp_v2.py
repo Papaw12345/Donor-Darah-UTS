@@ -7,21 +7,33 @@ Aturan bisnis yang diikuti (path di working copy dev):
   volume 350 >=45 kg / 450 >=55 kg (PetugasPenyumbanganController:184-195), unit hanya dari penyumbangan BERHASIL,
   golongan unit = golongan pendonor, distribusi sesudah pelulusan dan sebelum kedaluwarsa, snapshot domisili saat pesan.
 Wilayah = kode KHUSUS_TEST dari WilayahKhususTestSeeder (T9 = dalam wilayah uji, T8 = luar wilayah uji); bukan kode Kemendagri.
-Pemakaian: python -I gen_dummy_oltp_v2.py --out DIR [--seed 7] [--pendonor 400] [--mulai 2024-01-01] [--akhir 2026-10-31]
+Pemakaian: python -I gen_dummy_oltp_v2.py --out DIR [--seed 7] [--pendonor 400] [--mulai 2024-01-01] [--akhir 2026-12-06]
 """
-import argparse, csv, datetime as dt, os, random
+import argparse, calendar, csv, datetime as dt, os, random
 from collections import defaultdict
 
 GOL = [(1, 'A', 'POSITIF'), (2, 'A', 'NEGATIF'), (3, 'B', 'POSITIF'), (4, 'B', 'NEGATIF'),
        (5, 'AB', 'POSITIF'), (6, 'AB', 'NEGATIF'), (7, 'O', 'POSITIF'), (8, 'O', 'NEGATIF')]   # urutan = GolonganDarahSeeder
-GOL_W = [0.26, 0.005, 0.27, 0.005, 0.07, 0.002, 0.37, 0.006]                                    # ilustratif
+GOL_W = [0.245, 0.0025, 0.285, 0.0025, 0.065, 0.0025, 0.395, 0.0025]                              # ilustratif: O > B > A > AB, Rh- < 1%
 KOMP = [(1, 'WB', 'Whole Blood', 35), (2, 'PRC', 'Packed Red Cell', 42),
         (3, 'TC', 'Thrombocyte Concentrate', 5), (4, 'FFP', 'Fresh Frozen Plasma', 365)]         # masa simpan ilustratif
 KEL = ['T9.01.01.0001', 'T9.01.01.0002', 'T9.01.02.0001', 'T9.01.02.0002', 'T9.02.01.2001', 'T8.01.01.0001']
 KEL_W = [0.30, 0.20, 0.20, 0.12, 0.10, 0.08]                                                     # T8 = luar wilayah uji
 SESI = [(dt.time(8, 0), dt.time(12, 0)), (dt.time(9, 0), dt.time(14, 0)), (dt.time(16, 0), dt.time(20, 0))]
 N_PETUGAS = 6
+N_HARI_STOK = 3   # Permenkes 91/2015 hlm. 192: jumlah hari stok harus tersedia (contoh 3, 4, atau 7); dipakai angka terkecil
 LABEL = 'KHUSUS TEST'
+AKHIR = dt.date(2026, 12, 6)
+ACUAN = dt.date(2026, 12, 7)                          # "hari ini" data: jadwal sesudah tanggal ini = pendaftaran mendatang
+MASA_SIMPAN_MAKS = {'WB': 35, 'PRC': 42, 'TC': 5, 'FFP': 730}   # sama dengan JenisKomponenDarah::MASA_SIMPAN_MAKS_HARI
+# Penurunan kunjungan (ilustratif): Ramadan dan libur akhir tahun.
+MUSIM_RENDAH = [(dt.date(2024, 3, 11), dt.date(2024, 4, 16), 0.5), (dt.date(2025, 3, 1), dt.date(2025, 4, 6), 0.5),
+                (dt.date(2026, 2, 18), dt.date(2026, 3, 26), 0.5), (dt.date(2024, 12, 20), dt.date(2025, 1, 5), 0.7),
+                (dt.date(2025, 12, 20), dt.date(2026, 1, 5), 0.7)]
+ALASAN_DITUNDA = {'kadar_hb': 'Kadar Hb {v} g/dL di bawah batas 12,5 g/dL', 'tekanan_sistolik': 'Tekanan sistolik {v} mmHg di atas batas 160 mmHg',
+                  'berat_badan': 'Berat badan {v} kg di bawah batas 45 kg'}
+ALASAN_DITOLAK = ['Riwayat hepatitis (penolakan permanen)', 'Riwayat penyakit jantung (penolakan permanen)',
+                  'Riwayat kanker (penolakan permanen)', 'Riwayat penggunaan narkoba suntik (penolakan permanen)']
 
 
 LABEL_DEMO = 'DATA SINTETIS/DEMO'
@@ -41,6 +53,21 @@ def wilayah_demo(csv_path, n_luar_per_kab=12):
     return fokus + luar, [0.65 / len(fokus)] * len(fokus) + [0.35 / len(luar)] * len(luar)
 
 
+def _tambah_bulan(tgl, n):
+    """Sama dengan Carbon addMonthsNoOverflow (aturan jarak donor di PendonorDonorBerikutnyaCalculator)."""
+    b = tgl.month - 1 + n
+    th, bl = tgl.year + b // 12, b % 12 + 1
+    return dt.date(th, bl, min(tgl.day, calendar.monthrange(th, bl)[1]))
+
+
+def _musim(tgl):
+    return next((f for a, b, f in MUSIM_RENDAH if a <= tgl <= b), 1.0)
+
+
+def _angka(v):
+    return str(v).replace('.', ',')
+
+
 def _usia(lahir, pada):
     return pada.year - lahir.year - ((pada.month, pada.day) < (lahir.month, lahir.day))
 
@@ -52,8 +79,8 @@ def _vital_layak(rnd, min_bb):
                 suhu_tubuh=round(rnd.uniform(36.5, 37.4), 1), kadar_hb=round(rnd.uniform(12.5, 16.5), 1))
 
 
-def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(2026, 10, 31), legacy_hari=60,
-             fixture_tepi=True, acuan=dt.date(2026, 11, 28), kel=None, kel_w=None, label=None):
+def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, legacy_hari=60,
+             fixture_tepi=True, acuan=ACUAN, kel=None, kel_w=None, label=None):
     kel, kel_w, label = kel or KEL, kel_w or KEL_W, label or LABEL   # default = mode uji T8/T9 (tidak berubah)
     rnd = random.Random(seed)
     legacy_sebelum = mulai + dt.timedelta(legacy_hari)       # pemesanan sebelum tanggal ini = data lama tanpa snapshot
@@ -102,7 +129,7 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
         d += dt.timedelta(1)
 
     pem, kue, sel, pen, unit = [], [], [], [], []
-    terisi, berhasil_terakhir, kode_terpakai = defaultdict(int), {}, set()
+    terisi, berhasil_terakhir, kode_terpakai, ditolak_permanen = defaultdict(int), {}, set(), set()
     pid = kid = sid = yid = uid = 0
 
     def kode_baru():
@@ -114,11 +141,15 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
 
     for p in pendonor:
         n_kunjungan = rnd.choice([1, 1, 2, 3, 4, 6, 8])                                   # pendonor berulang
-        for j in sorted(rnd.sample(jadwal, min(n_kunjungan, len(jadwal))), key=lambda x: x['tanggal']):
+        # Sampel berbobot musim tanpa pengembalian (kunci u^(1/w)).
+        pilihan = sorted(jadwal, key=lambda x: rnd.random() ** (1 / _musim(x['tanggal'])), reverse=True)[:n_kunjungan]
+        for j in sorted(pilihan, key=lambda x: x['tanggal']):
+            if p['id_pendonor'] in ditolak_permanen:                                       # S1: penolakan permanen
+                break
             if _usia(p['tanggal_lahir'], j['tanggal']) < 17 or terisi[j['id_jadwal']] >= j['kapasitas']:
                 continue
             last = berhasil_terakhir.get(p['id_pendonor'])
-            if last and (j['tanggal'] - last).days < 60:                                    # jeda ilustratif 60 hari
+            if last and j['tanggal'] < _tambah_bulan(last, 2):                             # jarak 2 bulan kalender
                 continue
             mulai_dt = dt.datetime.combine(j['tanggal'], j['jam_mulai'])
             selesai_dt = dt.datetime.combine(j['tanggal'], j['jam_selesai'])
@@ -139,15 +170,18 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
             # Kuesioner sebelum jam mulai; MEMICU -> ditinjau petugas berhak (DILANJUTKAN / DITUNDA / DITOLAK).
             kid += 1
             wisi = wpesan + (mulai_dt - wpesan) * rnd.uniform(0.05, 0.6)
-            k = dict(id_kuesioner=kid, id_pemesanan=pid, waktu_pengisian=wisi.replace(microsecond=0), status_tinjauan='TIDAK_PERLU',
+            k = dict(id_kuesioner=kid, id_pemesanan=pid, waktu_pengisian=wisi.replace(microsecond=0), waktu_persetujuan=wisi.replace(microsecond=0),
+                     status_tinjauan='TIDAK_PERLU',
                      id_petugas_peninjau=None, waktu_tinjauan=None, alasan_tinjauan=None, pola_jawaban='AMAN', butir_pemicu=None)
             if status == 'DIHENTIKAN_PRASELEKSI' or rnd.random() < 0.08:
                 k.update(pola_jawaban='MEMICU', butir_pemicu=rnd.randint(2, 41), id_petugas_peninjau=rnd.choice(peninjau),
                          waktu_tinjauan=(wisi + (mulai_dt - wisi) * rnd.uniform(0.1, 0.9)).replace(microsecond=0))
                 if status == 'DIHENTIKAN_PRASELEKSI':
-                    k.update(status_tinjauan=rnd.choices(['DITUNDA', 'DITOLAK'], [0.7, 0.3])[0], alasan_tinjauan=f'{label}: keputusan peninjau sintetis')
+                    st_ = rnd.choices(['DITUNDA', 'DITOLAK'], [0.7, 0.3])[0]
+                    k.update(status_tinjauan=st_, alasan_tinjauan='Jawaban kuesioner perlu ditunda sampai kondisi pulih.' if st_ == 'DITUNDA'
+                             else 'Jawaban kuesioner menunjukkan risiko tinggi; tidak dapat donor pada jadwal ini.')
                 else:
-                    k.update(status_tinjauan='DILANJUTKAN', alasan_tinjauan=f'{label}: klarifikasi diterima')
+                    k.update(status_tinjauan='DILANJUTKAN', alasan_tinjauan='Jawaban sudah diklarifikasi; pendonor dapat lanjut.')
             kue.append(k)
             if status == 'DIHENTIKAN_PRASELEKSI':
                 continue
@@ -158,16 +192,20 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
             checkin = mulai_dt + dt.timedelta(minutes=rnd.randint(0, durasi - 60))
             row['waktu_checkin'] = checkin
             sid += 1
-            kep = rnd.choices(['LAYAK', 'DITUNDA', 'DITOLAK'], [0.85, 0.12, 0.03])[0]
+            kep = rnd.choices(['LAYAK', 'DITUNDA', 'DITOLAK'], [0.86, 0.13, 0.01])[0]
             ws = checkin + dt.timedelta(minutes=rnd.randint(10, 40))
             vital = _vital_layak(rnd, 45)
-            if kep != 'LAYAK':                                         # satu kriteria objektif di luar batas
-                cacat = rnd.choice(['kadar_hb', 'tekanan_sistolik', 'berat_badan'])
+            alasan = None
+            if kep == 'DITUNDA':                                       # satu kriteria objektif di luar batas; Hb rendah paling sering
+                cacat = rnd.choices(['kadar_hb', 'tekanan_sistolik', 'berat_badan'], [0.6, 0.25, 0.15])[0]
                 vital[cacat] = {'kadar_hb': round(rnd.uniform(10.5, 12.4), 1), 'tekanan_sistolik': rnd.randint(161, 175),
                                 'berat_badan': round(rnd.uniform(38, 44.9), 2)}[cacat]
+                alasan = ALASAN_DITUNDA[cacat].format(v=_angka(vital[cacat]))
+            elif kep == 'DITOLAK':                                     # penolakan permanen dari riwayat penyakit
+                alasan = rnd.choice(ALASAN_DITOLAK)
+                ditolak_permanen.add(p['id_pendonor'])
             sel.append(dict(id_seleksi=sid, id_pemesanan=pid, id_petugas=rnd.randint(1, N_PETUGAS), waktu_seleksi=ws, **vital,
-                            hasil_pemeriksaan_kesehatan=None, keputusan_seleksi=kep,
-                            alasan_keputusan=None if kep == 'LAYAK' else f'{label}: kriteria objektif tidak terpenuhi'))
+                            hasil_pemeriksaan_kesehatan=None, keputusan_seleksi=kep, alasan_keputusan=alasan))
             if p['id_golongan_darah'] is None:
                 p['id_golongan_darah'] = gol_asli[p['id_pendonor']]   # dikonfirmasi pada seleksi pertama
             if kep != 'LAYAK':
@@ -178,11 +216,14 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
             vol = (450 if vital['berat_badan'] >= 55 and rnd.random() < 0.6 else 350) if ok else None
             pen.append(dict(id_penyumbangan=yid, id_seleksi=sid, id_petugas_pencatat=rnd.randint(1, N_PETUGAS), waktu_pengambilan=wp,
                             volume_ml=vol, hasil_penyumbangan='BERHASIL' if ok else 'GAGAL',
-                            alasan_gagal=None if ok else f'{label}: pengambilan dihentikan'))
+                            alasan_gagal=None if ok else rnd.choice(['Aliran darah berhenti sebelum volume tercapai',
+                                                                     'Pendonor pusing saat pengambilan', 'Vena sulit ditusuk'])))
             if not ok:
                 continue
             berhasil_terakhir[p['id_pendonor']] = j['tanggal']
-            for kid_, _, _, simpan in rnd.sample(KOMP, rnd.choice([1, 2, 3])):
+            # V2: satu kantong = WB saja, atau diolah menjadi PRC (+ TC/FFP), masing-masing satu unit.
+            olah = [KOMP[0]] if rnd.random() < 0.2 else [KOMP[1]] + [c for c in KOMP[2:] if rnd.random() < 0.6]
+            for kid_, kode_k, _, simpan in olah:
                 uid += 1
                 buat = wp.date(); kdl = buat + dt.timedelta(simpan)
                 st, wl, wd, pel, cat = 'MENUNGGU_PELULUSAN', None, None, None, None
@@ -191,8 +232,8 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
                     if wl <= wp: wl = wp + dt.timedelta(minutes=rnd.randint(30, 240))
                     pel = rnd.randint(1, N_PETUGAS)
                     st = 'DITOLAK' if rnd.random() < 0.04 else 'TERSEDIA'
-                    if st == 'DITOLAK': cat = f'{label}: tidak lulus uji sintetis'
-                    if st == 'TERSEDIA' and wl.date() <= kdl and rnd.random() < 0.75:
+                    if st == 'DITOLAK': cat = rnd.choice(['Kantong bocor', 'Volume tidak memenuhi syarat', 'Hasil uji saring IMLTD reaktif'])
+                    if st == 'TERSEDIA' and wl.date() <= kdl and rnd.random() < (0.8 if kode_k == 'TC' else 0.93):
                         dd = wl.date() + dt.timedelta(rnd.randint(0, max(0, min((kdl - wl.date()).days, 30))))
                         cand = max(dt.datetime.combine(dd, dt.time(rnd.randint(8, 20), 0)), wl + dt.timedelta(minutes=rnd.randint(5, 120)))
                         if cand.date() <= kdl and cand.date() <= akhir:
@@ -202,11 +243,19 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
                                  id_petugas_pelulus=pel, tanggal_pembuatan=buat, tanggal_kedaluwarsa=kdl, waktu_pelulusan=wl,
                                  status_unit=st, catatan_pelulusan=cat, waktu_distribusi=wd))
 
+    # Permenkes 91/2015 hlm. 191-192 metode 2: stok minimal = rerata pemakaian harian per golongan ABO+Rh x N_HARI_STOK,
+    # pemakaian = unit didistribusikan. Pasangan tanpa riwayat distribusi tidak diberi ambang (tidak dapat dihitung).
+    hari = (akhir - mulai).days + 1
+    pakai = defaultdict(int)
+    for u in unit:
+        if u['waktu_distribusi']:
+            pakai[(u['id_jenis_komponen'], u['id_golongan_darah'])] += 1
     ambang = []
     for k, _, _, _ in KOMP:
         for g, _, _ in GOL:
-            if rnd.random() < 0.8:
-                ambang.append(dict(id_ambang=len(ambang) + 1, id_jenis_komponen=k, id_golongan_darah=g, jumlah_minimum=rnd.choice([2, 3, 5, 8])))
+            if pakai[(k, g)]:
+                ambang.append(dict(id_ambang=len(ambang) + 1, id_jenis_komponen=k, id_golongan_darah=g,
+                                   jumlah_minimum=-(-pakai[(k, g)] * N_HARI_STOK // hari)))   # pembulatan ke atas
 
     data = dict(golongan_darah=[dict(id_golongan_darah=g, abo=a, rhesus=r) for g, a, r in GOL],
                 jenis_komponen_darah=[dict(id_jenis_komponen=k, kode_komponen=c, nama_komponen=n) for k, c, n, _ in KOMP],
@@ -214,6 +263,7 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
                 kuesioner_pradonasi=kue, seleksi_donor=sel, penyumbangan=pen, unit_komponen_darah=unit, ambang_persediaan=ambang)
     if fixture_tepi:   # ditambahkan SESUDAH dataset utama dengan RNG terpisah -> baris dataset utama tidak berubah
         tambah_fixture_tepi(data, random.Random(seed * 1000 + 17), akhir, acuan, domisili, kel, label)
+    beri_nama(data, random.Random(seed * 1000 + 31))   # RNG terpisah: hanya nama dan email yang berubah
     check_invariants(data, domisili_pada, legacy_sebelum)
     # invarian kode domisili: hanya kode dari daftar wilayah yang dipakai (atau NULL legacy)
     sah = set(kel)
@@ -221,6 +271,41 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=dt.date(20
             {x['kode_kelurahan_saat_pesan'] for x in data['pemesanan_donor'] if x['kode_kelurahan_saat_pesan'] and x['kode_kelurahan_saat_pesan'] not in sah}
     assert not asing, f'kode domisili di luar daftar wilayah: {sorted(asing)[:5]}'
     return data
+
+
+NAMA_DEPAN = {
+    'LAKI_LAKI': ['Agus', 'Bagus', 'Budi', 'Dimas', 'Eko', 'Fajar', 'Galih', 'Hendra', 'Ilham', 'Joko', 'Kurniawan', 'Lukman',
+                  'Mochammad', 'Nanda', 'Oki', 'Putra', 'Rizky', 'Satria', 'Taufik', 'Wahyu', 'Yoga', 'Zainal', 'Arif', 'Dedi'],
+    'PEREMPUAN': ['Ayu', 'Bella', 'Citra', 'Dewi', 'Endah', 'Fitri', 'Gita', 'Hana', 'Indah', 'Kartika', 'Lestari', 'Maya',
+                  'Nadia', 'Putri', 'Ratna', 'Sari', 'Tika', 'Utami', 'Wulan', 'Yuni', 'Anisa', 'Dina', 'Rina', 'Siti']}
+NAMA_BELAKANG = ['Santoso', 'Wijaya', 'Pratama', 'Saputra', 'Hidayat', 'Kusuma', 'Nugroho', 'Setiawan', 'Purnomo', 'Wibowo',
+                 'Rahmawati', 'Lestari', 'Susanto', 'Hartono', 'Gunawan', 'Firmansyah', 'Ramadhan', 'Permana', 'Utomo',
+                 'Handayani', 'Maharani', 'Anggraini', 'Prasetyo', 'Suryadi', 'Halim', 'Kurniasih', 'Wardhani', 'Syahputra']
+DEMO_PENDONOR = ('Lintang Mantep', 'pendonor@udd.test')   # akun pendonor untuk demo
+
+
+def beri_nama(d, rn):
+    """Nama orang dan email biasa. Petugas: petugasN@udd.test. Satu pendonor demo: pendonor terbanyak donor berhasil, tidak pernah DITOLAK."""
+    akun = {a['id_akun']: a for a in d['akun']}
+    for p in d['petugas']:
+        p['nama_petugas'] = f"{rn.choice(rn.choice(list(NAMA_DEPAN.values())))} {rn.choice(NAMA_BELAKANG)}"
+        akun[p['id_akun']]['email'] = f"petugas{p['id_petugas']}@udd.test"
+    dipakai = set()
+    for p in d['pendonor']:
+        depan, belakang = rn.choice(NAMA_DEPAN[p['jenis_kelamin']]), rn.choice(NAMA_BELAKANG)
+        dasar, n = f'{depan}.{belakang}'.lower(), 1
+        while (f'{dasar}{n if n > 1 else ""}') in dipakai: n += 1
+        dasar += str(n) if n > 1 else ''
+        dipakai.add(dasar)
+        p['nama_lengkap'], akun[p['id_akun']]['email'] = f'{depan} {belakang}', f'{dasar}@contoh.test'
+    pendonor_pem = {x['id_pemesanan']: x['id_pendonor'] for x in d['pemesanan_donor']}
+    sel_pem = {s['id_seleksi']: s['id_pemesanan'] for s in d['seleksi_donor']}
+    ditolak = {pendonor_pem[s['id_pemesanan']] for s in d['seleksi_donor'] if s['keputusan_seleksi'] == 'DITOLAK'}
+    berhasil = defaultdict(int)
+    for y in d['penyumbangan']:
+        if y['hasil_penyumbangan'] == 'BERHASIL': berhasil[pendonor_pem[sel_pem[y['id_seleksi']]]] += 1
+    demo = min((p for p in d['pendonor'] if p['id_pendonor'] not in ditolak), key=lambda p: (-berhasil[p['id_pendonor']], p['id_pendonor']))
+    demo['nama_lengkap'], akun[demo['id_akun']]['email'] = DEMO_PENDONOR
 
 
 def tambah_fixture_tepi(d, rf, akhir, acuan, domisili, kel=KEL, label=LABEL):
@@ -232,6 +317,8 @@ def tambah_fixture_tepi(d, rf, akhir, acuan, domisili, kel=KEL, label=LABEL):
         nxt[t] += 1
         return nxt[t]
     peninjau = [p['id_petugas'] for p in d['petugas'] if p['boleh_meninjau_kuesioner']]
+    pm_ = {x['id_pemesanan']: x for x in d['pemesanan_donor']}
+    ditolak = {pm_[s['id_pemesanan']]['id_pendonor'] for s in d['seleksi_donor'] if s['keputusan_seleksi'] == 'DITOLAK'}
 
     def jadwal(tgl, jm, js, status, kap=30):
         j = dict(id_jadwal=nid('jadwal_pelayanan'), tanggal=tgl, jam_mulai=dt.time(jm), jam_selesai=dt.time(js), kapasitas=kap, status_jadwal=status)
@@ -246,7 +333,7 @@ def tambah_fixture_tepi(d, rf, akhir, acuan, domisili, kel=KEL, label=LABEL):
 
     def kues(x, wisi, status, pola='AMAN', peninjau_=None, wt=None, alasan=None):
         d['kuesioner_pradonasi'].append(dict(id_kuesioner=nid('kuesioner_pradonasi'), id_pemesanan=x['id_pemesanan'], waktu_pengisian=wisi,
-                                             status_tinjauan=status, id_petugas_peninjau=peninjau_, waktu_tinjauan=wt, alasan_tinjauan=alasan,
+                                             waktu_persetujuan=wisi, status_tinjauan=status, id_petugas_peninjau=peninjau_, waktu_tinjauan=wt, alasan_tinjauan=alasan,
                                              pola_jawaban=pola, butir_pemicu=rf.randint(2, 41) if pola == 'MEMICU' else None))
 
     def kode():
@@ -288,7 +375,8 @@ def tambah_fixture_tepi(d, rf, akhir, acuan, domisili, kel=KEL, label=LABEL):
             pid_ = next(x for x in d['pemesanan_donor'] if x['id_pemesanan'] == next(s for s in d['seleksi_donor'] if s['id_seleksi'] == y['id_seleksi'])['id_pemesanan'])['id_pendonor']
             sukses[pid_] = max(sukses.get(pid_, dt.date.min), y['waktu_pengambilan'].date())
     f1, f2 = jadwal(acuan + dt.timedelta(5), 9, 14, 'DIBUKA', 20), jadwal(acuan + dt.timedelta(12), 16, 20, 'DIBUKA', 20)
-    calon = [p for p in d['pendonor'][:400] if p['kode_kelurahan'] and (acuan - sukses.get(p['id_pendonor'], dt.date.min)).days > 90
+    calon = [p for p in d['pendonor'][:400] if p['kode_kelurahan'] and p['id_pendonor'] not in ditolak
+             and (acuan - sukses.get(p['id_pendonor'], dt.date.min)).days > 90
              and _usia(p['tanggal_lahir'], f2['tanggal']) >= 17][:9]
     for n, p in enumerate(calon):
         j = f1 if n % 2 == 0 else f2
@@ -299,24 +387,25 @@ def tambah_fixture_tepi(d, rf, akhir, acuan, domisili, kel=KEL, label=LABEL):
             x = pesan(p, j, 'TERJADWAL', wpesan); kues(x, wpesan + dt.timedelta(hours=2), 'MENUNGGU_TINJAUAN', 'MEMICU')
         elif n < 8:    # dibatalkan pendonor saat tertahan
             x = pesan(p, j, 'DIBATALKAN', wpesan)
-            kues(x, wpesan + dt.timedelta(hours=2), 'DIBATALKAN', 'MEMICU', None, wpesan + dt.timedelta(hours=5), f'{label}: pemesanan dibatalkan oleh Pendonor')
+            kues(x, wpesan + dt.timedelta(hours=2), 'DIBATALKAN', 'MEMICU', None, wpesan + dt.timedelta(hours=5), 'Pendaftaran dibatalkan oleh pendonor.')
         else:          # tanpa kuesioner (belum diisi)
             pesan(p, j, 'TERJADWAL', wpesan)
 
     # (3) Tinjauan KEDALUWARSA: tertahan sampai jam pelayanan berakhir, ditutup peninjau
     jk = jadwal(akhir - dt.timedelta(20), 8, 12, 'DITUTUP')
-    p = next(p for p in d['pendonor'][:400] if p['kode_kelurahan'] and p not in calon and _usia(p['tanggal_lahir'], jk['tanggal']) >= 17)
+    p = next(p for p in d['pendonor'][:400] if p['kode_kelurahan'] and p not in calon and p['id_pendonor'] not in ditolak
+             and (jk['tanggal'] - sukses.get(p['id_pendonor'], dt.date.min)).days > 90 and _usia(p['tanggal_lahir'], jk['tanggal']) >= 17)
     mulai_dt = dt.datetime.combine(jk['tanggal'], jk['jam_mulai'])
     x = pesan(p, jk, 'DIHENTIKAN_PRASELEKSI', mulai_dt - dt.timedelta(days=2))
     kues(x, mulai_dt - dt.timedelta(days=1), 'KEDALUWARSA', 'MEMICU', peninjau[0], dt.datetime.combine(jk['tanggal'], dt.time(13, 0)),
-         f'{label}: ditutup karena waktu pelayanan berakhir')
+         'Ditutup karena jadwal sudah lewat sebelum ditinjau.')
 
     # (4) Pemberitahuan
     for n in range(30):
-        p = d['pendonor'][rf.randrange(400)]
+        p = rf.choice([p for p in d['pendonor'][:400] if p['id_pendonor'] not in ditolak])
         dibuat = dt.datetime.combine(acuan - dt.timedelta(days=rf.randint(1, 300)), dt.time(rf.randint(8, 17), rf.randint(0, 59)))
         d.setdefault('pemberitahuan', []).append(dict(id_pemberitahuan=n + 1, id_pendonor=p['id_pendonor'], id_petugas_pengirim=rf.choice([1, 2, 3]),
-                                                       isi_pesan=f'{label}: undangan donor (pesan sintetis)', waktu_dibuat=dibuat,
+                                                       isi_pesan='Persediaan darah menipis. Kami mengundang Anda donor pada jadwal terdekat.', waktu_dibuat=dibuat,
                                                        waktu_dibaca=dibuat + dt.timedelta(hours=rf.randint(1, 72)) if rf.random() < 0.6 else None))
 
 
@@ -407,6 +496,30 @@ def check_invariants(data, domisili_pada=None, legacy_sebelum=None):
         if y['hasil_penyumbangan'] == 'BERHASIL':
             assert y['volume_ml'] in (350, 450)
             assert s['berat_badan'] >= (55 if y['volume_ml'] == 450 else 45), 'volume vs berat badan'
+    # S1: tidak ada pendaftaran sesudah penolakan permanen; jarak donor 2 bulan kalender.
+    tolak, sukses = {}, defaultdict(list)
+    for s in data['seleksi_donor']:
+        if s['keputusan_seleksi'] == 'DITOLAK':
+            pid_ = pm[s['id_pemesanan']]['id_pendonor']
+            tolak[pid_] = min(tolak.get(pid_, s['waktu_seleksi']), s['waktu_seleksi'])
+    for y in data['penyumbangan']:
+        if y['hasil_penyumbangan'] == 'BERHASIL':
+            sukses[pm[sl[y['id_seleksi']]['id_pemesanan']]['id_pendonor']].append(y['waktu_pengambilan'].date())
+    for x in data['pemesanan_donor']:
+        assert x['id_pendonor'] not in tolak or x['waktu_pemesanan'] <= tolak[x['id_pendonor']], 'pendaftaran sesudah penolakan permanen'
+        tgl = jd[x['id_jadwal']]['tanggal']
+        sebelum = [t for t in sukses[x['id_pendonor']] if t < tgl]
+        assert not sebelum or tgl >= _tambah_bulan(max(sebelum), 2), 'jarak donor kurang dari 2 bulan'
+    # V1 + V2 + V3
+    kode_k = {k['id_jenis_komponen']: k['kode_komponen'] for k in data['jenis_komponen_darah']}
+    per_kantong = defaultdict(list)
+    for u in data['unit_komponen_darah']:
+        per_kantong[u['id_penyumbangan']].append(kode_k[u['id_jenis_komponen']])
+        assert (u['tanggal_kedaluwarsa'] - u['tanggal_pembuatan']).days <= MASA_SIMPAN_MAKS[kode_k[u['id_jenis_komponen']]], 'masa simpan'
+    for kodes in per_kantong.values():
+        assert len(set(kodes)) == len(kodes) and ('WB' not in kodes or kodes == ['WB']), 'WB bersama komponen lain / komponen berulang'
+    for y in data['penyumbangan']:
+        assert y['waktu_pengambilan'] >= pm[sl[y['id_seleksi']]['id_pemesanan']]['waktu_checkin'], 'pengambilan sebelum check-in'
     for u in data['unit_komponen_darah']:
         y = py[u['id_penyumbangan']]
         assert y['hasil_penyumbangan'] == 'BERHASIL', 'unit dari penyumbangan GAGAL'
@@ -442,7 +555,7 @@ def write_csv(data, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True); ap.add_argument('--seed', type=int, default=7); ap.add_argument('--pendonor', type=int, default=400)
-    ap.add_argument('--mulai', default='2024-01-01'); ap.add_argument('--akhir', default='2026-10-31')
+    ap.add_argument('--mulai', default='2024-01-01'); ap.add_argument('--akhir', default=AKHIR.isoformat())
     ap.add_argument('--wilayah-resmi', help='CSV kandidat master Kepmendagri; aktifkan mode DEMO')
     a = ap.parse_args()
     kel = kel_w = label = None

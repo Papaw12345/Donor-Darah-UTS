@@ -43,7 +43,9 @@ class Phase8FUnitKomponenPetugasTest extends TestCase
         $donation->seleksiDonor->pemesananDonor->pendonor->update(['id_golongan_darah' => $blood->id_golongan_darah]);
         foreach ([['nomor_unit'=>'A'],['id_jenis_komponen'=>999],['id_jenis_komponen'=>$outside->id_jenis_komponen],['id_golongan_darah'=>999],['tanggal_pembuatan'=>'bad'],['tanggal_kedaluwarsa'=>'bad'],['tanggal_pembuatan'=>'2026-12-31','tanggal_kedaluwarsa'=>'2026-01-01']] as $bad) $this->actingAs($petugas->akun)->post(route('petugas.unit-komponen.store',$donation),$this->payload($wb,$bad))->assertSessionHasErrors();
         $this->actingAs($petugas->akun)->post(route('petugas.unit-komponen.store',$donation),$this->payload($wb))->assertSessionHasNoErrors();
-        $this->actingAs($petugas->akun)->post(route('petugas.unit-komponen.store',$donation),$this->payload($wb))->assertSessionHasNoErrors();
+        $this->actingAs($petugas->akun)->post(route('petugas.unit-komponen.store',$donation),$this->payload($wb))->assertSessionHasErrors('id_jenis_komponen');
+        $third=$this->donation(); $third->seleksiDonor->pemesananDonor->pendonor->update(['id_golongan_darah' => $blood->id_golongan_darah]);
+        $this->actingAs($petugas->akun)->post(route('petugas.unit-komponen.store',$third),$this->payload($wb))->assertSessionHasNoErrors();
         $second=$this->donation(); $second->seleksiDonor->pemesananDonor->pendonor->update(['id_golongan_darah' => $blood->id_golongan_darah]);
         $this->actingAs($petugas->akun)->post(route('petugas.unit-komponen.store',$second),$this->payload($prc))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('unit_komponen_darah',3);

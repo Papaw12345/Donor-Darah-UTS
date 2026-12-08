@@ -29,6 +29,19 @@ class Determinisme(unittest.TestCase):
         self.assertNotEqual(len(DATA7['pemesanan_donor']), 0)
 
 
+class AmbangPermenkes(unittest.TestCase):
+    """Permenkes 91/2015 hlm. 191-192 metode 2: stok minimal = rerata pemakaian harian per golongan ABO+Rh x jumlah hari stok."""
+    def test_ambang_sama_dengan_rumus_dan_tanpa_riwayat_tidak_diberi_ambang(self):
+        self.assertEqual(3, g.N_HARI_STOK)
+        d = g.generate(seed=7, fixture_tepi=False)
+        hari = (g.AKHIR - dt.date(2024, 1, 1)).days + 1
+        pakai = Counter((u['id_jenis_komponen'], u['id_golongan_darah']) for u in d['unit_komponen_darah'] if u['waktu_distribusi'])
+        harapan = {kg: -(-n * g.N_HARI_STOK // hari) for kg, n in pakai.items()}
+        aktual = {(a['id_jenis_komponen'], a['id_golongan_darah']): a['jumlah_minimum'] for a in d['ambang_persediaan']}
+        self.assertEqual(harapan, aktual)
+        self.assertTrue(all(v >= 1 for v in aktual.values()))
+
+
 class Integritas(unittest.TestCase):
     def test_tidak_ada_orphan_fk(self):
         ids = {t: {next(iter(r.values())) for r in rows} for t, rows in DATA7.items()}
@@ -70,7 +83,7 @@ class Integritas(unittest.TestCase):
             self.assertEqual(DATA7[t][:len(rows)], rows, t)
 
     def test_fixture_tepi_menutup_celah_cakupan(self):
-        acuan = dt.date(2026, 11, 28)
+        acuan = g.ACUAN
         jd = {j['id_jadwal']: j for j in DATA7['jadwal_pelayanan']}
         rhneg = [p for p in DATA7['pendonor'] if p['id_golongan_darah'] in (2, 4, 6, 8)]
         self.assertGreaterEqual(len(rhneg), 12)
@@ -129,6 +142,44 @@ class ValidatorTidakFalseGreen(unittest.TestCase):
             d['unit_komponen_darah'][0]['id_penyumbangan'] = gagal['id_penyumbangan']
         self.rusak(f)
 
+    def test_wb_bersama_komponen_lain_ditolak(self):
+        def f(d):
+            u = next(u for u in d['unit_komponen_darah'] if u['id_jenis_komponen'] == 2)   # PRC
+            u2 = dict(u, id_unit=10**7, nomor_unit='SIN-RUSAK', id_jenis_komponen=1)
+            d['unit_komponen_darah'].append(u2)
+        self.rusak(f)
+
+    def test_pendaftaran_sesudah_penolakan_permanen_ditolak(self):
+        def f(d):
+            pm = {x['id_pemesanan']: x for x in d['pemesanan_donor']}
+            s = next(s for s in d['seleksi_donor'] if s['keputusan_seleksi'] == 'DITOLAK')
+            x = pm[s['id_pemesanan']]
+            lain = next(y for y in d['pemesanan_donor'] if y['waktu_pemesanan'] > s['waktu_seleksi'] and y['status_pemesanan'] == 'DIBATALKAN')
+            lain['id_pendonor'] = x['id_pendonor']
+        self.rusak(f)
+
+    def test_jarak_donor_kurang_dari_dua_bulan_ditolak(self):
+        def f(d):
+            pm = {x['id_pemesanan']: x for x in d['pemesanan_donor']}
+            sl = {s['id_seleksi']: s for s in d['seleksi_donor']}
+            jd = {j['id_jadwal']: j for j in d['jadwal_pelayanan']}
+            for y in d['penyumbangan']:
+                if y['hasil_penyumbangan'] != 'BERHASIL':
+                    continue
+                t0 = y['waktu_pengambilan'].date()
+                lain = next((z for z in d['pemesanan_donor'] if z['status_pemesanan'] == 'DIBATALKAN'
+                             and t0 < jd[z['id_jadwal']]['tanggal'] < g._tambah_bulan(t0, 2)), None)
+                if lain:
+                    lain['id_pendonor'] = pm[sl[y['id_seleksi']]['id_pemesanan']]['id_pendonor']
+                    return
+        self.rusak(f)
+
+    def test_pengambilan_sebelum_check_in_ditolak(self):
+        def f(d):
+            y = d['penyumbangan'][0]
+            y['waktu_pengambilan'] = y['waktu_pengambilan'] - dt.timedelta(days=1)
+        self.rusak(f)
+
 
 class CakupanAnalitik(unittest.TestCase):
     """C4 (ringkas): variasi yang dibutuhkan F1-F4 tersedia di data sintetis."""
@@ -178,8 +229,14 @@ class ModeDemoWilayahResmi(unittest.TestCase):
         self.assertTrue(any(x['kode_kelurahan_saat_pesan'] and x['kode_kelurahan_saat_pesan'].startswith('31.74.') for x in self.d['pemesanan_donor']),
                         'pendonor Jakarta memakai kode Jakarta, tidak dipaksa Surabaya')
 
-    def test_label_demo(self):
-        self.assertTrue(all(p['nama_lengkap'].startswith('DATA SINTETIS/DEMO') for p in self.d['pendonor']))
+    def test_nama_dan_email_akun_wajar(self):
+        self.assertFalse(any(p['nama_lengkap'].startswith('DATA SINTETIS') for p in self.d['pendonor']))
+        email = {a['email'] for a in self.d['akun']}
+        self.assertIn('pendonor@udd.test', email)
+        self.assertTrue({f'petugas{i}@udd.test' for i in range(1, g.N_PETUGAS + 1)} <= email)
+        demo = next(p for p in self.d['pendonor'] if p['nama_lengkap'] == 'Lintang Mantep')
+        pem = {x['id_pemesanan'] for x in self.d['pemesanan_donor'] if x['id_pendonor'] == demo['id_pendonor']}
+        self.assertFalse(any(s['keputusan_seleksi'] == 'DITOLAK' for s in self.d['seleksi_donor'] if s['id_pemesanan'] in pem))
 
     def test_deterministik(self):
         kel, kel_w = g.wilayah_demo(MASTER)

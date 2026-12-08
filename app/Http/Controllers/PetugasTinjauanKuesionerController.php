@@ -195,7 +195,7 @@ class PetugasTinjauanKuesionerController extends Controller
         abort_unless(
             $petugas->boleh_meninjau_kuesioner,
             403,
-            'Akun Petugas ini tidak berwenang meninjau kuesioner pradonasi.'
+            'Akun Petugas ini tidak berwenang meninjau kuesioner donor.'
         );
 
         return $petugas;

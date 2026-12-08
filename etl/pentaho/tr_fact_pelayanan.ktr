@@ -89,7 +89,13 @@
  (COALESCE(y.hasil_penyumbangan,'') = 'BERHASIL') + 0 AS penyumbangan_berhasil,
  (COALESCE(y.hasil_penyumbangan,'') = 'GAGAL') + 0 AS penyumbangan_gagal,
  IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0) AS volume_ml_berhasil,
- SHA2(JSON_ARRAY('F1v2', CAST(DATE_FORMAT(j.tanggal,'%Y%m%d') AS SIGNED), pm.kode_kelurahan_saat_pesan, (CASE WHEN TIMESTAMPDIFF(YEAR, pd.tanggal_lahir, j.tanggal) &lt; 20 THEN 1 WHEN TIMESTAMPDIFF(YEAR, pd.tanggal_lahir, j.tanggal) &gt;= 65 THEN 11 ELSE FLOOR(TIMESTAMPDIFF(YEAR, pd.tanggal_lahir, j.tanggal)/5) - 2 END)*10 + IF(pd.jenis_kelamin='LAKI_LAKI',1,2), m.kunci_pendonor, pm.status_pemesanan, (pm.status_pemesanan NOT IN ('TERJADWAL','CHECK_IN')) + 0, (pm.status_pemesanan = 'DIBATALKAN') + 0, (pm.status_pemesanan = 'TIDAK_HADIR') + 0, (pm.status_pemesanan = 'DIHENTIKAN_PRASELEKSI') + 0, (COALESCE(k.status_tinjauan,'') IN ('MENUNGGU_TINJAUAN','DILANJUTKAN','DITUNDA','DITOLAK','KEDALUWARSA')) + 0, (pm.waktu_checkin IS NOT NULL) + 0, (s.id_seleksi IS NOT NULL) + 0, (COALESCE(s.keputusan_seleksi,'') = 'LAYAK') + 0, (COALESCE(y.hasil_penyumbangan,'') = 'BERHASIL') + 0, (COALESCE(y.hasil_penyumbangan,'') = 'GAGAL') + 0, IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0)), 256) AS hash_baris
+ (COALESCE(s.keputusan_seleksi,'') = 'DITUNDA') + 0 AS seleksi_ditunda,
+ (COALESCE(s.keputusan_seleksi,'') = 'DITOLAK') + 0 AS seleksi_ditolak,
+ COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND (s.kadar_hb &lt; 12.5 OR s.kadar_hb &gt; 17), 0) + 0 AS sebab_hb,
+ COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND (s.tekanan_sistolik NOT BETWEEN 90 AND 160 OR s.tekanan_diastolik NOT BETWEEN 60 AND 100 OR s.tekanan_sistolik - s.tekanan_diastolik &lt;= 20), 0) + 0 AS sebab_tekanan_darah,
+ COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND (s.berat_badan &lt; 45), 0) + 0 AS sebab_berat_badan,
+ COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND NOT ((s.kadar_hb &lt; 12.5 OR s.kadar_hb &gt; 17) OR (s.tekanan_sistolik NOT BETWEEN 90 AND 160 OR s.tekanan_diastolik NOT BETWEEN 60 AND 100 OR s.tekanan_sistolik - s.tekanan_diastolik &lt;= 20) OR (s.berat_badan &lt; 45)), 0) + 0 AS sebab_lain,
+ SHA2(JSON_ARRAY('F1v3', CAST(DATE_FORMAT(j.tanggal,'%Y%m%d') AS SIGNED), pm.kode_kelurahan_saat_pesan, (CASE WHEN TIMESTAMPDIFF(YEAR, pd.tanggal_lahir, j.tanggal) &lt; 20 THEN 1 WHEN TIMESTAMPDIFF(YEAR, pd.tanggal_lahir, j.tanggal) &gt;= 65 THEN 11 ELSE FLOOR(TIMESTAMPDIFF(YEAR, pd.tanggal_lahir, j.tanggal)/5) - 2 END)*10 + IF(pd.jenis_kelamin='LAKI_LAKI',1,2), m.kunci_pendonor, pm.status_pemesanan, (pm.status_pemesanan NOT IN ('TERJADWAL','CHECK_IN')) + 0, (pm.status_pemesanan = 'DIBATALKAN') + 0, (pm.status_pemesanan = 'TIDAK_HADIR') + 0, (pm.status_pemesanan = 'DIHENTIKAN_PRASELEKSI') + 0, (COALESCE(k.status_tinjauan,'') IN ('MENUNGGU_TINJAUAN','DILANJUTKAN','DITUNDA','DITOLAK','KEDALUWARSA')) + 0, (pm.waktu_checkin IS NOT NULL) + 0, (s.id_seleksi IS NOT NULL) + 0, (COALESCE(s.keputusan_seleksi,'') = 'LAYAK') + 0, (COALESCE(y.hasil_penyumbangan,'') = 'BERHASIL') + 0, (COALESCE(y.hasil_penyumbangan,'') = 'GAGAL') + 0, IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0), (COALESCE(s.keputusan_seleksi,'') = 'DITUNDA') + 0, (COALESCE(s.keputusan_seleksi,'') = 'DITOLAK') + 0, COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND (s.kadar_hb &lt; 12.5 OR s.kadar_hb &gt; 17), 0) + 0, COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND (s.tekanan_sistolik NOT BETWEEN 90 AND 160 OR s.tekanan_diastolik NOT BETWEEN 60 AND 100 OR s.tekanan_sistolik - s.tekanan_diastolik &lt;= 20), 0) + 0, COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND (s.berat_badan &lt; 45), 0) + 0, COALESCE(COALESCE(s.keputusan_seleksi,'') = 'DITUNDA' AND NOT ((s.kadar_hb &lt; 12.5 OR s.kadar_hb &gt; 17) OR (s.tekanan_sistolik NOT BETWEEN 90 AND 160 OR s.tekanan_diastolik NOT BETWEEN 60 AND 100 OR s.tekanan_sistolik - s.tekanan_diastolik &lt;= 20) OR (s.berat_badan &lt; 45)), 0) + 0), 256) AS hash_baris
 FROM udd_g2_test.pemesanan_donor pm
 JOIN udd_g2_test.jadwal_pelayanan j ON j.id_jadwal = pm.id_jadwal
 JOIN udd_g2_test.pendonor pd ON pd.id_pendonor = pm.id_pendonor
@@ -289,6 +295,12 @@ LEFT JOIN udd_g2_test.penyumbangan y ON y.id_seleksi = s.id_seleksi</sql>
       <field><name>penyumbangan_berhasil</name><rename/></field>
       <field><name>penyumbangan_gagal</name><rename/></field>
       <field><name>volume_ml_berhasil</name><rename/></field>
+      <field><name>seleksi_ditunda</name><rename/></field>
+      <field><name>seleksi_ditolak</name><rename/></field>
+      <field><name>sebab_hb</name><rename/></field>
+      <field><name>sebab_tekanan_darah</name><rename/></field>
+      <field><name>sebab_berat_badan</name><rename/></field>
+      <field><name>sebab_lain</name><rename/></field>
       <field><name>hash_baris</name><rename/></field>
       <select_unspecified>N</select_unspecified>
     </fields>
@@ -329,6 +341,12 @@ LEFT JOIN udd_g2_test.penyumbangan y ON y.id_seleksi = s.id_seleksi</sql>
         <value><name>penyumbangan_berhasil</name><rename>penyumbangan_berhasil</rename><update>Y</update></value>
         <value><name>penyumbangan_gagal</name><rename>penyumbangan_gagal</rename><update>Y</update></value>
         <value><name>volume_ml_berhasil</name><rename>volume_ml_berhasil</rename><update>Y</update></value>
+        <value><name>seleksi_ditunda</name><rename>seleksi_ditunda</rename><update>Y</update></value>
+        <value><name>seleksi_ditolak</name><rename>seleksi_ditolak</rename><update>Y</update></value>
+        <value><name>sebab_hb</name><rename>sebab_hb</rename><update>Y</update></value>
+        <value><name>sebab_tekanan_darah</name><rename>sebab_tekanan_darah</rename><update>Y</update></value>
+        <value><name>sebab_berat_badan</name><rename>sebab_berat_badan</rename><update>Y</update></value>
+        <value><name>sebab_lain</name><rename>sebab_lain</rename><update>Y</update></value>
         <value><name>hash_baris</name><rename>hash_baris</rename><update>Y</update></value>
     </lookup>
     <attributes/><cluster_schema/>

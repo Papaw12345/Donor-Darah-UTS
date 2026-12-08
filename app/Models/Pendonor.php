@@ -70,4 +70,32 @@ class Pendonor extends Model
     {
         return $this->hasMany(Pemberitahuan::class, 'id_pendonor', 'id_pendonor');
     }
+
+    // Hanya 4 digit terakhir NIK yang tampil di layar petugas; cukup untuk dicocokkan dengan KTP.
+    public function nikTersamar(): string
+    {
+        return str_repeat('*', max(0, strlen($this->nik) - 4)).substr($this->nik, -4);
+    }
+
+    // Riwayat seperti formulir PMI: donor ke berapa, donor terakhir, pernah ditunda/ditolak.
+    public function ringkasanRiwayatDonor(): array
+    {
+        $milikPendonor = fn ($query) => $query->where('id_pendonor', $this->id_pendonor);
+        $berhasil = Penyumbangan::query()
+            ->whereHas('seleksiDonor.pemesananDonor', $milikPendonor)
+            ->where('hasil_penyumbangan', 'BERHASIL');
+        $keputusan = SeleksiDonor::query()
+            ->whereHas('pemesananDonor', $milikPendonor)
+            ->selectRaw('keputusan_seleksi, COUNT(*) AS jumlah')
+            ->groupBy('keputusan_seleksi')
+            ->pluck('jumlah', 'keputusan_seleksi');
+        $terakhir = (clone $berhasil)->max('waktu_pengambilan');
+
+        return [
+            'donor_berhasil' => (clone $berhasil)->count(),
+            'donor_terakhir' => $terakhir === null ? null : \Carbon\CarbonImmutable::parse($terakhir),
+            'ditunda' => (int) ($keputusan['DITUNDA'] ?? 0),
+            'ditolak' => (int) ($keputusan['DITOLAK'] ?? 0),
+        ];
+    }
 }

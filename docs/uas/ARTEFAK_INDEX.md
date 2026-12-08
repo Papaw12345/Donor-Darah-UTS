@@ -30,7 +30,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 |---|---|
 | Job utama | `etl/pentaho/jb_demo_muat_penuh.kjb` |
 | Transformasi dimensi | `etl/pentaho/tr_dim_waktu.ktr`, `tr_dim_profil.ktr`, `tr_dim_golongan.ktr`, `tr_dim_komponen.ktr`, `tr_dim_wilayah.ktr`, `tr_peta_pendonor.ktr` |
-| Transformasi fakta | `etl/pentaho/tr_fact_pelayanan.ktr`, `tr_fact_penyumbangan.ktr`, `tr_fact_persediaan_harian.ktr` |
+| Transformasi fakta | `etl/pentaho/tr_fact_pelayanan.ktr`, `tr_fact_unit_darah.ktr`, `tr_fact_persediaan_harian.ktr` |
 | Rekonsiliasi dan penutup run | `etl/pentaho/tr_cek_rekonsiliasi.ktr`, `tr_etl_selesai.ktr` |
 | Contoh variabel koneksi (tanpa sandi) | `etl/pentaho/kettle.properties.example` |
 | Skrip menjalankan Kitchen/Pan; membuka Spoon | `etl/pentaho/demo_pdi.ps1`, `etl/pentaho/spoon_open.cmd` |
@@ -43,7 +43,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Schema Mondrian (3 cube; nama tampilan "Sistem Informasi Manajemen Donor dan Persediaan Darah UDD") | `olap/mondrian/udd_dw_demo.xml` |
 | Query MDX uji (13 query) dan hasil Mondrian 3.5 / 3.14 | `olap/mondrian/uji_demo_F.mdx`, `olap/mondrian/hasil/` |
 | Runner MDX (akun baca-saja, sandi tidak dicetak) | `olap/mondrian/runner/` |
-| Halaman JPivot | `olap/mondrian/jpivot/demo_pelayanan.jsp`, `demo_penyumbangan.jsp`, `demo_persediaan.jsp`, `testpage.jsp` |
+| Halaman JPivot | `olap/mondrian/jpivot/demo_pelayanan.jsp`, `demo_unit_darah.jsp`, `demo_persediaan.jsp`, `testpage.jsp` |
 | Konteks Tomcat contoh (sandi diganti placeholder) | `olap/mondrian/tomcat/mondrian.xml.example` |
 | Membuka Schema Workbench | `olap/mondrian/workbench_open.cmd` |
 | Screenshot JPivot | `docs/uas/evidence/jpivot/` |
@@ -56,7 +56,7 @@ Hash setiap file yang disalin dari runtime tercatat di `docs/uas/evidence/hasil_
 | Ekstraksi master wilayah dari PDF Kepmendagri | `scripts/uas/wilayah/parse_kepmendagri.py`, `finalisasi.py`, `validasi.py`, `silang_xpdf.py`, `rekap.py`, `baris_tanpa_kode.py` |
 | CSV master wilayah hasil ekstraksi (91.599 baris) | `database/data/wilayah/kandidat_wilayah_final.csv`; hash PDF sumber: `database/data/wilayah/sumber_pdf_sha256.txt` |
 | Generator data sintetis (seed 7) + unit test + importer | `scripts/uas/sintetis/gen_dummy_oltp_v2.py`, `test_gen_dummy_oltp_v2.py`, `import_sintetis.php` |
-| Browser E2E dan screenshot (termasuk `e2e_wilayah_snapshot.py`, `jpivot_penyumbangan.py`) | `scripts/uas/e2e/`; dijalankan dari salinan runtime `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\e2e` (isi identik) karena membaca sandi akun sintetis dari folder rahasia |
+| Browser E2E dan screenshot (termasuk `e2e_wilayah_snapshot.py`; `jpivot_penyumbangan.py` tidak berlaku sejak A1 karena cube Penyumbangan sudah tidak ada; `e2e_analisis_v2.py` dan `jpivot_bukti_v2.py` sudah diperbarui ke revisi D1–D11, bukti `ui_dashboard_final/16_e2e_jpivot_d1_d11.txt`) | `scripts/uas/e2e/`; dijalankan dari salinan runtime `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\e2e` (isi identik) karena membaca sandi akun sintetis dari folder rahasia |
 | Runtime TEST (MySQL 3307, Tomcat 8090), uji migration, integritas, checksum, scan rahasia, cek aturan bisnis OLTP (`cek_aturan_oltp.sql`, hanya SELECT) | `scripts/uas/runtime/` |
 
 ## 6. Dokumentasi

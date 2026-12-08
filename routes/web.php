@@ -139,6 +139,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('role:PETUGAS')
         ->name('petugas.pemesanan.tidak-hadir');
 
+    Route::patch('/petugas/jadwal/{jadwal}/tidak-hadir', [PetugasCheckinController::class, 'markNoShowJadwal'])
+        ->middleware('role:PETUGAS')
+        ->name('petugas.jadwal.tidak-hadir');
+
     Route::get('/petugas/pemesanan/{pemesanan}/kuesioner', [PetugasKuesionerController::class, 'show'])
         ->middleware('role:PETUGAS')
         ->name('petugas.kuesioner.show');

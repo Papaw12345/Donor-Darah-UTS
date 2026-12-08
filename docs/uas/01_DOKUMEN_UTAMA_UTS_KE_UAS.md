@@ -41,12 +41,12 @@ Registrasi pendonor, profil, jadwal pelayanan, pendaftaran jadwal donor (tabel `
 ## Bab 3. Analisis kebutuhan UAS dan KPI
 | Pertanyaan | KPI | Definisi | Sumber |
 |---|---|---|---|
-| Pelayanan | Jumlah pendaftaran jadwal donor | COUNT pemesanan_donor | F1 |
-| | Jumlah pendonor yang mendaftar jadwal | COUNT DISTINCT pendonor (kunci pseudonim) | F1 |
+| Pelayanan | Total pendaftaran donor darah | COUNT pemesanan_donor | F1 |
+| | Total pendonor | COUNT DISTINCT pendonor (kunci pseudonim) | F1 |
 | | Tingkat kehadiran pendonor (check-in) | pendaftaran dengan waktu_checkin terisi / pendaftaran | F1 |
 | | Tingkat pendaftaran yang berakhir donor berhasil | pendaftaran berhasil / pendaftaran | F1 |
 | Domisili | Sebaran pendaftaran per cakupan, kab/kota, kecamatan, kelurahan | snapshot domisili saat mendaftar | F1 + dim_wilayah |
-| Penyumbangan | Jumlah donor berhasil; pendonor yang berhasil mendonor; total volume (mL); donor gagal | per kejadian penyumbangan, tanggal pengambilan | F4 |
+| Pemakaian unit darah | Unit darah dibuat; persentase didistribusikan; persentase kedaluwarsa; persentase tidak lulus pelulusan; rata-rata hari sampai didistribusikan | per unit komponen darah, tanggal pembuatan unit | F2 |
 | Persediaan | Jumlah persediaan per tanggal, komponen, golongan; golongan dengan persediaan rendah | stok efektif as-of 23:59:59; rendah = stok <= jumlah minimum | F3 |
 Matriks lengkap masalah -> KPI -> fakta -> visual: `DEMO_PAKET_2026-11-29/00_dokumen/F_MATRIKS_ISTILAH_DAN_KPI.md`.
 
@@ -94,7 +94,7 @@ Validasi registrasi menerima seluruh kode kelurahan nasional (test `test_registr
 | 5 | Metode | **unduh PDF resmi lalu ekstraksi teks berbasis koordinat**; bukan scraping situs per halaman |
 | 6 | Alat | Python + `pdfplumber` (pdfminer) untuk ekstraksi utama; `pdftotext -table` (xpdf) sebagai mesin independen untuk uji silang |
 | 7 | Teks -> data | `scripts/uas/wilayah/parse_kepmendagri.py`: kata dan koordinat per halaman; regex kode `^\d{2}\.\d{2}(\.\d{2}(\.\d{4})?)?$`; nama = kata pada baris visual yang sama dengan kode (metode `SAMA_BARIS`), nama yang terbungkus dua baris digabung dalam batas sel (`SAMA_BARIS+SAMBUNG`, 927 nama) |
-| 8 | Normalisasi | nomor urut di depan nama dibuang; pemutus nama berbasis jarak antar-kata (v5) agar kolom angka di kanan tidak ikut; nama hanya-angka ditolak; 3 apostrof rusak diganti hasil xpdf |
+| 8 | Normalisasi | nomor urut di depan nama dihapus; pemutus nama berbasis jarak antar-kata (v5) agar kolom angka di kanan tidak ikut; nama hanya-angka ditolak; 3 apostrof rusak diganti hasil xpdf |
 | 9 | Induk-anak | `kode_induk` = prefiks kode (PP, PP.KK, PP.KK.CC); divalidasi `validasi.py`: 0 induk hilang, 0 format salah, kode unik |
 | 10 | Anomali | 31 nama berawalan/berakhiran angka dipulihkan (`koreksi_v4_ke_v5.csv`, berhalaman PDF); 3 nama kosong diperbaiki dengan bukti visual; 16 pasangan nama kembar: 14 kelurahan vs desa (sah), 2 desa-desa sesuai PDF dicatat `ANOMALI_SUMBER`, tidak dikoreksi |
 | 11 | CSV final | `database/data/wilayah/kandidat_wilayah_final.csv`, kolom `kode,nama,tingkat,kode_induk,sumber_data`, 91.599 baris, SHA-256 `3531d646b636fb5810d5dfe7cd4dc756508c0e652005b7dd9f189600fedb2a6b` |
@@ -131,9 +131,9 @@ Database TEST memuat 91.599 baris resmi + 15 baris `KHUSUS_TEST` dari `WilayahKh
 | Fakta | Grain | Tanggal acuan | Isi | Tidak redundan karena |
 |---|---|---|---|---|
 | F1 `fact_pelayanan_donor` | 1 baris per pendaftaran jadwal | tanggal jadwal | tahapan pelayanan (hadir, seleksi, layak, berhasil, batal, tidak hadir, dihentikan) + snapshot wilayah | satu-satunya fakta yang memuat wilayah dan tahapan |
-| F4 `fact_penyumbangan` | 1 baris per penyumbangan | tanggal pengambilan | berhasil/gagal, volume, golongan | satu-satunya fakta per golongan darah donor dan per tanggal pengambilan |
-| F3 `fact_persediaan_harian` | 1 baris per tanggal x komponen x golongan | tanggal persediaan | stok efektif, jumlah minimum, flag rendah | snapshot periodik; tidak dapat diturunkan dari F1/F4 |
-F2 (Arus Unit: produksi, pelulusan, distribusi, kedaluwarsa per unit) **belum diimplementasikan**. Tiga fakta menjawab keempat kelompok pertanyaan Bab 1; F2 akan menambah analisis siklus hidup unit dan dicatat sebagai pekerjaan lanjutan.
+| F2 `fact_unit_darah` | 1 baris per unit komponen darah | tanggal pembuatan unit | status akhir unit (menunggu pelulusan, tidak lulus pelulusan, didistribusikan, kedaluwarsa, tersedia), hari sampai distribusi | satu-satunya fakta per unit; menjawab berapa unit didistribusikan, kedaluwarsa, dan tidak lulus pelulusan |
+| F3 `fact_persediaan_harian` | 1 baris per tanggal x komponen x golongan | tanggal persediaan | stok efektif, jumlah minimum, flag rendah | snapshot periodik; tidak dapat diturunkan dari F1/F2 |
+Revisi A1 (8-12-2026): fakta penyumbangan (F4) diganti F2 `fact_unit_darah` karena isinya sudah tercakup F1 (kolom berhasil dan volume per pendaftaran). F1 ditambah kolom `seleksi_ditunda`, `seleksi_ditolak`, `sebab_hb`, `sebab_tekanan_darah`, `sebab_berat_badan`, `sebab_lain` (batas seleksi Permenkes 91/2015). Setiap fakta tetap 3 dimensi. Status unit F2 dinilai pada parameter `tgl_acuan` (tabel `etl_parameter`); kedaluwarsa = masih TERSEDIA dan tanggal kedaluwarsa sebelum tanggal acuan.
 
 ### 7.2 Dimensi, SK, dan BK
 | Dimensi | Surrogate key | Business key | Baris | Catatan |
@@ -151,9 +151,9 @@ erDiagram
   dim_waktu ||--o{ fact_pelayanan_donor : sk_waktu
   dim_wilayah ||--o{ fact_pelayanan_donor : sk_wilayah
   dim_profil ||--o{ fact_pelayanan_donor : sk_profil
-  dim_waktu ||--o{ fact_penyumbangan : sk_waktu
-  dim_golongan ||--o{ fact_penyumbangan : sk_golongan
-  dim_profil ||--o{ fact_penyumbangan : sk_profil
+  dim_waktu ||--o{ fact_unit_darah : sk_waktu
+  dim_komponen ||--o{ fact_unit_darah : sk_komponen
+  dim_golongan ||--o{ fact_unit_darah : sk_golongan
   dim_waktu ||--o{ fact_persediaan_harian : sk_waktu
   dim_komponen ||--o{ fact_persediaan_harian : sk_komponen
   dim_golongan ||--o{ fact_persediaan_harian : sk_golongan
@@ -168,7 +168,7 @@ erDiagram
 - Measure: aditif (jumlah pendaftaran, berhasil, volume); non-aditif (pendonor berbeda: distinct-count); semi-aditif (persediaan: tidak dijumlah antarhari; per bulan memakai tanggal data terakhir atau rata-rata harian).
 
 ## Bab 8. Implementasi Pentaho (PDI 9.4)
-Job `etl/pentaho/jb_demo_muat_penuh.kjb` (semua `.ktr` di `etl/pentaho/`): START -> tr_dim_waktu -> tr_dim_profil -> tr_dim_golongan -> tr_dim_komponen -> tr_dim_wilayah -> tr_peta_pendonor -> tr_fact_pelayanan -> tr_fact_penyumbangan -> tr_fact_persediaan_harian -> tr_cek_rekonsiliasi -> tr_etl_selesai -> Success. Satu koneksi `DW_DEMO` berparameter variabel (`${DEMO_DB_HOST}`, `${DEMO_ETL_USER}`, `${DEMO_ETL_PASSWORD}` dari `kettle.properties` di luar repo).
+Job `etl/pentaho/jb_demo_muat_penuh.kjb` (semua `.ktr` di `etl/pentaho/`): START -> tr_dim_waktu -> tr_dim_profil -> tr_dim_golongan -> tr_dim_komponen -> tr_dim_wilayah -> tr_peta_pendonor -> tr_fact_pelayanan -> tr_fact_unit_darah -> tr_fact_persediaan_harian -> tr_cek_rekonsiliasi -> tr_etl_selesai -> Success. Satu koneksi `DW_DEMO` berparameter variabel (`${DEMO_DB_HOST}`, `${DEMO_ETL_USER}`, `${DEMO_ETL_PASSWORD}` dari `kettle.properties` di luar repo).
 
 | Transformasi | Sumber | Langkah utama | Kunci / SK | Output | Baris | Bukti diagram |
 |---|---|---|---|---|---|---|
@@ -179,18 +179,18 @@ Job `etl/pentaho/jb_demo_muat_penuh.kjb` (semua `.ktr` di `etl/pentaho/`): START
 | tr_dim_wilayah | wilayah_administrasi (4 Table Input) | 3 Stream Lookup induk -> Select -> Insert/Update kunci kode_kelurahan | AUTO_INCREMENT stabil | dim_wilayah | 200 | S03 |
 | tr_peta_pendonor | pendonor baru | Insert ke peta pseudonim | UUID | peta_pendonor | 412 | S07 |
 | tr_fact_pelayanan | pemesanan + jadwal + kuesioner + seleksi + penyumbangan | 3 Stream Lookup SK -> Filter validasi wilayah (Abort) -> Select -> Insert/Update id_pemesanan | sk_waktu (tanggal_jadwal), sk_wilayah (kode_kelurahan_saat_pesan, default -1), sk_profil (kelompok_5, JK) | fact_pelayanan_donor | 1.266 | S08, S20-S23, S31, S32 |
-| tr_fact_penyumbangan | penyumbangan + rantai pendonor | 3 Stream Lookup -> Select -> Insert/Update | sk_waktu (pengambilan), sk_golongan, sk_profil | fact_penyumbangan | 877 | S09 |
+| tr_fact_unit_darah | unit_komponen_darah + penyumbangan, parameter TGL_ACUAN | 3 Stream Lookup -> Select -> Insert/Update kunci id_unit | sk_waktu (tanggal pembuatan), sk_komponen, sk_golongan | fact_unit_darah | 1.708 (A1) | diambil ulang |
 | tr_fact_persediaan_harian | unit_komponen_darah + kalender + ambang | as-of SQL -> 3 Stream Lookup -> Insert/Update tanpa update | sk_waktu, sk_komponen, sk_golongan | fact_persediaan_harian | 34.016 | S10 |
 | tr_cek_rekonsiliasi | SQL independen OLTP vs DW | 12 pemeriksaan -> Filter selisih != 0 -> Abort / lulus | - | - | 12 lulus | S11, S30b |
 | tr_etl_selesai | ringkasan | Table Output | - | etl_run (hanya bila lulus) | +1 | S12 |
-Eksekusi dari Spoon (S30, S30b, S31, S32), 29-11-2026: semua langkah Finished, Errors 0; fact Output 0 / Updated 0 pada run ulang (idempoten). Uji ulang Kitchen: checksum 9 tabel identik sebelum/sesudah. Uji negatif: menghapus 1 baris F1 membuat rekonsiliasi Abort dan `etl_run` tidak bertambah. Pemeriksaan rekonsiliasi: R1 jumlah pendaftaran, R2 donor berhasil (F1 dan F4 vs OLTP), R3 volume (F4 vs OLTP, F1 vs F4), R4 jumlah penyumbangan, R5 stok F3 vs as-of OLTP, R7 32 baris F3 per tanggal, R10/R10b/R10c snapshot wilayah, R11 fakta tanpa pasangan OLTP.
+Eksekusi dari Spoon (S30, S30b, S31, S32), 29-11-2026: semua langkah Finished, Errors 0; fact Output 0 / Updated 0 pada run ulang (idempoten). Uji ulang Kitchen: checksum 9 tabel identik sebelum/sesudah. Uji negatif: menghapus 1 baris F1 membuat rekonsiliasi Abort dan `etl_run` tidak bertambah. Pemeriksaan rekonsiliasi: R1 jumlah pendaftaran, R2 donor berhasil (F1 vs OLTP), R3 volume (F1 vs OLTP), R4-R4e jumlah unit per status (F2 vs OLTP pada tanggal acuan), R12-R12c seleksi ditunda/ditolak dan penyebab Hb (F1 vs OLTP), R5 stok F3 vs as-of OLTP, R7 32 baris F3 per tanggal, R10/R10b/R10c snapshot wilayah, R11 fakta tanpa pasangan OLTP.
 
 ## Bab 9. Implementasi Mondrian dan OLAP
 Skema `olap/mondrian/udd_dw_demo.xml` (Mondrian 3; nama Schema yang tampil: "Sistem Informasi Manajemen Donor dan Persediaan Darah UDD"): 5 dimensi bersama, 3 cube, masing-masing 3 `DimensionUsage`.
 | Cube | Fact table | Dimensi | Measure (aggregator) |
 |---|---|---|---|
 | Pelayanan Donor | fact_pelayanan_donor | Waktu, Wilayah, Profil | Jumlah Pemesanan (sum), Dibatalkan, Tidak Hadir, Dihentikan Praseleksi, Check-in, Penyumbangan Berhasil, Volume mL (sum), Pendonor Unik Memesan (distinct-count) |
-| Penyumbangan | fact_penyumbangan | Waktu, Golongan, Profil | Donasi Berhasil, Donasi Gagal, Volume mL (sum), Pendonor Unik Berhasil, Laki-laki, Perempuan (distinct-count) |
+| Unit Darah | fact_unit_darah | Waktu, Komponen, Golongan | Jumlah Unit, Didistribusikan, Kedaluwarsa, Tidak Lulus Pelulusan, Masih Tersedia, Menunggu Pelulusan (sum), Rata-rata Hari sampai Distribusi (avg); calculated member Persen Didistribusikan dan Persen Kedaluwarsa |
 | Persediaan Harian | fact_persediaan_harian | Waktu, Komponen, Golongan | Stok Jumlah (sum, hanya bermakna per tanggal), Jumlah Hari Data (distinct-count), Kombinasi-hari Rendah, Tanggal Bermasalah, Kombinasi Tanpa Ambang, Hari Rekonstruksi; calculated member Stok Akhir Periode (nilai tanggal terakhir berdata) dan Rata-rata Stok Harian |
 Nama tampilan: setiap measure mempunyai `caption` istilah UDD (mis. "Jumlah Pendaftaran Jadwal Donor"); level Cakupan memakai `CaptionExpression` ("Kota Surabaya (kota fokus)", "Luar Kota Surabaya", "Domisili belum terpetakan"). Identifier MDX tidak berubah; 13 query uji menghasilkan angka identik sebelum/sesudah caption pada Mondrian 3.5 dan 3.14.
 Operasi OLAP (JPivot, Mondrian 3.5, Tomcat 127.0.0.1:8090): drill-down (J02 cakupan, J03 kecamatan), roll-up (J04), slice tahun 2025 (J06), pivot/swap axes (J05), dice = slice tahun + golongan pada dashboard (F03) dan MDX dengan WHERE. Workbench 3.14 (W01-W06): koneksi, pohon skema, hierarki, measure distinct-count, MDX editor.
@@ -262,10 +262,10 @@ Bukti final di repository: `docs/uas/evidence/` (laravel F01-F07 dan R01-R07, jp
 ## Lampiran B. Matriks lineage
 | KPI Laravel | Query (AnalitikDw) | Kolom DW | Transformasi | Kolom OLTP | Cube/measure |
 |---|---|---|---|---|---|
-| Jumlah pendaftaran jadwal donor | `pelayanan()` SUM(jumlah_pemesanan) | fact_pelayanan_donor.jumlah_pemesanan | tr_fact_pelayanan | 1 per pemesanan_donor | Pelayanan Donor / Jumlah Pemesanan |
-| Jumlah pendonor yang mendaftar | COUNT DISTINCT kunci_pendonor | kunci_pendonor | tr_fact_pelayanan + tr_peta_pendonor | pemesanan_donor.id_pendonor | Pendonor Unik Memesan |
+| Total pendaftaran donor darah | `pelayanan()` SUM(jumlah_pemesanan) | fact_pelayanan_donor.jumlah_pemesanan | tr_fact_pelayanan | 1 per pemesanan_donor | Pelayanan Donor / Jumlah Pemesanan |
+| Total pendonor | COUNT DISTINCT kunci_pendonor | kunci_pendonor | tr_fact_pelayanan + tr_peta_pendonor | pemesanan_donor.id_pendonor | Pendonor Unik Memesan |
 | Tingkat kehadiran | SUM(checkin)/SUM(jumlah) | checkin | tr_fact_pelayanan | pemesanan_donor.waktu_checkin IS NOT NULL | Check-in |
-| Jumlah donor berhasil | `penyumbangan()` SUM(berhasil) | fact_penyumbangan.berhasil | tr_fact_penyumbangan | penyumbangan.hasil_penyumbangan = BERHASIL | Penyumbangan / Donasi Berhasil |
+| Unit darah dibuat dan didistribusikan | `unitDarah()` SUM(jumlah_unit), SUM(didistribusikan) | fact_unit_darah.jumlah_unit, didistribusikan | tr_fact_unit_darah | unit_komponen_darah.status_unit | Unit Darah / Jumlah Unit, Didistribusikan |
 | Sebaran domisili | `wilayah()` | sk_wilayah -> dim_wilayah | tr_dim_wilayah + tr_fact_pelayanan | pemesanan_donor.kode_kelurahan_saat_pesan | Wilayah.Cakupan > ... |
 | Persediaan per tanggal | `persediaan()` | fact_persediaan_harian.stok_efektif | tr_fact_persediaan_harian | unit_komponen_darah (as-of) | Persediaan Harian / Stok Jumlah |
 
@@ -274,7 +274,7 @@ Pendaftaran `id_pemesanan = 377` (data sintetis; identitas tidak ditampilkan):
 - OLTP: tanggal jadwal 2024-07-23; `kode_kelurahan_saat_pesan` 35.78.03.1001; check-in terisi; seleksi LAYAK; penyumbangan BERHASIL 450 mL pada 2024-07-23 18.54.
 - ETL `tr_fact_pelayanan`: lookup `sk_waktu` 20240723; `sk_wilayah` 57 (Kalirungkut, Kec. Rungkut, Kota Surabaya, cakupan kota fokus); `sk_profil` 81 (50-54 tahun, laki-laki); kunci pendonor pseudonim (8 karakter awal `08304cc0`).
 - F1: jumlah_pemesanan 1, checkin 1, seleksi_layak 1, penyumbangan_berhasil 1, volume_ml_berhasil 450.
-- Ditampilkan: ikut dalam "Jumlah pendaftaran jadwal donor" (1.266), baris Kota Surabaya (799) dan kecamatan Rungkut (45) pada sebaran domisili, dan JPivot J03 (Rungkut 45).
+- Ditampilkan: ikut dalam "Total pendaftaran donor darah" (1.266), baris Kota Surabaya (799) dan kecamatan Rungkut (45) pada sebaran domisili, dan JPivot J03 (Rungkut 45).
 
 ## Lampiran D. Kegagalan suite MySQL: klasifikasi dan perbaikan
 | Kelompok | Jumlah | Penyebab | Perbaikan | Bukti |

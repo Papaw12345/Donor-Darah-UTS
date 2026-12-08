@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 BASE, OUT = sys.argv[1], pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
 SECRETS = pathlib.Path(__file__).resolve().parent.parent / 'poc' / 'secrets' / 'sintetis_passwords.txt'
 pw = {l.split()[0]: l.split()[2] for l in SECRETS.read_text(encoding='utf-8').splitlines() if l.split()[:1] in (['ADMIN'], ['PETUGAS'], ['PENDONOR'])}
-AKUN = {'ADMIN': 'sintetis.admin@contoh.test', 'PETUGAS': 'sintetis.petugas01@contoh.test', 'PENDONOR': 'sintetis.p00001@contoh.test'}
+AKUN = {'ADMIN': 'admin@udd.test', 'PETUGAS': 'petugas1@udd.test', 'PENDONOR': 'pendonor@udd.test'}
 HALAMAN = [('ADMIN', 'R03_admin_jadwal_crud', '/admin/jadwal', 'Jadwal'),
            ('ADMIN', 'R04_admin_petugas_crud', '/admin/petugas', 'Petugas'),
            ('PETUGAS', 'R05_petugas_dashboard', '/petugas', 'Persediaan'),

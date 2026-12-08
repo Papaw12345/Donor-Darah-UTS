@@ -126,13 +126,17 @@ class PendonorPemesananController extends Controller
                 ->exists();
 
             if ($pemesananPenghalangAda) {
-                $this->reject('Agenda donor untuk jadwal ini sudah pernah dibuat.');
+                $this->reject('Pendaftaran donor untuk jadwal ini sudah pernah dibuat.');
             }
 
             $informasiDonorBerikutnya = $calculator->calculate(
                 $pendonor,
                 $tanggalJadwal
             );
+
+            if ($informasiDonorBerikutnya['ditolak_permanen']) {
+                $this->reject('Pendonor dengan penolakan permanen tidak dapat mendaftar jadwal donor.');
+            }
 
             if (! $informasiDonorBerikutnya['interval_terpenuhi']) {
                 $this->reject('Jadwal belum memenuhi interval donor minimal dua bulan.');
@@ -156,7 +160,7 @@ class PendonorPemesananController extends Controller
 
         return redirect()
             ->route('pendonor.pemesanan.index')
-            ->with('success', 'Pendaftaran Donor berhasil. Agenda Donor Anda telah terbentuk.');
+            ->with('success', 'Pendaftaran donor berhasil.');
     }
 
     public function cancel(Request $request, string $pemesanan): RedirectResponse
@@ -173,7 +177,7 @@ class PendonorPemesananController extends Controller
                 ->firstOrFail();
 
             if ($pemesananTerkunci->status_pemesanan !== 'TERJADWAL') {
-                $this->reject('Agenda donor ini tidak dapat dibatalkan.');
+                $this->reject('Pendaftaran donor ini tidak dapat dibatalkan.');
             }
 
             $jadwal = JadwalPelayanan::query()
@@ -181,7 +185,7 @@ class PendonorPemesananController extends Controller
                 ->firstOrFail();
 
             if ($jadwal->tanggal->lt(today('Asia/Jakarta'))) {
-                $this->reject('Agenda donor dengan jadwal yang sudah lewat tidak dapat dibatalkan.');
+                $this->reject('Pendaftaran donor dengan jadwal yang sudah lewat tidak dapat dibatalkan.');
             }
 
             if ($this->pelayananSudahBerakhir($jadwal)) {
@@ -204,7 +208,7 @@ class PendonorPemesananController extends Controller
 
         return redirect()
             ->route('pendonor.pemesanan.index')
-            ->with('success', 'Agenda Donor berhasil dibatalkan.');
+            ->with('success', 'Pendaftaran Donor berhasil dibatalkan.');
     }
 
     private function reject(string $message): never

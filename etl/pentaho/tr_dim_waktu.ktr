@@ -69,9 +69,7 @@
     <sql>SELECT CAST(DATE_FORMAT(k.tanggal,'%Y%m%d') AS SIGNED) AS sk_waktu, k.tanggal,
  CAST(YEAR(k.tanggal) AS SIGNED) AS tahun, CONCAT('Q',QUARTER(k.tanggal)) AS kuartal, CAST(QUARTER(k.tanggal) AS SIGNED) AS kuartal_no,
  CAST(MONTH(k.tanggal) AS SIGNED) AS bulan_no,
- ELT(MONTH(k.tanggal),'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember') AS bulan_nama,
- ELT(DAYOFWEEK(k.tanggal),'Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu') AS hari_dalam_minggu,
- IF(DAYOFWEEK(k.tanggal) IN (1,7),1,0) AS is_akhir_pekan
+ ELT(MONTH(k.tanggal),'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember') AS bulan_nama
 FROM (SELECT DATE('${TGL_AWAL}') + INTERVAL (d0.n + 10*d1.n + 100*d2.n + 1000*d3.n) DAY AS tanggal FROM (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) d0 CROSS JOIN (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) d1 CROSS JOIN (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) d2 CROSS JOIN (SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3) d3 WHERE DATE('${TGL_AWAL}') + INTERVAL (d0.n + 10*d1.n + 100*d2.n + 1000*d3.n) DAY &lt;= DATE('${TGL_AKHIR}')) k</sql>
     <limit>0</limit>
     <lookup/>
@@ -99,8 +97,6 @@ FROM (SELECT DATE('${TGL_AWAL}') + INTERVAL (d0.n + 10*d1.n + 100*d2.n + 1000*d3
       <field><name>kuartal_no</name><rename/></field>
       <field><name>bulan_no</name><rename/></field>
       <field><name>bulan_nama</name><rename/></field>
-      <field><name>hari_dalam_minggu</name><rename/></field>
-      <field><name>is_akhir_pekan</name><rename/></field>
       <select_unspecified>N</select_unspecified>
     </fields>
     <attributes/><cluster_schema/>
@@ -129,8 +125,6 @@ FROM (SELECT DATE('${TGL_AWAL}') + INTERVAL (d0.n + 10*d1.n + 100*d2.n + 1000*d3
         <value><name>kuartal_no</name><rename>kuartal_no</rename><update>Y</update></value>
         <value><name>bulan_no</name><rename>bulan_no</rename><update>Y</update></value>
         <value><name>bulan_nama</name><rename>bulan_nama</rename><update>Y</update></value>
-        <value><name>hari_dalam_minggu</name><rename>hari_dalam_minggu</rename><update>Y</update></value>
-        <value><name>is_akhir_pekan</name><rename>is_akhir_pekan</rename><update>Y</update></value>
     </lookup>
     <attributes/><cluster_schema/>
     <remotesteps><input></input><output></output></remotesteps>

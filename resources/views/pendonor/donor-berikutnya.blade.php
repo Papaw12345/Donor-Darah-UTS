@@ -17,7 +17,9 @@
                 <div>
                     <p class="summary-label">Status berdasarkan riwayat</p>
                     <h2 class="section-title" id="status-donor-berikutnya">
-                        @if ($informasiDonorBerikutnya['donor_pertama'])
+                        @if ($informasiDonorBerikutnya['ditolak_permanen'])
+                            Tidak dapat donor kembali
+                        @elseif ($informasiDonorBerikutnya['donor_pertama'])
                             Kesempatan donor pertama
                         @elseif ($informasiDonorBerikutnya['dapat_mencoba_sekarang'])
                             Dapat mencoba donor kembali
@@ -28,7 +30,9 @@
                 </div>
             </div>
 
-            @if ($informasiDonorBerikutnya['donor_pertama'])
+            @if ($informasiDonorBerikutnya['ditolak_permanen'])
+                <p>Hasil seleksi donor Anda adalah penolakan permanen. Anda tidak dapat mendaftar jadwal donor lagi. Hubungi petugas UDD untuk penjelasan.</p>
+            @elseif ($informasiDonorBerikutnya['donor_pertama'])
                 <p>Anda belum memiliki riwayat donor berhasil. Berdasarkan riwayat, Anda dapat mencoba donor pertama sekarang.</p>
             @elseif ($informasiDonorBerikutnya['dapat_mencoba_sekarang'])
                 <p>Berdasarkan riwayat donor berhasil, Anda sudah dapat mencoba donor kembali.</p>
@@ -38,6 +42,7 @@
             @endif
         </section>
 
+        @unless ($informasiDonorBerikutnya['ditolak_permanen'])
         <section class="page-section" aria-labelledby="dasar-perhitungan">
             <div class="section-header">
                 <div>
@@ -86,10 +91,11 @@
                 </div>
             </dl>
         </section>
+        @endunless
 
         <aside class="notice-panel" aria-label="Catatan kelayakan medis">
             <strong>Catatan</strong>
-            <p>Informasi ini bukan keputusan kelayakan medis akhir. Kuesioner Pra-Donor, pemeriksaan, dan seleksi Petugas tetap berlaku.</p>
+            <p>Informasi ini bukan keputusan kelayakan medis akhir. Kuesioner Donor, pemeriksaan, dan seleksi Petugas tetap berlaku.</p>
         </aside>
     </div>
 @endsection

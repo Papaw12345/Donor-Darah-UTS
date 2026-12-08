@@ -60,9 +60,9 @@
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>DW_DEMO</connection>
     <sql>SELECT 'jb_demo_muat_penuh' AS job, NOW() AS selesai, 'SUKSES' AS status,
- (SELECT COUNT(*) FROM udd_dw_demo.fact_pelayanan_donor) AS n_f1, (SELECT COUNT(*) FROM udd_dw_demo.fact_penyumbangan) AS n_f4,
+ (SELECT COUNT(*) FROM udd_dw_demo.fact_pelayanan_donor) AS n_f1, (SELECT COUNT(*) FROM udd_dw_demo.fact_unit_darah) AS n_f2,
  (SELECT COUNT(*) FROM udd_dw_demo.fact_persediaan_harian) AS n_f3,
- 'rekonsiliasi R1-R11 selisih 0; F3 = REKONSTRUKSI_MODEL; DATA SINTETIS/DEMO' AS catatan</sql>
+ 'rekonsiliasi R1-R12 selisih 0; F3 = REKONSTRUKSI_MODEL; DATA SINTETIS/DEMO' AS catatan</sql>
     <limit>0</limit>
     <lookup/>
     <execute_each_row>N</execute_each_row>
@@ -97,7 +97,7 @@
       <field><column_name>selesai</column_name><stream_name>selesai</stream_name></field>
       <field><column_name>status</column_name><stream_name>status</stream_name></field>
       <field><column_name>n_f1</column_name><stream_name>n_f1</stream_name></field>
-      <field><column_name>n_f4</column_name><stream_name>n_f4</stream_name></field>
+      <field><column_name>n_f2</column_name><stream_name>n_f2</stream_name></field>
       <field><column_name>n_f3</column_name><stream_name>n_f3</stream_name></field>
       <field><column_name>catatan</column_name><stream_name>catatan</stream_name></field>
     </fields>

@@ -1,0 +1,32 @@
+Kolom hari_dalam_minggu dan is_akhir_pekan dihapus dari dim_waktu (keputusan pemilik 8 Desember 2026)
+Data sintetis, MySQL TEST 127.0.0.1:3307. Database operasional 3306 dan poc_dw_sintetis tidak disentuh.
+
+1. Alasan
+- Tidak dipakai cube Mondrian (olap/mondrian/udd_dw_demo.xml: Tahun > Kuartal > Bulan > Tanggal), MDX, aplikasi, atau test.
+- F1 per hari (tanggal <= 2026-12-07): Kamis 436 (hadir 83,7%), Selasa 423 (81,6%), Sabtu 397 (81,4%), Minggu 12 dan Senin 1 (fixture).
+  Hari jadwal ditentukan generator (gen_dummy_oltp_v2.py:124, Selasa/Kamis/Sabtu) dengan peluang hadir sama: tidak ada insight.
+- "Materi Ajar Proses OLAP" hlm. 3 dan 7: kolom `hari` dipakai sebagai level TimeDays (sudah diwakili level Tanggal), bukan nama hari.
+
+2. Perubahan file
+- database/warehouse/01_ddl_dw_demo.sql: dua kolom dihapus dari CREATE TABLE dim_waktu.
+- etl/pentaho/gen_pdi_demo.py: dua ekspresi SQL dan dua nama kolom dihapus.
+- etl/pentaho/tr_dim_waktu.ktr: dibangkitkan ulang dari gen_pdi_demo.py. Sebelum diubah, 12 berkas .ktr/.kjb di repo identik dengan keluaran generator;
+  sesudah diubah, hanya tr_dim_waktu.ktr yang berbeda.
+
+3. Langkah di database TEST
+- Cadangan: C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\backup\dump_test3307_20261208_dimwaktu_dim_waktu.sql
+- ALTER TABLE udd_dw_demo.dim_waktu DROP COLUMN hari_dalam_minggu, DROP COLUMN is_akhir_pekan;
+  Kolom sesudah: sk_waktu, tanggal, tahun, kuartal, kuartal_no, bulan_no, bulan_nama; 1.127 baris.
+- Kitchen jb_demo_muat_penuh tag dimwaktu_20261208: exit 0, 30 detik; dim_waktu 1.127 baris; rekonsiliasi 17 pemeriksaan lulus.
+
+4. Checksum 84 tabel sebelum vs sesudah: hanya udd_dw_demo.dim_waktu dan udd_dw_demo.etl_run berubah.
+
+5. Regresi
+- MDX uji_demo_F.mdx: Mondrian 3.5 dan 3.14 exit 0, 417 baris, hasil identik byte per byte dengan run sebelum perubahan.
+- integritas.py + 20_rekonsiliasi_mdx_dw_oltp.sql: 33 PASS, exit 0.
+- /admin/analitik?tahun=2026 terbuka normal di browser (bagian persediaan ada, tidak ada pesan gagal baca DW).
+- PHPUnit sesudah perubahan: SQLite 527 test, 525 lulus, 2 dilewati, 0 gagal; MySQL 527 test, 527 lulus, 0 gagal.
+
+6. BELUM DIVERIFIKASI
+- Screenshot Spoon atau gambar star schema di laporan yang mungkin masih menampilkan dua kolom ini.
+- JPivot (Tomcat 8090) tidak dibuka ulang; skema Mondrian tidak memakai kedua kolom.

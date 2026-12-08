@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Pendonor;
 use App\Models\Penyumbangan;
+use App\Models\SeleksiDonor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -42,6 +43,12 @@ class PendonorDonorBerikutnyaCalculator
             ? CarbonImmutable::create($tanggalAcuan->year + 1, 1, 1, 0, 0, 0, 'Asia/Jakarta')
             : null;
 
+        // DITOLAK = penolakan permanen (Permenkes 91/2015 Lampiran hlm. 54 G): tidak ada tanggal donor berikutnya.
+        $ditolakPermanen = SeleksiDonor::query()
+            ->where('keputusan_seleksi', 'DITOLAK')
+            ->whereHas('pemesananDonor', fn (Builder $query) => $query->where('id_pendonor', $pendonor->id_pendonor))
+            ->exists();
+
         $tanggalDonorBerikutnya = $tanggalAcuan;
 
         foreach ([$tanggalIntervalTerpenuhi, $tanggalFrekuensiTerpenuhi] as $batasTanggal) {
@@ -62,7 +69,8 @@ class PendonorDonorBerikutnyaCalculator
             'tanggal_frekuensi_terpenuhi' => $tanggalFrekuensiTerpenuhi,
             'frekuensi_terpenuhi' => $tanggalFrekuensiTerpenuhi === null,
             'tanggal_donor_berikutnya' => $tanggalDonorBerikutnya,
-            'dapat_mencoba_sekarang' => $tanggalDonorBerikutnya->equalTo($tanggalAcuan),
+            'ditolak_permanen' => $ditolakPermanen,
+            'dapat_mencoba_sekarang' => ! $ditolakPermanen && $tanggalDonorBerikutnya->equalTo($tanggalAcuan),
         ];
     }
 }

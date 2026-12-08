@@ -20,7 +20,9 @@
         <section class="dashboard-summary" aria-label="Ringkasan Pendonor">
             <div class="dashboard-summary-item">
                 <p class="summary-label">Donor Berikutnya</p>
-                @if ($informasiDonorBerikutnya['donor_pertama'])
+                @if ($informasiDonorBerikutnya['ditolak_permanen'])
+                    <p class="summary-value">Tidak dapat donor kembali (penolakan permanen).</p>
+                @elseif ($informasiDonorBerikutnya['donor_pertama'])
                     <p class="summary-value">Anda dapat mencoba donor pertama.</p>
                 @elseif ($informasiDonorBerikutnya['dapat_mencoba_sekarang'])
                     <p class="summary-value">Anda dapat mencoba donor kembali.</p>
@@ -31,11 +33,11 @@
             </div>
 
             <div class="dashboard-summary-item">
-                <p class="summary-label">Agenda Donor</p>
+                <p class="summary-label">Pendaftaran Donor</p>
                 <p class="summary-value">
-                    {{ $pemesananAktif->isEmpty() ? 'Belum ada agenda donor aktif.' : 'Agenda donor aktif tersedia.' }}
+                    {{ $pemesananAktif->isEmpty() ? 'Belum ada pendaftaran donor aktif.' : 'Pendaftaran donor aktif tersedia.' }}
                 </p>
-                <a class="text-link" href="{{ route('pendonor.pemesanan.index') }}">Lihat Agenda Donor Saya</a>
+                <a class="text-link" href="{{ route('pendonor.pemesanan.index') }}">Lihat Pendaftaran Donor Saya</a>
             </div>
 
             <div class="dashboard-summary-item">
@@ -72,16 +74,16 @@
         {{-- Pemesanan aktif --}}
         <section class="page-section" aria-labelledby="pemesanan-aktif">
             <div class="section-header">
-                <h2 class="section-title" id="pemesanan-aktif">Agenda Donor</h2>
-                <a class="button button-secondary button-small" href="{{ route('pendonor.pemesanan.index') }}">Lihat Agenda Donor Saya</a>
+                <h2 class="section-title" id="pemesanan-aktif">Pendaftaran Donor</h2>
+                <a class="button button-secondary button-small" href="{{ route('pendonor.pemesanan.index') }}">Lihat Pendaftaran Donor Saya</a>
             </div>
 
             @if ($pemesananAktif->isEmpty())
-                <div class="empty-state">Belum ada agenda donor aktif.</div>
+                <div class="empty-state">Belum ada pendaftaran donor aktif.</div>
             @else
                 <div class="table-container">
                     <table class="data-table table-compact">
-                        <thead><tr><th scope="col">Tanggal</th><th scope="col">Jam Pelayanan</th><th scope="col">Status Agenda</th></tr></thead>
+                        <thead><tr><th scope="col">Tanggal</th><th scope="col">Jam Pelayanan</th><th scope="col">Status</th></tr></thead>
                         <tbody>
                             @foreach ($pemesananAktif as $pemesanan)
                                 <tr>

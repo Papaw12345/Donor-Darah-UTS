@@ -204,7 +204,7 @@ class F04MySqlRepresentabilityTest extends TestCase
         $before = $booking->fresh()->getAttributes();
         $url = route('pendonor.kuesioner.store', $booking);
 
-        $this->actingAs($pendonor->akun)->post($url, ['answers' => [
+        $this->actingAs($pendonor->akun)->post($url, ['persetujuan' => '1', 'answers' => [
             $yesNo->id_pertanyaan => 'YA', $text->id_pertanyaan => $this->oversizedUtf8(),
         ]])->assertSessionHasErrors('answers.'.$text->id_pertanyaan);
         $this->assertDatabaseCount('kuesioner_pradonasi', 0);
@@ -212,7 +212,7 @@ class F04MySqlRepresentabilityTest extends TestCase
         $this->assertSame($before, $booking->fresh()->getAttributes());
 
         $boundary = str_repeat('a', 65535);
-        $this->actingAs($pendonor->akun)->post($url, ['answers' => [
+        $this->actingAs($pendonor->akun)->post($url, ['persetujuan' => '1', 'answers' => [
             $yesNo->id_pertanyaan => 'YA', $text->id_pertanyaan => '  '.$boundary.'  ',
         ]])->assertRedirect(route('pendonor.kode-checkin.show', $booking))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('kuesioner_pradonasi', 1);

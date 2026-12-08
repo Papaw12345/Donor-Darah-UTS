@@ -8,8 +8,8 @@
 ```powershell
 php artisan serve
 ```
-3. Buka `http://127.0.0.1:8000/login`. Akun sintetis: `sintetis.admin@contoh.test`, `sintetis.petugas01@contoh.test`, `sintetis.p00001@contoh.test`; sandi di `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\poc\secrets\sintetis_passwords.txt` (buka dengan Notepad, jangan diproyeksikan atau disalin).
-4. JPivot: `http://127.0.0.1:8090/mondrian/testpage.jsp?query=demo_pelayanan` (juga `demo_penyumbangan`, `demo_persediaan`). Jangan memakai Tomcat dari XAMPP Control Panel (8080): tidak memuat cube UDD.
+3. Buka `http://127.0.0.1:8000/login`. Akun sintetis: `admin@udd.test`, `petugas1@udd.test`, `pendonor@udd.test`; sandi di `C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\poc\secrets\sintetis_passwords.txt` (buka dengan Notepad, jangan diproyeksikan atau disalin).
+4. JPivot: `http://127.0.0.1:8090/mondrian/testpage.jsp?query=demo_pelayanan` (juga `demo_unit_darah`, `demo_persediaan`). Jangan memakai Tomcat dari XAMPP Control Panel (8080): tidak memuat cube UDD.
 
 `php artisan serve` sendiri tidak menyalakan database; aplikasi tidak diubah untuk itu. Yang menyalakan MySQL TEST dan Tomcat adalah Laragon (Procfile) atau launcher cadangan.
 

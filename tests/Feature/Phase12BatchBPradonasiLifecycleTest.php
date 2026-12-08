@@ -45,6 +45,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
         try {
             $this->actingAs($booking->pendonor->akun)
                 ->post(route('pendonor.kuesioner.store', $booking), [
+                    'persetujuan' => '1',
                     'answers' => [
                         $first->id_pertanyaan => 'YA',
                         $second->id_pertanyaan => 'TIDAK',
@@ -79,6 +80,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
         try {
             $this->actingAs($booking->pendonor->akun)
                 ->post(route('pendonor.kuesioner.store', $booking), [
+                    'persetujuan' => '1',
                     'answers' => [$question->id_pertanyaan => 'YA'],
                 ]);
             $this->fail('Kegagalan penerbitan kode harus membatalkan transaction.');
@@ -101,6 +103,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
 
         $this->actingAs($booking->pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $booking), [
+                'persetujuan' => '1',
                 'answers' => [$question->id_pertanyaan => 'YA'],
             ])->assertSessionHasErrors('answers');
 
@@ -119,6 +122,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-09-15 10:00:00', 'UTC'));
         $this->actingAs($atEnd->pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $atEnd), [
+                'persetujuan' => '1',
                 'answers' => [$question->id_pertanyaan => 'YA'],
             ])->assertRedirect(route('pendonor.kode-checkin.show', $atEnd));
         $code = $atEnd->fresh()->kode_checkin;
@@ -132,6 +136,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
             ->assertDontSee('Kirim Kuesioner');
         $this->actingAs($afterEnd->pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $afterEnd), [
+                'persetujuan' => '1',
                 'answers' => [$question->id_pertanyaan => 'YA'],
             ])->assertSessionHasErrors('answers');
         $this->assertDatabaseCount('kuesioner_pradonasi', 1);
@@ -175,6 +180,7 @@ class Phase12BatchBPradonasiLifecycleTest extends TestCase
 
         $this->actingAs($donor->akun)
             ->post(route('pendonor.kuesioner.store', $booking), [
+                'persetujuan' => '1',
                 'answers' => [$question->id_pertanyaan => 'TIDAK'],
             ])->assertRedirect(route('pendonor.kode-checkin.show', $booking));
         $code = $booking->fresh()->kode_checkin;

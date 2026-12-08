@@ -97,7 +97,7 @@ class PetugasPenyumbanganController extends Controller
             abort_unless(
                 $lockedPemesanan->status_pemesanan === 'CHECK_IN',
                 409,
-                'Status pemesanan tidak sesuai untuk mencatat penyumbangan.'
+                'Status pendaftaran tidak sesuai untuk mencatat pengambilan darah.'
             );
 
             abort_if(
@@ -109,8 +109,19 @@ class PetugasPenyumbanganController extends Controller
             abort_if(
                 $lockedSeleksi->penyumbangan()->exists(),
                 409,
-                'Penyumbangan untuk seleksi ini sudah tersimpan dan tidak dapat diubah.'
+                'Pengambilan darah untuk seleksi ini sudah tersimpan dan tidak dapat diubah.'
             );
+
+            $waktuPengambilan = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $validated['waktu_pengambilan']);
+            if ($waktuPengambilan->gt(now())) {
+                throw ValidationException::withMessages(['waktu_pengambilan' => 'Waktu pengambilan tidak boleh di masa depan.']);
+            }
+            $waktuCheckin = CarbonImmutable::parse($lockedPemesanan->waktu_checkin)->startOfMinute();
+            if ($waktuPengambilan->lt($waktuCheckin)) {
+                throw ValidationException::withMessages([
+                    'waktu_pengambilan' => 'Waktu pengambilan tidak boleh sebelum waktu check-in ('.$waktuCheckin->format('d-m-Y H.i').').',
+                ]);
+            }
 
             $this->assertVolumeMatchesSelectionWeight(
                 $validated['volume_ml'] ?? null,
@@ -134,7 +145,7 @@ class PetugasPenyumbanganController extends Controller
 
         return redirect()
             ->route('petugas.penyumbangan.show', $seleksi)
-            ->with('success', 'Penyumbangan berhasil disimpan.');
+            ->with('success', 'Pengambilan darah berhasil disimpan.');
     }
 
     private function authenticatedPetugas(Request $request): Petugas
@@ -169,7 +180,7 @@ class PetugasPenyumbanganController extends Controller
         abort_unless(
             $pemesanan->status_pemesanan === 'CHECK_IN',
             409,
-            'Status pemesanan tidak sesuai untuk mencatat penyumbangan.'
+            'Status pendaftaran tidak sesuai untuk mencatat pengambilan darah.'
         );
 
         abort_if(

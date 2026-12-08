@@ -51,7 +51,7 @@ class Phase12BatchCSelectionBloodGroupTest extends TestCase
             ->assertSessionHasErrors([
                 'berat_badan', 'tekanan_sistolik', 'tekanan_diastolik',
                 'denyut_nadi', 'suhu_tubuh', 'kadar_hb',
-                'hasil_pemeriksaan_kesehatan', 'keputusan_seleksi',
+                'keputusan_seleksi',
             ]);
 
         $this->post(route('petugas.seleksi.store', $booking), $this->payload([
@@ -64,10 +64,6 @@ class Phase12BatchCSelectionBloodGroupTest extends TestCase
                 'alasan_keputusan' => null,
             ]))->assertSessionHasErrors('alasan_keputusan');
         }
-
-        $this->post(route('petugas.seleksi.store', $booking), $this->payload([
-            'hasil_pemeriksaan_kesehatan' => null,
-        ]))->assertSessionHasErrors('hasil_pemeriksaan_kesehatan');
 
         $this->post(route('petugas.seleksi.store', $booking), $this->payload([
             'berat_badan' => '1000.00',

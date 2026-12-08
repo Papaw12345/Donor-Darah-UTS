@@ -1,0 +1,43 @@
+Bukti keputusan 5 (A12): kunci_pendonor di F2 fact_unit_darah, grafik pendonor per golongan darah
+Tanggal: 8 Desember 2026. Instance: TEST 127.0.0.1:3307 (udd_g2_test, udd_dw_demo). DATA SINTETIS.
+Sumber permintaan: chat dosen CB 1462 ("banyak pendonor di gol darah apa"). Keputusan pemilik: opsi B.
+
+== Perubahan skema (TEST) ==
+Backup sebelum: C:/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/backup/udd_dw_demo_f2_sebelum_a12_20261208.sql (fact_unit_darah + etl_run)
+ALTER TABLE udd_dw_demo.fact_unit_darah ADD COLUMN kunci_pendonor CHAR(36) NULL AFTER hari_sampai_distribusi
+Kitchen jb_demo_muat_penuh.kjb tag a12_kunci_f2: exit 0
+2026/12/08 18:10:06 - fact_unit_darah.0 - Finished processing (I=1708, O=0, R=1708, W=1708, U=1708, E=0)
+2026/12/08 18:10:28 - selisih != 0 ?.0 - Finished processing (I=0, O=0, R=18, W=18, U=0, E=0)
+2026/12/08 18:10:28 - lulus.0 - Finished processing (I=0, O=0, R=18, W=18, U=0, E=0)
+(18 cek rekonsiliasi lulus, termasuk cek baru R4f unit F2 beda pendonor dengan OLTP)
+Lalu: ALTER TABLE ... MODIFY kunci_pendonor CHAR(36) NOT NULL. Terisi 1708 dari 1708 baris.
+
+== Checksum 84 tabel: tabel yang berubah ==
+udd_dw_demo.etl_run
+udd_dw_demo.fact_unit_darah
+
+== Rekonsiliasi pendonor dan unit per golongan, DW vs OLTP ==
++-------+-------------+---------------+---------+-----------+-------+
+| label | pendonor_dw | pendonor_oltp | unit_dw | unit_oltp | hasil |
++-------+-------------+---------------+---------+-----------+-------+
+| A+    |          93 |            93 |     440 |       440 | SAMA  |
+| A-    |           3 |             3 |      12 |        12 | SAMA  |
+| B+    |          95 |            95 |     438 |       438 | SAMA  |
+| B-    |           4 |             4 |      20 |        20 | SAMA  |
+| AB+   |          21 |            21 |      91 |        91 | SAMA  |
+| AB-   |           5 |             5 |      18 |        18 | SAMA  |
+| O+    |         136 |           136 |     665 |       665 | SAMA  |
+| O-    |           5 |             5 |      24 |        24 | SAMA  |
++-------+-------------+---------------+---------+-----------+-------+
+
+== Halaman /admin/analitik (semua tahun, semua golongan), dibaca dari DOM ==
+Judul: Pendonor menurut golongan darah
+A+ 93 | 440; A- 3 | 12; B+ 95 | 438; B- 4 | 20; AB+ 21 | 91; AB- 5 | 18; O+ 136 | 665; O- 5 | 24 (pendonor | unit)
+Hasil: 16 angka halaman sama dengan SQL.
+
+== Regresi ==
+MDX Mondrian 3.5 dan 3.14 tag a12_kunci_f2: identik byte dengan tag dimwaktu (cmp).
+integritas.py: 33 PASS, gagal=0, exit 0.
+PHPUnit SQLite: 528 test, 526 passed, 2 skipped, exit 0.
+PHPUnit MySQL (phpunit.mysql-g2.xml): 528 test, 528 passed, exit 0.
+Test baru: AdminAnalitikDwTest golongan memuat 'pendonor' (A+ 1, O+ 2) dan judul 'Pendonor menurut golongan darah'; RED sebelum implementasi (pendonor tidak ada), GREEN sesudah.

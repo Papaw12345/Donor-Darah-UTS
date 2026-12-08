@@ -208,9 +208,7 @@ KAL = lambda a, b: (f"(SELECT DATE('{a}') + INTERVAL (d0.n + 10*d1.n + 100*d2.n 
 SQL_WAKTU = f"""SELECT CAST(DATE_FORMAT(k.tanggal,'%Y%m%d') AS SIGNED) AS sk_waktu, k.tanggal,
  CAST(YEAR(k.tanggal) AS SIGNED) AS tahun, CONCAT('Q',QUARTER(k.tanggal)) AS kuartal, CAST(QUARTER(k.tanggal) AS SIGNED) AS kuartal_no,
  CAST(MONTH(k.tanggal) AS SIGNED) AS bulan_no,
- ELT(MONTH(k.tanggal),'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember') AS bulan_nama,
- ELT(DAYOFWEEK(k.tanggal),'Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu') AS hari_dalam_minggu,
- IF(DAYOFWEEK(k.tanggal) IN (1,7),1,0) AS is_akhir_pekan
+ ELT(MONTH(k.tanggal),'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember') AS bulan_nama
 FROM {KAL('${TGL_AWAL}', '${TGL_AKHIR}')} k"""
 
 BANDS = ("SELECT 1 urut,'17-19' k5,'17-24' lebar,1 urut_lebar UNION ALL SELECT 2,'20-24','17-24',1 UNION ALL SELECT 3,'25-29','25-34',2 "
@@ -247,6 +245,15 @@ URUT5 = lambda tgl: f"(CASE WHEN {USIA(tgl)} < 20 THEN 1 WHEN {USIA(tgl)} >= 65 
 JK = "IF(pd.jenis_kelamin='LAKI_LAKI','Laki-laki','Perempuan')"
 JKK = "IF(pd.jenis_kelamin='LAKI_LAKI',1,2)"
 
+# Penyebab penundaan seleksi, diturunkan dari nilai pemeriksaan dengan batas yang sama dengan PetugasSeleksiController
+# (Permenkes 91/2015 Lampiran hlm. 53 butir F). DITOLAK (permanen, riwayat kesehatan) dihitung terpisah: seleksi_ditolak.
+DITUNDA = "COALESCE(s.keputusan_seleksi,'') = 'DITUNDA'"
+SEBAB = {'sebab_hb': "(s.kadar_hb < 12.5 OR s.kadar_hb > 17)",
+         'sebab_tekanan_darah': "(s.tekanan_sistolik NOT BETWEEN 90 AND 160 OR s.tekanan_diastolik NOT BETWEEN 60 AND 100 OR s.tekanan_sistolik - s.tekanan_diastolik <= 20)",
+         'sebab_berat_badan': "(s.berat_badan < 45)"}
+SEBAB['sebab_lain'] = "NOT (" + ' OR '.join(SEBAB.values()) + ")"
+SEBAB_SQL = ',\n '.join(f"COALESCE({DITUNDA} AND {v}, 0) + 0 AS {k}" for k, v in SEBAB.items())
+
 F1_FLAGS = """ (pm.status_pemesanan NOT IN ('TERJADWAL','CHECK_IN')) + 0 AS status_final,
  1 AS jumlah_pemesanan,
  (pm.status_pemesanan = 'DIBATALKAN') + 0 AS dibatalkan,
@@ -258,14 +265,18 @@ F1_FLAGS = """ (pm.status_pemesanan NOT IN ('TERJADWAL','CHECK_IN')) + 0 AS stat
  (COALESCE(s.keputusan_seleksi,'') = 'LAYAK') + 0 AS seleksi_layak,
  (COALESCE(y.hasil_penyumbangan,'') = 'BERHASIL') + 0 AS penyumbangan_berhasil,
  (COALESCE(y.hasil_penyumbangan,'') = 'GAGAL') + 0 AS penyumbangan_gagal,
- IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0) AS volume_ml_berhasil"""
+ IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0) AS volume_ml_berhasil,
+ (COALESCE(s.keputusan_seleksi,'') = 'DITUNDA') + 0 AS seleksi_ditunda,
+ (COALESCE(s.keputusan_seleksi,'') = 'DITOLAK') + 0 AS seleksi_ditolak,
+ """ + SEBAB_SQL
 F1_HASHCOLS = ("CAST(DATE_FORMAT(j.tanggal,'%Y%m%d') AS SIGNED), pm.kode_kelurahan_saat_pesan, " + URUT5('j.tanggal') + "*10 + " + JKK +
                ", m.kunci_pendonor, pm.status_pemesanan, (pm.status_pemesanan NOT IN ('TERJADWAL','CHECK_IN')) + 0, (pm.status_pemesanan = 'DIBATALKAN') + 0,"
                " (pm.status_pemesanan = 'TIDAK_HADIR') + 0, (pm.status_pemesanan = 'DIHENTIKAN_PRASELEKSI') + 0,"
                " (COALESCE(k.status_tinjauan,'') IN ('MENUNGGU_TINJAUAN','DILANJUTKAN','DITUNDA','DITOLAK','KEDALUWARSA')) + 0,"
                " (pm.waktu_checkin IS NOT NULL) + 0, (s.id_seleksi IS NOT NULL) + 0, (COALESCE(s.keputusan_seleksi,'') = 'LAYAK') + 0,"
                " (COALESCE(y.hasil_penyumbangan,'') = 'BERHASIL') + 0, (COALESCE(y.hasil_penyumbangan,'') = 'GAGAL') + 0,"
-               " IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0)")
+               " IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0), (COALESCE(s.keputusan_seleksi,'') = 'DITUNDA') + 0,"
+               " (COALESCE(s.keputusan_seleksi,'') = 'DITOLAK') + 0, " + ', '.join(f"COALESCE({DITUNDA} AND {v}, 0) + 0" for v in SEBAB.values()))
 
 SQL_F1 = f"""SELECT pm.id_pemesanan,
  j.tanggal AS tanggal_jadwal,                       -- business key waktu  -> sk_waktu (Stream Lookup)
@@ -273,7 +284,7 @@ SQL_F1 = f"""SELECT pm.id_pemesanan,
  {K5('j.tanggal')} AS kelompok_5, {JK} AS jenis_kelamin,   -- profil pada tanggal jadwal -> sk_profil
  m.kunci_pendonor, pm.status_pemesanan,
 {F1_FLAGS},
- SHA2(JSON_ARRAY('F1v2', {F1_HASHCOLS}), 256) AS hash_baris
+ SHA2(JSON_ARRAY('F1v3', {F1_HASHCOLS}), 256) AS hash_baris
 FROM {SRC}.pemesanan_donor pm
 JOIN {SRC}.jadwal_pelayanan j ON j.id_jadwal = pm.id_jadwal
 JOIN {SRC}.pendonor pd ON pd.id_pendonor = pm.id_pendonor
@@ -282,20 +293,24 @@ LEFT JOIN {SRC}.kuesioner_pradonasi k ON k.id_pemesanan = pm.id_pemesanan
 LEFT JOIN {SRC}.seleksi_donor s ON s.id_pemesanan = pm.id_pemesanan
 LEFT JOIN {SRC}.penyumbangan y ON y.id_seleksi = s.id_seleksi"""
 
-SQL_F4 = f"""SELECT y.id_penyumbangan,
- DATE(y.waktu_pengambilan) AS tanggal_ambil,        -- -> sk_waktu
- pd.id_golongan_darah,                              -- -> sk_golongan
- {K5('DATE(y.waktu_pengambilan)')} AS kelompok_5, {JK} AS jenis_kelamin,   -- -> sk_profil
- IF(y.hasil_penyumbangan='BERHASIL', m.kunci_pendonor, NULL) AS kunci_pendonor_berhasil,
- IF(y.hasil_penyumbangan='BERHASIL' AND pd.jenis_kelamin='LAKI_LAKI', m.kunci_pendonor, NULL) AS kunci_pendonor_l_berhasil,
- IF(y.hasil_penyumbangan='BERHASIL' AND pd.jenis_kelamin='PEREMPUAN', m.kunci_pendonor, NULL) AS kunci_pendonor_p_berhasil,
- (y.hasil_penyumbangan='BERHASIL') + 0 AS berhasil, (y.hasil_penyumbangan='GAGAL') + 0 AS gagal,
- IF(y.hasil_penyumbangan='BERHASIL', COALESCE(y.volume_ml,0), 0) AS volume_ml_berhasil
-FROM {SRC}.penyumbangan y
+SQL_F2 = f"""SELECT u.id_unit,
+ u.tanggal_pembuatan,                               -- -> sk_waktu
+ u.id_jenis_komponen,                               -- -> sk_komponen
+ u.id_golongan_darah,                               -- -> sk_golongan
+ u.status_unit, DATE('${{TGL_ACUAN}}') AS tanggal_acuan, 1 AS jumlah_unit,
+ (u.status_unit = 'MENUNGGU_PELULUSAN') + 0 AS menunggu_pelulusan,
+ (u.status_unit IN ('TERSEDIA','DIDISTRIBUSIKAN')) + 0 AS lulus_pelulusan,
+ (u.status_unit = 'DITOLAK') + 0 AS ditolak_pelulusan,
+ (u.status_unit = 'DIDISTRIBUSIKAN') + 0 AS didistribusikan,
+ (u.status_unit = 'TERSEDIA' AND u.tanggal_kedaluwarsa < DATE('${{TGL_ACUAN}}')) + 0 AS kedaluwarsa,
+ (u.status_unit = 'TERSEDIA' AND u.tanggal_kedaluwarsa >= DATE('${{TGL_ACUAN}}')) + 0 AS tersedia,
+ IF(u.status_unit = 'DIDISTRIBUSIKAN', DATEDIFF(DATE(u.waktu_distribusi), u.tanggal_pembuatan), NULL) AS hari_sampai_distribusi,
+ m.kunci_pendonor                                   -- A12: jumlah orang per golongan (COUNT DISTINCT), pseudonim
+FROM {SRC}.unit_komponen_darah u
+JOIN {SRC}.penyumbangan y ON y.id_penyumbangan = u.id_penyumbangan
 JOIN {SRC}.seleksi_donor s ON s.id_seleksi = y.id_seleksi
 JOIN {SRC}.pemesanan_donor pm ON pm.id_pemesanan = s.id_pemesanan
-JOIN {SRC}.pendonor pd ON pd.id_pendonor = pm.id_pendonor
-JOIN {KUNCI}.peta_pendonor m ON m.id_pendonor = pd.id_pendonor"""
+JOIN {KUNCI}.peta_pendonor m ON m.id_pendonor = pm.id_pendonor""".replace('${{', '${').replace('}}', '}')
 
 EOD = "TIMESTAMP(kal.tanggal, '23:59:59')"
 SQL_F3 = f"""SELECT kal.tanggal, k.id_jenis_komponen, g.id_golongan_darah,
@@ -327,12 +342,30 @@ WHERE CAST(DATE_FORMAT(kal.tanggal,'%Y%m%d') AS SIGNED) < ss.awal_snapshot"""
 SQL_CEK = f"""SELECT 'R1 jumlah pemesanan' AS cek, (SELECT COUNT(*) FROM {SRC}.pemesanan_donor) - (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor) AS selisih
 UNION ALL SELECT 'R2 penyumbangan berhasil F1 vs OLTP',
   (SELECT COUNT(*) FROM {SRC}.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(penyumbangan_berhasil) FROM {DW}.fact_pelayanan_donor)
-UNION ALL SELECT 'R2 penyumbangan berhasil F4 vs OLTP',
-  (SELECT COUNT(*) FROM {SRC}.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(berhasil) FROM {DW}.fact_penyumbangan)
-UNION ALL SELECT 'R3 volume F4 vs OLTP',
-  (SELECT COALESCE(SUM(volume_ml),0) FROM {SRC}.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(volume_ml_berhasil) FROM {DW}.fact_penyumbangan)
-UNION ALL SELECT 'R3 volume F1 vs F4', (SELECT SUM(volume_ml_berhasil) FROM {DW}.fact_pelayanan_donor) - (SELECT SUM(volume_ml_berhasil) FROM {DW}.fact_penyumbangan)
-UNION ALL SELECT 'R4 jumlah penyumbangan F4', (SELECT COUNT(*) FROM {SRC}.penyumbangan) - (SELECT COUNT(*) FROM {DW}.fact_penyumbangan)
+UNION ALL SELECT 'R3 volume F1 vs OLTP',
+  (SELECT COALESCE(SUM(volume_ml),0) FROM {SRC}.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(volume_ml_berhasil) FROM {DW}.fact_pelayanan_donor)
+UNION ALL SELECT 'R4 jumlah unit F2 vs OLTP', (SELECT COUNT(*) FROM {SRC}.unit_komponen_darah) - (SELECT COUNT(*) FROM {DW}.fact_unit_darah)
+UNION ALL SELECT 'R4b unit didistribusikan F2 vs OLTP',
+  (SELECT COUNT(*) FROM {SRC}.unit_komponen_darah WHERE status_unit='DIDISTRIBUSIKAN') - (SELECT SUM(didistribusikan) FROM {DW}.fact_unit_darah)
+UNION ALL SELECT 'R4c unit ditolak pelulusan F2 vs OLTP',
+  (SELECT COUNT(*) FROM {SRC}.unit_komponen_darah WHERE status_unit='DITOLAK') - (SELECT SUM(ditolak_pelulusan) FROM {DW}.fact_unit_darah)
+UNION ALL SELECT 'R4d unit kedaluwarsa F2 vs OLTP',
+  (SELECT COUNT(*) FROM {SRC}.unit_komponen_darah WHERE status_unit='TERSEDIA' AND tanggal_kedaluwarsa < DATE('${{TGL_ACUAN}}')) - (SELECT SUM(kedaluwarsa) FROM {DW}.fact_unit_darah)
+UNION ALL SELECT 'R4e unit F2 beda komponen/golongan/tanggal dengan OLTP',
+  (SELECT COUNT(*) FROM {SRC}.unit_komponen_darah u JOIN {DW}.fact_unit_darah f ON f.id_unit = u.id_unit
+   JOIN {DW}.dim_komponen k ON k.sk_komponen = f.sk_komponen JOIN {DW}.dim_golongan g ON g.sk_golongan = f.sk_golongan
+   WHERE k.id_jenis_komponen <> u.id_jenis_komponen OR g.id_golongan_darah <> u.id_golongan_darah OR f.sk_waktu <> CAST(DATE_FORMAT(u.tanggal_pembuatan,'%Y%m%d') AS SIGNED))
+UNION ALL SELECT 'R4f unit F2 beda pendonor dengan OLTP',
+  (SELECT COUNT(*) FROM {DW}.fact_unit_darah f
+   LEFT JOIN {SRC}.unit_komponen_darah u ON u.id_unit = f.id_unit LEFT JOIN {SRC}.penyumbangan y ON y.id_penyumbangan = u.id_penyumbangan
+   LEFT JOIN {SRC}.seleksi_donor s ON s.id_seleksi = y.id_seleksi LEFT JOIN {SRC}.pemesanan_donor pm ON pm.id_pemesanan = s.id_pemesanan
+   LEFT JOIN {KUNCI}.peta_pendonor m ON m.id_pendonor = pm.id_pendonor WHERE NOT (f.kunci_pendonor <=> m.kunci_pendonor))
+UNION ALL SELECT 'R12 seleksi ditunda F1 vs OLTP',
+  (SELECT COUNT(*) FROM {SRC}.seleksi_donor WHERE keputusan_seleksi='DITUNDA') - (SELECT SUM(seleksi_ditunda) FROM {DW}.fact_pelayanan_donor)
+UNION ALL SELECT 'R12b seleksi ditolak F1 vs OLTP',
+  (SELECT COUNT(*) FROM {SRC}.seleksi_donor WHERE keputusan_seleksi='DITOLAK') - (SELECT SUM(seleksi_ditolak) FROM {DW}.fact_pelayanan_donor)
+UNION ALL SELECT 'R12c ditunda karena Hb F1 vs OLTP',
+  (SELECT COUNT(*) FROM {SRC}.seleksi_donor WHERE keputusan_seleksi='DITUNDA' AND (kadar_hb < 12.5 OR kadar_hb > 17)) - (SELECT SUM(sebab_hb) FROM {DW}.fact_pelayanan_donor)
 UNION ALL SELECT 'R10 snapshot berkode tetapi sk_wilayah -1',
   (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pemesanan = p.id_pemesanan
    WHERE p.kode_kelurahan_saat_pesan IS NOT NULL AND f.sk_wilayah = -1)
@@ -356,20 +389,22 @@ UNION ALL SELECT 'R5 stok F3 vs as-of OLTP (baris beda)',
        AND (u.waktu_distribusi IS NULL OR u.waktu_distribusi > TIMESTAMP(w.tanggal,'23:59:59')) AND u.tanggal_kedaluwarsa >= w.tanggal))"""
 
 SQL_SELESAI = f"""SELECT 'jb_demo_muat_penuh' AS job, NOW() AS selesai, 'SUKSES' AS status,
- (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor) AS n_f1, (SELECT COUNT(*) FROM {DW}.fact_penyumbangan) AS n_f4,
+ (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor) AS n_f1, (SELECT COUNT(*) FROM {DW}.fact_unit_darah) AS n_f2,
  (SELECT COUNT(*) FROM {DW}.fact_persediaan_harian) AS n_f3,
- 'rekonsiliasi R1-R11 selisih 0; F3 = REKONSTRUKSI_MODEL; DATA SINTETIS/DEMO' AS catatan"""
+ 'rekonsiliasi R1-R12 selisih 0; F3 = REKONSTRUKSI_MODEL; DATA SINTETIS/DEMO' AS catatan"""
 
 F1_OUT = ['id_pemesanan', 'sk_waktu', 'sk_wilayah', 'sk_profil', 'kunci_pendonor', 'status_pemesanan', 'status_final', 'jumlah_pemesanan',
           'dibatalkan', 'tidak_hadir', 'dihentikan_praseleksi', 'ditahan_tinjauan', 'checkin', 'diseleksi', 'seleksi_layak',
-          'penyumbangan_berhasil', 'penyumbangan_gagal', 'volume_ml_berhasil', 'hash_baris']
-F4_OUT = ['id_penyumbangan', 'sk_waktu', 'sk_golongan', 'sk_profil', 'kunci_pendonor_berhasil', 'kunci_pendonor_l_berhasil',
-          'kunci_pendonor_p_berhasil', 'berhasil', 'gagal', 'volume_ml_berhasil']
+          'penyumbangan_berhasil', 'penyumbangan_gagal', 'volume_ml_berhasil', 'seleksi_ditunda', 'seleksi_ditolak',
+          'sebab_hb', 'sebab_tekanan_darah', 'sebab_berat_badan', 'sebab_lain', 'hash_baris']
+F2_OUT = ['id_unit', 'sk_waktu', 'sk_komponen', 'sk_golongan', 'status_unit', 'tanggal_acuan', 'jumlah_unit', 'menunggu_pelulusan',
+          'lulus_pelulusan', 'ditolak_pelulusan', 'didistribusikan', 'kedaluwarsa', 'tersedia', 'hari_sampai_distribusi', 'kunci_pendonor']
 F3_OUT = ['sk_waktu', 'sk_komponen', 'sk_golongan', 'stok_efektif', 'jumlah_minimum', 'flag_rendah', 'sk_waktu_rendah', 'tanpa_ambang',
           'jenis_baris', 'waktu_observasi', 'stok_terekam', 'stok_rekonstruksi', 'is_terekam', 'is_rekonstruksi']
 P_WAKTU = [('TGL_AWAL', '2023-12-01', 'awal kalender inklusif'), ('TGL_AKHIR', '2026-12-31', 'akhir kalender inklusif')]
 P_FOKUS = [('KODE_FOKUS', '35.78', 'KANDIDAT kota fokus analitik (Kota Surabaya); belum keputusan resmi')]
-P_F3 = [('F3_AWAL', '2024-01-01', 'awal rekonstruksi F3'), ('F3_AKHIR', '2026-11-28', 'akhir rekonstruksi F3')]
+P_F3 = [('F3_AWAL', '2024-01-01', 'awal rekonstruksi F3'), ('F3_AKHIR', '2026-12-07', 'akhir rekonstruksi F3')]
+P_ACUAN = [('TGL_ACUAN', '2026-12-07', 'tanggal acuan status unit F2 (tanggal data diperbarui)')]
 
 
 def dim_simple(name, desc, sql, table, key, cols, note, variables=False, params=()):
@@ -381,7 +416,7 @@ def dim_simple(name, desc, sql, table, key, cols, note, variables=False, params=
 def main():
     os.makedirs(OUT, exist_ok=True)
     dim_simple('tr_dim_waktu', 'dim_waktu: kalender; SK = yyyymmdd (deterministik, tidak bentrok antartahun)', SQL_WAKTU, 'dim_waktu', 'sk_waktu',
-               ['tanggal', 'tahun', 'kuartal', 'kuartal_no', 'bulan_no', 'bulan_nama', 'hari_dalam_minggu', 'is_akhir_pekan'],
+               ['tanggal', 'tahun', 'kuartal', 'kuartal_no', 'bulan_no', 'bulan_nama'],
                'SK waktu = yyyymmdd dari tanggal (business key). Insert/Update kunci sk_waktu: rerun = update nilai sama, tanpa duplikat.',
                True, P_WAKTU)
     dim_simple('tr_dim_profil', 'dim_profil P2 (usia lebar > usia 5-th > JK); SK = urut_5*10 + kode JK', SQL_PROFIL, 'dim_profil', 'sk_profil',
@@ -429,19 +464,20 @@ def main():
          ('validasi wilayah', 'STOP kode tidak ada di dim'), ('validasi wilayah', 'pilih kolom fakta'), ('pilih kolom fakta', 'fact_pelayanan_donor')],
         notes='3 SK lewat Stream Lookup: tanggal jadwal -> sk_waktu; kode_kelurahan_saat_pesan -> sk_wilayah (NULL -> -1, TANPA domisili terkini); '
               '(kelompok_5, JK pada tanggal jadwal) -> sk_profil. Insert/Update kunci id_pemesanan: rerun tidak menggandakan. hash_baris = JSON_ARRAY kanonis (revisi 2).')
-    ktr('tr_fact_penyumbangan', 'F4 fact_penyumbangan; grain 1 penyumbangan; waktu = DATE(waktu_pengambilan)',
-        [table_input('penyumbangan OLTP', SQL_F4, 96, 208), table_input('dim_waktu', f'SELECT sk_waktu, tanggal FROM {DW}.dim_waktu', 320, 64),
-         table_input('dim_golongan', f'SELECT sk_golongan, id_golongan_darah FROM {DW}.dim_golongan', 544, 64),
-         table_input('dim_profil', f'SELECT sk_profil, kelompok_5, jenis_kelamin FROM {DW}.dim_profil', 768, 64),
-         stream_lookup('sk_waktu', 'dim_waktu', [('tanggal_ambil', 'tanggal')], [('sk_waktu', 'sk_waktu', '')], 320, 208),
-         stream_lookup('sk_golongan', 'dim_golongan', [('id_golongan_darah', 'id_golongan_darah')], [('sk_golongan', 'sk_golongan', '')], 544, 208),
-         stream_lookup('sk_profil', 'dim_profil', [('kelompok_5', 'kelompok_5'), ('jenis_kelamin', 'jenis_kelamin')], [('sk_profil', 'sk_profil', '')], 768, 208),
-         select_values('pilih kolom fakta', F4_OUT, 992, 208),
-         insert_update('fact_penyumbangan', 'fact_penyumbangan', ['id_penyumbangan'], F4_OUT[1:], 1216, 208)],
-        [('penyumbangan OLTP', 'sk_waktu'), ('dim_waktu', 'sk_waktu'), ('sk_waktu', 'sk_golongan'), ('dim_golongan', 'sk_golongan'),
-         ('sk_golongan', 'sk_profil'), ('dim_profil', 'sk_profil'), ('sk_profil', 'pilih kolom fakta'), ('pilih kolom fakta', 'fact_penyumbangan')],
-        notes='3 SK: tanggal pengambilan -> sk_waktu; id_golongan_darah -> sk_golongan; (kelompok_5, JK pada tanggal pengambilan) -> sk_profil. '
-              'Pendonor unik = distinct-count kunci (NULL bila gagal). Insert/Update kunci id_penyumbangan.')
+    ktr('tr_fact_unit_darah', 'F2 fact_unit_darah; grain 1 unit darah; waktu = tanggal pembuatan; status pada TGL_ACUAN',
+        [table_input('unit OLTP', SQL_F2, 96, 208, True), table_input('dim_waktu', f'SELECT sk_waktu, tanggal FROM {DW}.dim_waktu', 320, 64),
+         table_input('dim_komponen', f'SELECT sk_komponen, id_jenis_komponen FROM {DW}.dim_komponen', 544, 64),
+         table_input('dim_golongan', f'SELECT sk_golongan, id_golongan_darah FROM {DW}.dim_golongan', 768, 64),
+         stream_lookup('sk_waktu', 'dim_waktu', [('tanggal_pembuatan', 'tanggal')], [('sk_waktu', 'sk_waktu', '')], 320, 208),
+         stream_lookup('sk_komponen', 'dim_komponen', [('id_jenis_komponen', 'id_jenis_komponen')], [('sk_komponen', 'sk_komponen', '')], 544, 208),
+         stream_lookup('sk_golongan', 'dim_golongan', [('id_golongan_darah', 'id_golongan_darah')], [('sk_golongan', 'sk_golongan', '')], 768, 208),
+         select_values('pilih kolom fakta', F2_OUT, 992, 208),
+         insert_update('fact_unit_darah', 'fact_unit_darah', ['id_unit'], F2_OUT[1:], 1216, 208)],
+        [('unit OLTP', 'sk_waktu'), ('dim_waktu', 'sk_waktu'), ('sk_waktu', 'sk_komponen'), ('dim_komponen', 'sk_komponen'),
+         ('sk_komponen', 'sk_golongan'), ('dim_golongan', 'sk_golongan'), ('sk_golongan', 'pilih kolom fakta'), ('pilih kolom fakta', 'fact_unit_darah')],
+        params=P_ACUAN,
+        notes='3 SK: tanggal pembuatan -> sk_waktu; id_jenis_komponen -> sk_komponen; id_golongan_darah -> sk_golongan. '
+              'Kedaluwarsa = TERSEDIA dan tanggal_kedaluwarsa < TGL_ACUAN. Insert/Update DENGAN update (kunci id_unit): status unit berubah antar-run.')
     ktr('tr_fact_persediaan_harian', 'F3 fact_persediaan_harian; grain tanggal x komponen x golongan; REKONSTRUKSI_MODEL (semi-aditif)',
         [table_input('stok as-of OLTP', SQL_F3, 96, 208, True), table_input('dim_waktu', f'SELECT sk_waktu, tanggal FROM {DW}.dim_waktu', 320, 64),
          table_input('dim_komponen', f'SELECT sk_komponen, id_jenis_komponen FROM {DW}.dim_komponen', 544, 64),
@@ -457,12 +493,13 @@ def main():
         notes='Stok as-of 23:59:59 per tanggal (sama dengan PersediaanDarahQuery, T-F3-8). Insert/Update TANPA update: baris yang sudah ada = NOOP. '
               'Semi-aditif: JANGAN SUM antarhari; gunakan stok akhir periode / rata-rata.')
     ktr('tr_cek_rekonsiliasi', 'Rekonsiliasi OLTP vs DW (SQL independen); hentikan job bila selisih != 0',
-        [table_input('rekonsiliasi', SQL_CEK, 96, 128), filter_rows('selisih != 0 ?', 'STOP selisih', 'lulus', [('-', 'selisih', '<>', 0)], 320, 128),
+        [table_input('rekonsiliasi', SQL_CEK, 96, 128, True), filter_rows('selisih != 0 ?', 'STOP selisih', 'lulus', [('-', 'selisih', '<>', 0)], 320, 128),
          abort('STOP selisih', 'Rekonsiliasi OLTP-DW gagal: ada selisih != 0 (lihat baris log).', 320, 272), dummy('lulus', 544, 128)],
         [('rekonsiliasi', 'selisih != 0 ?'), ('selisih != 0 ?', 'STOP selisih'), ('selisih != 0 ?', 'lulus')],
-        notes='R1-R11: jumlah pemesanan, berhasil, volume, snapshot wilayah, baris tanpa pasangan, 32 baris F3/tanggal, stok F3 vs as-of OLTP.')
+        params=P_ACUAN,
+        notes='R1-R12: jumlah pemesanan, berhasil, volume, unit F2 per status, snapshot wilayah, baris tanpa pasangan, penyebab seleksi, 32 baris F3/tanggal, stok F3 vs as-of OLTP.')
     ktr('tr_etl_selesai', 'Catat run sukses (dibaca dashboard sebagai "ETL terakhir berhasil")',
-        [table_input('ringkasan run', SQL_SELESAI, 96, 128), table_output('etl_run', 'etl_run', ['job', 'selesai', 'status', 'n_f1', 'n_f4', 'n_f3', 'catatan'], 320, 128)],
+        [table_input('ringkasan run', SQL_SELESAI, 96, 128), table_output('etl_run', 'etl_run', ['job', 'selesai', 'status', 'n_f1', 'n_f2', 'n_f3', 'catatan'], 320, 128)],
         [('ringkasan run', 'etl_run')])
     print('ktr OK:', sorted(os.listdir(OUT)))
 
@@ -500,7 +537,7 @@ def _trans(name, x, y):
 
 def kjb():
     tahap = [('tr_dim_waktu', 'tr_dim_profil', 'tr_dim_golongan', 'tr_dim_komponen', 'tr_dim_wilayah', 'tr_peta_pendonor'),
-             ('tr_fact_pelayanan', 'tr_fact_penyumbangan', 'tr_fact_persediaan_harian'),
+             ('tr_fact_pelayanan', 'tr_fact_unit_darah', 'tr_fact_persediaan_harian'),
              ('tr_cek_rekonsiliasi', 'tr_etl_selesai')]
     urut = [t for grp in tahap for t in grp]
     pos = {}
@@ -518,12 +555,12 @@ def kjb():
     chain = ['START'] + urut + ['Success']
     hops = ''.join(f"""    <hop><from>{a}</from><to>{b}</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>{'Y' if a == 'START' else 'N'}</unconditional></hop>
 """ for a, b in zip(chain, chain[1:]))
-    params = P_WAKTU + P_FOKUS + P_F3
+    params = P_WAKTU + P_FOKUS + P_F3 + P_ACUAN
     p = ''.join(f"    <parameter><name>{n}</name><default_value>{d}</default_value><description>{escape(t)}</description></parameter>\n" for n, d, t in params)
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <job>
   <name>jb_demo_muat_penuh</name>
-  <description>START -> 5 dimensi + peta pseudonim -> F1, F4, F3 -> rekonsiliasi -> catat run -> Success (berhenti pada kegagalan)</description>
+  <description>START -> 5 dimensi + peta pseudonim -> F1, F2, F3 -> rekonsiliasi -> catat run -> Success (berhenti pada kegagalan)</description>
   <extended_description>DW DEMO UDD — DATA SINTETIS/DEMO</extended_description>
   <job_version/>
   <directory>/</directory>

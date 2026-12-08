@@ -51,7 +51,7 @@
             </div>
             <dl class="dashboard-summary petugas-summary">
                 <div class="dashboard-summary-item"><dt class="summary-label">Menunggu Tinjauan</dt><dd>{{ $jumlahTinjauanAktif }}</dd></div>
-                <div class="dashboard-summary-item"><dt class="summary-label">Lewat Waktu, Belum Ditutup</dt><dd>{{ $jumlahTinjauanLewatWaktu }}</dd></div>
+                <div class="dashboard-summary-item"><dt class="summary-label">Jadwal Sudah Lewat</dt><dd>{{ $jumlahTinjauanLewatWaktu }}</dd></div>
             </dl>
         </section>
 

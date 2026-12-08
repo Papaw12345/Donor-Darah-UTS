@@ -24,7 +24,7 @@ Pendonor mendaftar jadwal donor (`pemesanan_donor`), mengisi kuesioner, check-in
 | Fakta | Grain | Ukuran utama |
 |---|---|---|
 | `fact_pelayanan_donor` | 1 pendaftaran jadwal donor | pendaftaran, check-in, seleksi layak, berhasil, gagal, dibatalkan, tidak hadir, volume |
-| `fact_penyumbangan` | 1 penyumbangan | berhasil, gagal, volume, pendonor unik |
+| `fact_unit_darah` | 1 unit komponen darah | dibuat, didistribusikan, kedaluwarsa, ditolak pelulusan, tersedia, menunggu pelulusan, hari sampai distribusi; `kunci_pendonor` untuk jumlah pendonor per golongan |
 | `fact_persediaan_harian` | tanggal x komponen x golongan | stok efektif (semi-aditif: tidak dijumlah antarhari), jumlah minimum, penanda rendah |
 Dimensi: waktu, wilayah (Cakupan > Kab/Kota > Kecamatan > Kelurahan), profil (kelompok usia, jenis kelamin), golongan, komponen.
 
@@ -40,7 +40,7 @@ Tiga cube pada `olap/mondrian/udd_dw_demo.xml` di atas tabel MySQL (ROLAP). Nama
 | Mengapa star schema? | Pertanyaan bisnis berpusat pada tiga proses (pelayanan, penyumbangan, persediaan); star schema membuat join sederhana dan dimensi dapat dipakai bersama. |
 | Apa grain tiap fakta? | Tabel di atas. Grain ditentukan dulu agar ukuran tidak ganda. |
 | Mengapa persediaan tidak dijumlah antarhari? | Stok adalah saldo pada satu tanggal (snapshot), sehingga yang benar adalah nilai akhir periode atau rata-rata, bukan jumlah. |
-| Bagaimana data kosong ditangani? | Pendaftaran tanpa domisili masuk anggota "Domisili belum terpetakan" (`sk_wilayah = -1`), tidak dibuang. |
+| Bagaimana data kosong ditangani? | Pendaftaran tanpa domisili masuk anggota "Domisili belum terpetakan" (`sk_wilayah = -1`), tetap dihitung. |
 | Bagaimana membuktikan ETL benar? | `tr_cek_rekonsiliasi` membandingkan 12 angka DW dengan SQL independen ke OLTP; bila ada selisih job berhenti dan `etl_run` tidak ditulis. |
 | Apakah dashboard memakai Mondrian? | Tidak. Dashboard memakai SQL ke warehouse yang sama; Mondrian dipakai untuk cube, MDX, dan JPivot. Angkanya identik. |
 | Mengapa ada data sintetis? | Data operasional nyata tidak boleh dipakai; generator berseed membuat data yang dapat direproduksi. |

@@ -17,7 +17,7 @@ def angka(t):
 hasil = {}
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page()
-    pg.goto(BASE + '/login'); pg.fill('input[name=email]', 'sintetis.admin@contoh.test'); pg.fill('input[name=password]', pw['ADMIN'])
+    pg.goto(BASE + '/login'); pg.fill('input[name=email]', 'admin@udd.test'); pg.fill('input[name=password]', pw['ADMIN'])
     pg.click('button[type=submit]'); pg.wait_for_load_state('networkidle')
     for u in URL:
         pg.goto(BASE + '/admin/analitik' + u); pg.wait_for_load_state('networkidle')

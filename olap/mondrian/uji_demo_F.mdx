@@ -17,14 +17,14 @@ FROM [Pelayanan Donor]
 SELECT {[Measures].[Jumlah Pemesanan]} ON COLUMNS,
        {[Profil].[17-24], [Profil].[17-24].Children} ON ROWS
 FROM [Pelayanan Donor] WHERE ([Waktu].[2025])
-### D6 | F4 per Golongan (drill ABO -> golongan) tahun 2025
-SELECT {[Measures].[Donasi Berhasil], [Measures].[Volume mL], [Measures].[Pendonor Unik Berhasil]} ON COLUMNS,
+### D6 | F2 Unit Darah per Komponen tahun 2025: didistribusikan, kedaluwarsa, tidak lulus pelulusan
+SELECT {[Measures].[Jumlah Unit], [Measures].[Didistribusikan], [Measures].[Kedaluwarsa], [Measures].[Tidak Lulus Pelulusan], [Measures].[Persen Kedaluwarsa]} ON COLUMNS,
+       [Komponen].[Komponen].Members ON ROWS
+FROM [Unit Darah] WHERE ([Waktu].[2025])
+### D7 | F2 drill golongan (ABO -> golongan) untuk TC seluruh periode
+SELECT {[Measures].[Jumlah Unit], [Measures].[Kedaluwarsa]} ON COLUMNS,
        {[Golongan].[ABO].Members, [Golongan].[O].Children} ON ROWS
-FROM [Penyumbangan] WHERE ([Waktu].[2025])
-### D7 | F4 pendonor unik Q1 2025: bulan vs kuartal (distinct-count tidak aditif)
-SELECT {[Measures].[Pendonor Unik Berhasil], [Measures].[Donasi Berhasil]} ON COLUMNS,
-       {[Waktu].[2025].[Q1].Children, [Waktu].[2025].[Q1]} ON ROWS
-FROM [Penyumbangan]
+FROM [Unit Darah] WHERE ([Komponen].[TC])
 ### D8 | F3 stok per komponen pada 2026-10-31 + Stok Akhir & Rata-rata Oktober 2026 (semi-aditif)
 SELECT {[Measures].[Stok Jumlah], [Measures].[Stok Akhir Periode], [Measures].[Rata-rata Stok Harian]} ON COLUMNS,
        [Komponen].[Komponen].Members ON ROWS
@@ -41,6 +41,7 @@ FROM [Pelayanan Donor]
 ### D12 | Persediaan akhir bulan November 2026 per komponen (ClosingPeriod)
 SELECT {[Measures].[Stok Akhir Periode]} ON COLUMNS, [Komponen].[Komponen].Members ON ROWS
 FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[November])
-### D13 | Penyumbangan seluruh periode: donor berhasil, gagal, pendonor berhasil, volume
-SELECT {[Measures].[Donasi Berhasil], [Measures].[Donasi Gagal], [Measures].[Pendonor Unik Berhasil], [Measures].[Volume mL]} ON COLUMNS
-FROM [Penyumbangan]
+### D13 | F1 penyebab tidak lolos seleksi per kelompok usia lebar (seluruh periode)
+SELECT {[Measures].[Seleksi Ditunda], [Measures].[Ditunda Hb], [Measures].[Ditunda Tekanan Darah], [Measures].[Ditunda Berat Badan], [Measures].[Seleksi Ditolak]} ON COLUMNS,
+       {[Profil].[Kelompok Lebar].Members, [Profil].[Semua Usia]} ON ROWS
+FROM [Pelayanan Donor]

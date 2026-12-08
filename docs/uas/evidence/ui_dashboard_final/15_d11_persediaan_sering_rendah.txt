@@ -1,0 +1,31 @@
+Bukti revisi D11: komponen dan golongan darah yang paling sering persediaannya rendah
+Tanggal: 8 Desember 2026. Instance: TEST 127.0.0.1:3307. DATA SINTETIS.
+Sumber: TRANSKRIP DATA WAREHOUSE BU MAR.txt baris 28-29 (contoh Indomie: dari pola penjualan, stok dinaikkan);
+docs/uas/10_AUDIT_SUMBER_DIM_FACT_DASHBOARD.md bagian 4.3; A11 "1 fact jgn 1 visualisasi" (CB 1461): F3 kini 2 grafik (D10, D11).
+Aturan: jumlah minimum = rerata distribusi harian x 3 hari (Permenkes 91/2015 hlm. 191-192, keputusan 2). Rendah = stok <= jumlah minimum,
+sama dengan OLTP (app/Support/PersediaanDarahQuery.php:77).
+Keputusan pemilik (opsi A): data sintetis apa adanya + catatan keterbatasan; volume data dan aturan tidak diubah.
+
+Perubahan:
+  - app/Support/Dw/AnalitikDw.php: seringRendah(int $tahun, ?string $abo) = roll-up F3 harian ke tahunan, SUM(flag_rendah) dan COUNT(*)
+    per komponen x golongan; pasangan tanpa jumlah minimum dipisah.
+  - app/Http/Controllers/AdminAnalitikController.php: seringRendah ke view (tahun dari tanggal bagian Persediaan, filter golongan ikut).
+  - resources/views/admin/analitik.blade.php: grafik batang terurut, tabel dalam <details>, catatan aturan, rentang jumlah minimum,
+    pasangan tanpa jumlah minimum, dan catatan volume data sintetis (hanya bila data sintetis).
+
+Penelusuran data sebelum keputusan (SQL, 2026, 341 hari):
+  semua jumlah minimum = 1; pasangan dengan rata-rata stok >= 3 (FFP O+ 7,49; FFP B+ 8,55; FFP A+ 3,38; PRC O+ 3,77; PRC A+ 3,31;
+  PRC B+ 3,01) jarang rendah; TC rata-rata stok 0,00-0,43 (didistribusikan rata-rata 2-3 hari); golongan langka 1-9 unit per tahun.
+
+SQL DW 2026 (SUM(flag_rendah), COUNT(*) per komponen x golongan) dibandingkan dengan tabel di halaman (DOM):
+  FFP AB+ 341/341; TC B- 341/341; TC AB+ 341/341; TC AB- 341/341; WB B- 341/341; WB AB+ 341/341; WB O- 341/341; TC A+ 330; TC B+ 328;
+  PRC AB+ 324; TC O+ 321; PRC B- 298; PRC AB- 298; PRC O- 298; WB B+ 295; WB A+ 285; WB O+ 271; FFP B- 269; FFP AB- 269; FFP O- 269;
+  PRC B+ 87; PRC A+ 76; PRC O+ 21; FFP A+ 0; FFP B+ 0; FFP O+ 0 (semua dari 341 hari)
+  Tanpa jumlah minimum: FFP A-, PRC A-, TC A-, TC O-, WB A-, WB AB-
+Hasil: 26 pasangan dan 6 pasangan tanpa jumlah minimum sama dengan SQL. Catatan menampilkan "Jumlah minimum tahun ini 1 unit".
+
+Test: test_komponen_dan_golongan_yang_paling_sering_persediaannya_rendah (fixture: PRC O+ 1/1, FFP O+ 1/3, FFP A+ tanpa ambang,
+minimum 3 sampai 4, filter abo=A) -> gagal (data belum ada) -> implementasi -> lulus. Urutan teks di assertion sempat salah dan diperbaiki
+sesuai urutan tampil.
+PHPUnit SQLite: 530 test, 528 passed, 2 skipped, exit 0.
+PHPUnit MySQL (phpunit.mysql-g2.xml): 530 test, 530 passed, exit 0.

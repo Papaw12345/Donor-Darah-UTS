@@ -27,28 +27,28 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1400, 'height': 900})
     pg.goto(BASE + 'demo_pelayanan'); pg.wait_for_load_state('networkidle')
     t = tabel(pg)
-    cek('J01 total semua wilayah 1,266 / 408 / 1,038 / 831', all(x in t for x in ['1,266', '408', '1,038', '831']))
+    cek('J01 total semua wilayah 1,278 / 411 / 1,045 / 855', all(x in t for x in ['1,278', '411', '1,045', '855']))
     shot(pg, 'J01_pelayanan_semua_wilayah.png')
 
     klik(pg, ikon(pg, 'Semua Wilayah', 'expand'))
     t = tabel(pg)
-    cek('J02 drill-down ke Cakupan: 799 / 339 / 128', all(x in t for x in ['Kota Surabaya (kota fokus)', 'Luar Kota Surabaya', 'Domisili belum terpetakan', '799', '339', '128']) and 'KOTA_FOKUS' not in t)
+    cek('J02 drill-down ke Cakupan: 790 / 331 / 157', all(x in t for x in ['Kota Surabaya (kota fokus)', 'Luar Kota Surabaya', 'Domisili belum terpetakan', '790', '331', '157']) and 'KOTA_FOKUS' not in t)
     shot(pg, 'J02_drill_cakupan.png')
 
     klik(pg, ikon(pg, 'Kota Surabaya (kota fokus)', 'expand'))
     klik(pg, ikon(pg, 'Kota Surabaya', 'expand'))
     t = tabel(pg)
-    cek('J03 drill-down Kab/Kota -> Kecamatan: Rungkut 45', re.search(r'Rungkut\s+45\b', t) is not None)
+    cek('J03 drill-down Kab/Kota -> Kecamatan: Rungkut 36', re.search(r'Rungkut\s+36\b', t) is not None)
     shot(pg, 'J03_drill_kecamatan_surabaya.png')
 
     klik(pg, ikon(pg, 'Kota Surabaya', 'collapse'))
     t = tabel(pg)
-    cek('J04 roll-up: kecamatan disembunyikan, Kota Surabaya 799', 'Rungkut' not in t and '799' in t)
+    cek('J04 roll-up: kecamatan disembunyikan, Kota Surabaya 790', 'Rungkut' not in t and '790' in t)
     shot(pg, 'J04_rollup_kota.png')
 
     klik(pg, pg.locator('input[name="toolbar01.swapAxes"]'))
     t = pg.inner_text('body')
-    cek('J05 pivot (swap axes): wilayah menjadi kolom, angka tetap', 'Jumlah Pendaftaran Jadwal Donor' in t and 'Jumlah Kehadiran Pendonor (Check-in)' in t and '1,266' in t)
+    cek('J05 pivot (swap axes): wilayah menjadi kolom, angka tetap', 'Jumlah Pendaftaran Jadwal Donor' in t and 'Jumlah Kehadiran Pendonor (Check-in)' in t and '1,278' in t)
     shot(pg, 'J05_pivot_swap_axes.png')
 
     # slice: ubah MDX lewat MDX Editor JPivot (where Tahun 2025)
@@ -63,13 +63,13 @@ with sync_playwright() as p:
     klik(pg, tombol.first)
     t = pg.inner_text('body')
     shot(pg, 'J06_slice_tahun_2025.png')
-    # nilai 2025 per cakupan harus menjumlah 389 (dicek independen di SQL); distinct tidak dijumlah
+    # nilai 2025 per cakupan harus menjumlah 396 (dicek independen di SQL); distinct tidak dijumlah
     angka = [int(x.replace(',', '')) for x in re.findall(r'(?m)^\S*(?:Kota Surabaya \(kota fokus\)|Luar Kota Surabaya|Domisili belum terpetakan)\s+([\d,]+)', t)]
-    cek(f'J06 slice tahun 2025: jumlah pemesanan per cakupan {angka} = 389', sum(angka) == 389 and len(angka) == 3)
+    cek(f'J06 slice tahun 2025: jumlah pemesanan per cakupan {angka} = 396', sum(angka) == 396 and len(angka) == 3)
 
     pg.goto(BASE + 'demo_persediaan'); pg.wait_for_load_state('networkidle')
     t = pg.inner_text('body')
-    cek('J07 persediaan Oktober 2026: Stok Akhir Periode FFP 49, rata-rata 52.0', re.search(r'FFP\s+49\s+52\.0', t) is not None)
+    cek('J07 persediaan Oktober 2026: Stok Akhir Periode FFP 34, rata-rata 32.3', re.search(r'FFP\s+34\s+32\.3', t) is not None)
     shot(pg, 'J07_persediaan_okt_2026.png')
     b.close()
 

@@ -2,8 +2,8 @@
 /**
  * C3: importer DATA SINTETIS (KHUSUS TEST) ke database TEST terisolasi. Bukan bagian aplikasi; tidak diusulkan untuk commit.
  * Pemakaian: php import_sintetis.php <folder_csv> <folder_laporan>
- * Mem-boot working copy dev (udd_g2_dev, .env dev) dan BERHENTI kecuali koneksi terbukti = udd_g2_test @ 127.0.0.1:3307
- * dengan datadir di scratchpad\poc. Reset deterministik: DELETE semua baris tabel aplikasi (urutan FK terbalik) + AUTO_INCREMENT=1,
+ * Mem-boot aplikasi di repository ini (seeder terbaru) dan BERHENTI kecuali koneksi terbukti = udd_g2_test @ 127.0.0.1:3307
+ * dengan datadir di folder runtime (env UDD_RUNTIME, bawaan C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME)\poc. Reset deterministik: DELETE semua baris tabel aplikasi (urutan FK terbalik) + AUTO_INCREMENT=1,
  * lalu seeder referensi (wilayah KHUSUS_TEST, pertanyaan, konfigurasi pemicu DRAFT) dan CSV dengan ID eksplisit.
  * Password akun sintetis dibuat acak, hanya disimpan sebagai hash di DB TEST dan plaintext di poc\secrets (tidak dicetak).
  */
@@ -16,8 +16,8 @@ use Illuminate\Support\Str;
 [$_, $csvDir, $outDir] = $argv + [null, null, null];
 if (! $csvDir || ! is_dir($csvDir) || ! $outDir) { fwrite(STDERR, "pakai: php import_sintetis.php <folder_csv> <folder_laporan> [<csv_master_resmi> <sha256_diharapkan>]\n"); exit(2); }
 
-$scratch = dirname(__DIR__);
-$dev = $scratch.DIRECTORY_SEPARATOR.'udd_g2_dev';
+$scratch = getenv('UDD_RUNTIME') ?: 'C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME';
+$dev = dirname(__DIR__, 3);   // root repository; salinan runtime udd_g2_dev memuat seeder lama
 require $dev.'/vendor/autoload.php';
 $app = require $dev.'/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -29,6 +29,10 @@ $ok = app()->environment() !== 'production' && DB::getDriverName() === 'mysql' &
     && (int) $id->port === 3307 && str_starts_with(strtolower(rtrim($id->datadir, '\\')), rtrim($expectDatadir, '\\'));
 if (! $ok) { fwrite(STDERR, "BERHENTI: koneksi bukan DB TEST terisolasi (db={$id->db} port={$id->port}).\n"); exit(3); }
 echo "Guard OK: db={$id->db} port={$id->port} datadir=scratchpad\\poc\\mysql\\data\n";
+
+// Pakai ulang hash password per peran yang sudah ada, agar login demo tidak berubah (password tidak dibaca/dicetak).
+$hashLama = DB::table('akun')->whereIn('peran', ['ADMIN', 'PETUGAS', 'PENDONOR'])->orderBy('id_akun')->get(['peran', 'password_hash'])
+    ->unique('peran')->pluck('password_hash', 'peran')->all();
 
 $urutanHapus = ['pemberitahuan', 'jawaban_kuesioner', 'unit_komponen_darah', 'penyumbangan', 'seleksi_donor', 'kuesioner_pradonasi',
     'pemesanan_donor', 'ambang_persediaan', 'jadwal_pelayanan', 'pendonor', 'petugas', 'akun', 'pertanyaan_kuesioner',
@@ -58,12 +62,18 @@ $baca = function (string $t) use ($csvDir): array {
     fclose($f); return $rows;
 };
 
-$pw = ['PETUGAS' => Str::password(20), 'PENDONOR' => Str::password(20), 'ADMIN' => Str::password(20)];
-$hash = array_map(fn ($p) => Hash::make($p), $pw);
-$secret = $scratch.'\poc\secrets\sintetis_passwords.txt';
-file_put_contents($secret, "KHUSUS TEST udd_g2_test @3307 — jangan dipakai di tempat lain\n"
-    ."ADMIN sintetis.admin@contoh.test {$pw['ADMIN']}\nPETUGAS sintetis.petugas01..06@contoh.test {$pw['PETUGAS']}\n"
-    ."PENDONOR sintetis.pNNNNN@contoh.test {$pw['PENDONOR']}\n");
+if (count($hashLama) === 3) {
+    $hash = $hashLama;
+    echo "Password: hash lama dipakai ulang (login tidak berubah)\n";
+} else {
+    $pw = ['PETUGAS' => Str::password(20), 'PENDONOR' => Str::password(20), 'ADMIN' => Str::password(20)];
+    $hash = array_map(fn ($p) => Hash::make($p), $pw);
+    $secret = $scratch.'\poc\secrets\sintetis_passwords.txt';
+    file_put_contents($secret, "KHUSUS TEST udd_g2_test @3307 — jangan dipakai di tempat lain\n"
+        ."ADMIN admin@udd.test {$pw['ADMIN']}\nPETUGAS petugas1..6@udd.test {$pw['PETUGAS']}\n"
+        ."PENDONOR pendonor@udd.test (dan nama.belakang@contoh.test) {$pw['PENDONOR']}\n");
+    echo "Password: akun baru, password acak ditulis ke poc\\secrets (tidak dicetak)\n";
+}
 
 $jawabanCount = 0;
 DB::transaction(function () use ($baca, $hash, &$jawabanCount) {
@@ -94,7 +104,7 @@ DB::transaction(function () use ($baca, $hash, &$jawabanCount) {
         foreach (array_chunk($jawaban, 1000) as $c) { DB::table('jawaban_kuesioner')->insert($c); }
         $jawabanCount += count($jawaban);
     }
-    DB::table('akun')->insert(['email' => 'sintetis.admin@contoh.test', 'password_hash' => $hash['ADMIN'], 'peran' => 'ADMIN', 'status_akun' => 'AKTIF']);
+    DB::table('akun')->insert(['email' => 'admin@udd.test', 'password_hash' => $hash['ADMIN'], 'peran' => 'ADMIN', 'status_akun' => 'AKTIF']);
 });
 
 // ---- Verifikasi pasca-impor (SELECT saja) ----

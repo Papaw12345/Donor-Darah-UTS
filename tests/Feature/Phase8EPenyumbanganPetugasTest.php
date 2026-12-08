@@ -131,7 +131,7 @@ class Phase8EPenyumbanganPetugasTest extends TestCase
         $this->actingAs($petugas->akun)
             ->get(route('petugas.penyumbangan.show', $seleksi))
             ->assertOk()
-            ->assertSee('Form Penyumbangan')
+            ->assertSee('Form Pengambilan Darah')
             ->assertSee('Pendonor Historis')
             ->assertSee('DNR-8E')
             ->assertSee('name="waktu_pengambilan"', false)
@@ -177,13 +177,13 @@ class Phase8EPenyumbanganPetugasTest extends TestCase
         [, $booking, $seleksi] = $this->createFixture(weight: 45);
         $this->actingAs($petugas->akun)
             ->post(route('petugas.penyumbangan.store', $seleksi), $this->validPayload([
-                'waktu_pengambilan' => '2024-04-05T09:15',
+                'waktu_pengambilan' => '2026-09-16T09:15',
                 'volume_ml' => 350,
             ]))
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('penyumbangan', [
             'id_seleksi' => $seleksi->id_seleksi,
-            'waktu_pengambilan' => '2024-04-05 09:15:00',
+            'waktu_pengambilan' => '2026-09-16 09:15:00',
             'volume_ml' => 350,
         ]);
         $this->assertSame('SELESAI', $booking->fresh()->status_pemesanan);
@@ -267,7 +267,8 @@ class Phase8EPenyumbanganPetugasTest extends TestCase
         $recorder = $this->createPetugas();
         $secondPetugas = $this->createPetugas();
         [$donor, $booking, $seleksi] = $this->createFixture(
-            scheduleOverrides: ['tanggal' => '2020-01-01', 'status_jadwal' => 'DIBATALKAN']
+            scheduleOverrides: ['tanggal' => '2020-01-01', 'status_jadwal' => 'DIBATALKAN'],
+            checkinAt: '2020-01-01 08:00:00'
         );
         $this->actingAs($recorder->akun)
             ->post(route('petugas.penyumbangan.store', $seleksi), $this->validPayload([
@@ -284,11 +285,11 @@ class Phase8EPenyumbanganPetugasTest extends TestCase
         $page = $this->actingAs($secondPetugas->akun)
             ->get(route('petugas.penyumbangan.show', $seleksi))
             ->assertOk()
-            ->assertSee('Penyumbangan Tersimpan')
+            ->assertSee('Pengambilan Darah Tersimpan')
             ->assertSee('2020-01-01 09:00:00')
             ->assertSee('Gagal')
             ->assertSee('Petugas');
-        $page->assertDontSee('Simpan Penyumbangan')
+        $page->assertDontSee('Simpan Pengambilan Darah')
             ->assertDontSee('action="'.route('petugas.penyumbangan.store', $seleksi).'"', false)
             ->assertDontSee('Edit')
             ->assertDontSee('Hapus')
@@ -318,7 +319,7 @@ class Phase8EPenyumbanganPetugasTest extends TestCase
         $this->actingAs($petugas->akun)
             ->get(route('petugas.seleksi.show', $booking))
             ->assertOk()
-            ->assertSee('Catat Penyumbangan')
+            ->assertSee('Catat Pengambilan Darah')
             ->assertSee(route('petugas.penyumbangan.show', $layak), false)
             ->assertDontSee('Kelola Unit')
             ->assertDontSee('Pemberitahuan');
@@ -334,14 +335,14 @@ class Phase8EPenyumbanganPetugasTest extends TestCase
         $this->actingAs($petugas->akun)
             ->get(route('petugas.seleksi.show', $booking))
             ->assertOk()
-            ->assertSee('Lihat Penyumbangan');
+            ->assertSee('Lihat Pengambilan Darah');
 
         foreach ([$ditunda, $ditolak] as $selection) {
             $this->actingAs($petugas->akun)
                 ->get(route('petugas.seleksi.show', $selection->pemesananDonor))
                 ->assertOk()
-                ->assertDontSee('Catat Penyumbangan')
-                ->assertDontSee('Lihat Penyumbangan');
+                ->assertDontSee('Catat Pengambilan Darah')
+                ->assertDontSee('Lihat Pengambilan Darah');
         }
     }
 

@@ -1,0 +1,41 @@
+D10 Persediaan Darah UDD Kota Surabaya per bulan (roll-up F3 fact_persediaan_harian, grain harian tetap)
+Tanggal uji: 8 Desember 2026. Data sintetis, MySQL TEST 127.0.0.1:3307, DW udd_dw_demo.
+
+1. Test
+- RED: test_persediaan_per_tanggal_ambang_null_dan_tanggal_tanpa_data gagal, "Undefined array key persediaanBulanan".
+- GREEN: test yang sama lulus, 1 test, 17 assertion.
+- SQLite penuh: 527 test, 525 lulus, 2 dilewati, 0 gagal, exit 0.
+- MySQL penuh (phpunit.mysql-g2.xml): 527 test, 527 lulus, 0 gagal, exit 0.
+
+2. SQL (read-only) yang dibandingkan
+SELECT t.bulan_no, t.tanggal, k.kode_komponen, SUM(f.stok_efektif) stok
+FROM fact_persediaan_harian f JOIN dim_waktu t ON t.sk_waktu=f.sk_waktu JOIN dim_komponen k ON k.sk_komponen=f.sk_komponen
+WHERE f.sk_waktu IN (SELECT MAX(f2.sk_waktu) FROM fact_persediaan_harian f2 JOIN dim_waktu t2 ON t2.sk_waktu=f2.sk_waktu
+                     WHERE t2.tahun=2026 GROUP BY t2.bulan_no)
+GROUP BY t.bulan_no, t.tanggal, k.kode_komponen ORDER BY t.bulan_no, k.kode_komponen;
+
+3. Hasil, semua golongan, tahun 2026 (SQL = tabel di halaman /admin/analitik?tanggal=2026-12-07, 48 dari 48 nilai sama)
+Bulan | Tanggal data | FFP | PRC | TC | WB
+Jan | 31-01-2026 | 15 | 7 | 0 | 1
+Feb | 28-02-2026 | 18 | 16 | 1 | 1
+Mar | 31-03-2026 | 18 | 11 | 1 | 1
+Apr | 30-04-2026 | 17 | 7 | 2 | 6
+Mei | 31-05-2026 | 23 | 10 | 2 | 3
+Jun | 30-06-2026 | 22 | 5 | 2 | 2
+Jul | 31-07-2026 | 20 | 11 | 0 | 2
+Agu | 31-08-2026 | 19 | 7 | 0 | 0
+Sep | 30-09-2026 | 35 | 26 | 1 | 0
+Okt | 31-10-2026 | 34 | 20 | 0 | 6
+Nov | 30-11-2026 | 35 | 13 | 2 | 4
+Des | 07-12-2026 | 34 | 13 | 1 | 2
+
+4. Golongan O (filter abo=O), Jan-Mar 2026: SQL = halaman
+Jan | 5 | 4 | 0 | 1
+Feb | 8 | 6 | 0 | 0
+Mar | 6 | 4 | 1 | 0
+
+5. Pemeriksaan halaman
+- Judul: "Persediaan Darah UDD Kota Surabaya per bulan, tahun 2026" (dengan filter: ", golongan darah O").
+- Teks "akhir bulan" tidak ada di bagian persediaan.
+- Bar chart per komponen tampil dengan angka di atas setiap batang (dicek di browser pane, 1366x900).
+- Screenshot PNG resolusi penuh untuk laporan BELUM dibuat: login skrip Playwright ditolak ("Email atau kata sandi tidak valid").

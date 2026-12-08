@@ -67,7 +67,7 @@ class AdminJadwalController extends Controller
     public function update(Request $request, JadwalPelayanan $jadwal): RedirectResponse
     {
         $validated = $request->validate(
-            $this->validationRules(),
+            $this->validationRules($jadwal->id_jadwal),
             $this->validationMessages()
         );
 
@@ -118,7 +118,7 @@ class AdminJadwalController extends Controller
             return redirect()
                 ->route('admin.jadwal.index')
                 ->withErrors([
-                    'jadwal' => 'Jadwal yang sudah memiliki pemesanan tidak dapat dihapus. Gunakan status DIBATALKAN jika jadwal tidak ingin digunakan lagi.',
+                    'jadwal' => 'Jadwal yang sudah memiliki pendaftaran tidak dapat dihapus. Gunakan status DIBATALKAN jika jadwal tidak ingin digunakan lagi.',
                 ]);
         }
 
@@ -129,11 +129,21 @@ class AdminJadwalController extends Controller
             ->with('success', 'Jadwal pelayanan berhasil dihapus.');
     }
 
-    private function validationRules(): array
+    private function validationRules(?int $idJadwal = null): array
     {
         return [
             'tanggal' => ['required', 'date'],
-            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_mulai' => ['required', 'date_format:H:i', function (string $atribut, mixed $nilai, \Closure $gagal) use ($idJadwal): void {
+                // Sama dengan UNIQUE (tanggal, jam_mulai) di DB, agar jadwal kembar tidak berakhir sebagai error 500.
+                $kembar = JadwalPelayanan::query()
+                    ->whereDate('tanggal', (string) request('tanggal'))
+                    ->whereTime('jam_mulai', $nilai.':00')
+                    ->when($idJadwal !== null, fn ($query) => $query->whereKeyNot($idJadwal))
+                    ->exists();
+                if ($kembar) {
+                    $gagal('Jadwal pada tanggal dan jam mulai ini sudah ada.');
+                }
+            }],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'kapasitas' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'status_jadwal' => [

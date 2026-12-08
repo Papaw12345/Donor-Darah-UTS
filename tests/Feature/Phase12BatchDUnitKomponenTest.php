@@ -119,22 +119,26 @@ class Phase12BatchDUnitKomponenTest extends TestCase
         $this->assertSame($before, $unit->fresh()->getAttributes());
     }
 
-    public function test_multiple_units_from_one_successful_donation_may_repeat_component(): void
+    public function test_same_component_cannot_repeat_from_one_donation_but_other_donations_get_own_numbers(): void
     {
         [, $donation] = $this->fixture();
+        [, $otherDonation] = $this->fixture();
 
         $this->post(route('petugas.unit-komponen.store', $donation), $this->payload())
             ->assertSessionHasNoErrors();
         $this->post(route('petugas.unit-komponen.store', $donation), $this->payload([
+            'tanggal_kedaluwarsa' => '2026-10-21',
+        ]))->assertSessionHasErrors('id_jenis_komponen');
+        $this->post(route('petugas.unit-komponen.store', $otherDonation), $this->payload([
             'tanggal_kedaluwarsa' => '2026-10-21',
         ]))->assertSessionHasNoErrors();
 
         $units = UnitKomponenDarah::query()->orderBy('id_unit')->get();
         $this->assertCount(2, $units);
         $this->assertNotSame($units[0]->nomor_unit, $units[1]->nomor_unit);
+        $this->assertSame([$donation->id_penyumbangan, $otherDonation->id_penyumbangan], $units->pluck('id_penyumbangan')->all());
         foreach ($units as $unit) {
             $this->assertSame($this->expectedNumber($unit), $unit->nomor_unit);
-            $this->assertSame($donation->id_penyumbangan, $unit->id_penyumbangan);
             $this->assertSame($this->component->id_jenis_komponen, $unit->id_jenis_komponen);
             $this->assertSame('MENUNGGU_PELULUSAN', $unit->status_unit);
         }
@@ -201,7 +205,8 @@ class Phase12BatchDUnitKomponenTest extends TestCase
         $this->post(route('petugas.unit-komponen.store', $donation), $this->payload([
             'tanggal_kedaluwarsa' => '2026-10-15',
         ]))->assertSessionHasNoErrors();
-        $this->post(route('petugas.unit-komponen.store', $donation), $this->payload([
+        [, $otherDonation] = $this->fixture();
+        $this->post(route('petugas.unit-komponen.store', $otherDonation), $this->payload([
             'tanggal_kedaluwarsa' => '2026-10-20',
         ]))->assertSessionHasNoErrors();
 
@@ -283,9 +288,10 @@ class Phase12BatchDUnitKomponenTest extends TestCase
             'status_unit' => 'MENUNGGU_PELULUSAN',
         ]);
 
+        [, $otherDonation] = $this->fixture();
         $this->withoutExceptionHandling();
         try {
-            $this->post(route('petugas.unit-komponen.store', $donation), $this->payload());
+            $this->post(route('petugas.unit-komponen.store', $otherDonation), $this->payload());
             $this->fail('Final-number collision should have failed.');
         } catch (QueryException $exception) {
             $this->assertStringContainsString('UNIQUE', strtoupper($exception->getMessage()));

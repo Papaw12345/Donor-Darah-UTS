@@ -27,7 +27,7 @@ class KuesionerTinjauanPraseleksiTest extends TestCase
 
     private const PENDING_MESSAGE = 'Kuesioner Anda sedang menunggu tinjauan Petugas. Kode check-in akan tersedia setelah tinjauan selesai.';
 
-    private const STOPPED_MESSAGE = 'Proses donor untuk agenda ini dihentikan pada tahap praseleksi. Penjelasan Petugas tersedia di menu Pemberitahuan.';
+    private const STOPPED_MESSAGE = 'Proses donor untuk pendaftaran ini dihentikan setelah tinjauan kuesioner. Penjelasan Petugas tersedia di menu Pemberitahuan.';
 
     private const NOT_PENDING = 'Kuesioner ini tidak lagi menunggu tinjauan.';
 
@@ -118,7 +118,7 @@ class KuesionerTinjauanPraseleksiTest extends TestCase
         $this->actingAs($reviewer->akun)
             ->get(route('petugas.tinjauan-kuesioner.show', $booking))
             ->assertOk()
-            ->assertSee('Ditahan karena konfigurasi pemicu belum ditetapkan');
+            ->assertSee('Perlu ditinjau (aturan belum diatur)');
     }
 
     public function test_text_question_configured_selalu_always_holds(): void
@@ -511,7 +511,7 @@ class KuesionerTinjauanPraseleksiTest extends TestCase
         // Slot sudah bebas, sehingga penolakan berikut hanya dapat berasal dari aturan jadwal yang sama.
         $this->actingAs($booking->pendonor->akun)
             ->post(route('pendonor.pemesanan.store', $schedule))
-            ->assertSessionHasErrors(['pemesanan' => 'Agenda donor untuk jadwal ini sudah pernah dibuat.']);
+            ->assertSessionHasErrors(['pemesanan' => 'Pendaftaran donor untuk jadwal ini sudah pernah dibuat.']);
 
         $this->actingAs($otherDonor->akun)
             ->post(route('pendonor.pemesanan.store', $schedule))
@@ -610,7 +610,7 @@ class KuesionerTinjauanPraseleksiTest extends TestCase
         $this->actingAs($petugas->akun)
             ->get(route('petugas.kuesioner.show', $plain))
             ->assertOk()
-            ->assertSee('Tanpa penahanan awal')
+            ->assertSee('Tidak perlu ditinjau')
             ->assertDontSee('Lolos');
     }
 
@@ -655,7 +655,7 @@ class KuesionerTinjauanPraseleksiTest extends TestCase
             'status_aktif' => '1',
             'konfigurasi_pemicu' => 'BELUM_DIKONFIGURASI',
         ];
-        $locked = 'Teks, kategori, jenis jawaban, dan konfigurasi pemicu pertanyaan yang sudah memiliki jawaban tidak dapat diubah. Nonaktifkan pertanyaan ini dan buat pertanyaan baru.';
+        $locked = 'Teks, kategori, jenis jawaban, dan aturan tinjauan pertanyaan yang sudah memiliki jawaban tidak dapat diubah. Nonaktifkan pertanyaan ini dan buat pertanyaan baru.';
 
         foreach ([
             ['teks_pertanyaan' => 'Teks diubah'],
@@ -717,7 +717,7 @@ class KuesionerTinjauanPraseleksiTest extends TestCase
     private function submit(PemesananDonor $booking, array $answers)
     {
         return $this->actingAs($booking->pendonor->akun)
-            ->post(route('pendonor.kuesioner.store', $booking), ['answers' => $answers]);
+            ->post(route('pendonor.kuesioner.store', $booking), ['persetujuan' => '1', 'answers' => $answers]);
     }
 
     private function heldBooking(?JadwalPelayanan $schedule = null): PemesananDonor

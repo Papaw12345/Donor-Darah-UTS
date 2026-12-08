@@ -1,0 +1,172 @@
+Bukti 17: revisi tampilan Analisis Donor (ringkas, tanpa tabel berulang)
+Tanggal: 8 Desember 2026. Arah: docs/uas/11_AUDIT_UI_DASHBOARD_ANALITIK.md, disetujui pemilik (OKE AYO LANJUTKAN).
+Batas: hanya Blade, CSS, komponen Blade, test tampilan, skrip E2E. Query AnalitikDw, DB, route, auth, ETL, Mondrian tidak diubah.
+
+1. PHPUnit SQLite: php vendor/bin/phpunit
+{"result":"passed","tests":531,"passed":529,"assertions":5073,"skipped":2} exit=0
+2. PHPUnit MySQL TEST 3307: php vendor/bin/phpunit -c phpunit.mysql-g2.xml
+{"result":"passed","tests":531,"passed":531,"assertions":5081} exit=0
+3. E2E normal (e2e_analisis_v2.py, termasuk cek ponsel 390 px): exit=0
+PASS ADMIN login -> /admin
+PASS navigasi ADMIN memuat "Analisis Donor"
+PASS GET /admin/analitik = 200
+PASS tidak ada istilah teknis/em dash di halaman []
+PASS judul Analisis Donor
+PASS bagian atas ringkas: tanpa panel teknis
+PASS penanda data sintetis + waktu pembaruan tampil
+PASS tanpa identitas pendonor di halaman (NIK 16 digit / email pendonor)
+PASS kartu "Total pendaftaran donor darah" = 1.278 (tampil 1.278)
+PASS kartu "Total pendonor" = 411 (tampil 411)
+PASS kartu "Tingkat kehadiran" = 81,8% (tampil 81,8%)
+PASS kartu "Tingkat donor berhasil" = 66,9% (tampil 66,9%)
+PASS kartu "Unit darah dibuat" = 1.708 (tampil 1.708)
+PASS kartu "Didistribusikan" = 82,9% (tampil 82,9%)
+PASS kartu "Belum didistribusikan" = 74 (tampil 74)
+PASS D2 tahapan pendaftaran: 4 tahap + 6 rincian berhenti = 10 batang
+PASS D2 tanpa batang "Menjalani seleksi" dan tanpa tabel hasil akhir terpisah
+PASS D2 tahap Pendaftaran 1.278 (100,0%), tanpa tabel tahapan yang mengulang grafik
+PASS D4 per tahun 452/396/430 (tampil ['452', '396', '430'])
+PASS D5 kelompok 1-5 kali = 354 (legenda grafik)
+PASS D9 golongan O+ = 136 pendonor
+PASS D11 26 pasangan komponen dan golongan
+PASS ponsel 390 px: halaman tidak melebar (scrollWidth 390)
+PASS D4 drill-down 2025: URL tahun=2025
+PASS D4 judul per bulan 2025
+PASS D4 Januari-Maret 2025 = 43/29/20 (tampil ['43', '29', '20'])
+PASS tahun 2025: total pendaftaran 396
+PASS D4 roll-up: kembali ke per tahun
+PASS golongan O 2025: unit darah dibuat 205
+PASS golongan O 2025: didistribusikan 87,8%
+PASS golongan tidak mengubah pelayanan (tetap 396)
+PASS sebaran: 790 / 331 / 157
+PASS rincian kota fokus -> Kota Surabaya
+PASS rincian kecamatan: Rungkut 36
+PASS jalur wilayah menampilkan Kota Surabaya
+PASS kecamatan Kota Surabaya tampil sendiri-sendiri (tanpa baris digabung)
+PASS rincian kelurahan Rungkut lengkap: 6 kelurahan, jumlah pendaftaran 36 = 36, tanpa baris digabung
+PASS kembali ke tingkat kecamatan
+PASS persediaan FFP 2026-10-31 = 34
+PASS angka persediaan tanpa tanda *
+PASS keterangan dihitung dari riwayat unit
+PASS tanggal tanpa data persediaan: dijelaskan, bukan nol
+PASS tahun tanpa data: status kosong
+PASS input tidak valid tidak 500
+PASS level tidak valid tidak 500
+PASS ADMIN /admin = 200
+PASS ADMIN /admin/petugas = 200
+PASS ADMIN /admin/jadwal = 200
+PASS ADMIN /admin/pertanyaan = 200
+PASS ADMIN /admin/ambang = 200
+PASS CRUD jadwal: simpan berhasil
+PASS CRUD jadwal: jadwal 2027 tampil di daftar
+PASS CRUD jadwal: hapus berhasil
+PASS PETUGAS /admin/analitik = 403
+PASS PETUGAS /petugas = 200
+PASS PETUGAS /petugas/persediaan = 200
+PASS PETUGAS /petugas/persediaan-rendah = 200
+PASS PENDONOR /admin/analitik = 403
+PASS PENDONOR /pendonor = 200
+PASS PENDONOR /pendonor/jadwal = 200
+PASS PENDONOR /pendonor/riwayat = 200
+PASS tamu diarahkan ke login
+PASS tidak ada error JavaScript []
+RINGKAS normal: 63 PASS / 0 FAIL
+
+4. Ukuran halaman (lebar 1280, semua tahun): sebelum 9139 px, sesudah 5041 px. Ponsel 390 px: scrollWidth 390 (tidak melebar).
+
+5. Tabel yang dihapus karena angkanya sudah ada di grafik: tahapan, pendaftaran per periode, kelompok frekuensi, pendonor per golongan, persediaan per bulan, hari persediaan rendah.
+   Tabel yang tetap (isi tidak ada di grafik): penyebab tidak lolos seleksi, domisili, matriks persediaan, rincian umur (terlipat), jumlah unit per status (terlipat).
+6. Catatan metodologi dan sitasi Permenkes dipindah ke satu panel terlipat 'Catatan data dan sumber aturan' di akhir halaman.
+
+--- Tambahan 8 Desember 2026: D11 menjadi matriks hari ---
+Masukan pemilik: daftar 26 batang boros, "persen hari" dan "persediaan rendah" tidak jelas maknanya.
+Judul baru: "Darah yang paling sering hampir habis, tahun N".
+Penjelas: "Angka adalah jumlah hari stok hanya cukup untuk 3 hari atau kurang, dari N hari tercatat."
+Dasar arti: AnalitikDw::seringRendah (app/Support/Dw/AnalitikDw.php:268-284), stok <= jumlah minimum; jumlah minimum = rerata distribusi harian x 3 hari (Permenkes 91/2015 hlm. 191-192).
+Isi: matriks komponen x golongan, sel = jumlah hari, warna satu hue makin gelap makin sering; "-" = jumlah minimum belum ditetapkan. Query D11 tidak diubah.
+Tinggi halaman 1280 px: 5041 px -> 4494 px.
+E2E normal sesudah perubahan: exit=0
+PASS ADMIN login -> /admin
+PASS navigasi ADMIN memuat "Analisis Donor"
+PASS GET /admin/analitik = 200
+PASS tidak ada istilah teknis/em dash di halaman []
+PASS judul Analisis Donor
+PASS bagian atas ringkas: tanpa panel teknis
+PASS penanda data sintetis + waktu pembaruan tampil
+PASS tanpa identitas pendonor di halaman (NIK 16 digit / email pendonor)
+PASS kartu "Total pendaftaran donor darah" = 1.278 (tampil 1.278)
+PASS kartu "Total pendonor" = 411 (tampil 411)
+PASS kartu "Tingkat kehadiran" = 81,8% (tampil 81,8%)
+PASS kartu "Tingkat donor berhasil" = 66,9% (tampil 66,9%)
+PASS kartu "Unit darah dibuat" = 1.708 (tampil 1.708)
+PASS kartu "Didistribusikan" = 82,9% (tampil 82,9%)
+PASS kartu "Belum didistribusikan" = 74 (tampil 74)
+PASS D2 tahapan pendaftaran: 4 tahap + 6 rincian berhenti = 10 batang
+PASS D2 tanpa batang "Menjalani seleksi" dan tanpa tabel hasil akhir terpisah
+PASS D2 tahap Pendaftaran 1.278 (100,0%), tanpa tabel tahapan yang mengulang grafik
+PASS D4 per tahun 452/396/430 (tampil ['452', '396', '430'])
+PASS D5 kelompok 1-5 kali = 354 (legenda grafik)
+PASS D9 golongan O+ = 136 pendonor
+PASS D11 matriks 26 pasangan berangka + 6 tanpa jumlah minimum
+PASS D11 judul pertanyaan dan pembagi hari tercatat
+PASS ponsel 390 px: halaman tidak melebar (scrollWidth 390)
+PASS D4 drill-down 2025: URL tahun=2025
+PASS D4 judul per bulan 2025
+PASS D4 Januari-Maret 2025 = 43/29/20 (tampil ['43', '29', '20'])
+PASS tahun 2025: total pendaftaran 396
+PASS D4 roll-up: kembali ke per tahun
+PASS golongan O 2025: unit darah dibuat 205
+PASS golongan O 2025: didistribusikan 87,8%
+PASS golongan tidak mengubah pelayanan (tetap 396)
+PASS sebaran: 790 / 331 / 157
+PASS rincian kota fokus -> Kota Surabaya
+PASS rincian kecamatan: Rungkut 36
+PASS jalur wilayah menampilkan Kota Surabaya
+PASS kecamatan Kota Surabaya tampil sendiri-sendiri (tanpa baris digabung)
+PASS rincian kelurahan Rungkut lengkap: 6 kelurahan, jumlah pendaftaran 36 = 36, tanpa baris digabung
+PASS kembali ke tingkat kecamatan
+PASS persediaan FFP 2026-10-31 = 34
+PASS angka persediaan tanpa tanda *
+PASS keterangan dihitung dari riwayat unit
+PASS tanggal tanpa data persediaan: dijelaskan, bukan nol
+PASS tahun tanpa data: status kosong
+PASS input tidak valid tidak 500
+PASS level tidak valid tidak 500
+PASS ADMIN /admin = 200
+PASS ADMIN /admin/petugas = 200
+PASS ADMIN /admin/jadwal = 200
+PASS ADMIN /admin/pertanyaan = 200
+PASS ADMIN /admin/ambang = 200
+PASS CRUD jadwal: simpan berhasil
+PASS CRUD jadwal: jadwal 2027 tampil di daftar
+PASS CRUD jadwal: hapus berhasil
+PASS PETUGAS /admin/analitik = 403
+PASS PETUGAS /petugas = 200
+PASS PETUGAS /petugas/persediaan = 200
+PASS PETUGAS /petugas/persediaan-rendah = 200
+PASS PENDONOR /admin/analitik = 403
+PASS PENDONOR /pendonor = 200
+PASS PENDONOR /pendonor/jadwal = 200
+PASS PENDONOR /pendonor/riwayat = 200
+PASS tamu diarahkan ke login
+PASS tidak ada error JavaScript []
+RINGKAS normal: 64 PASS / 0 FAIL
+PHPUnit SQLite dan MySQL TEST sesudah perubahan D11:
+{"tool":"phpunit","result":"passed","tests":531,"passed":529,"assertions":5075,"duration_ms":83424,"skipped":2}
+exit=0
+{"tool":"phpunit","result":"passed","tests":531,"passed":531,"assertions":5083,"duration_ms":109432}
+exit=0
+
+[exited with code 0]
+
+--- Tambahan 8 Desember 2026: keterangan pasangan tanpa jumlah minimum ---
+Keputusan pemilik: pilihan A. Data sintetis: 'Tidak pernah didistribusikan, kebutuhannya tidak bisa dihitung'. Data asli: 'Jumlah minimum belum ditetapkan'.
+Sumber: Permenkes 91/2015 hlm. 50 (UTD menghitung persediaan aman sendiri), hlm. 191-192 (rerata pemakaian harian x jumlah hari). Penyebab sel kosong: gen_dummy_oltp_v2.py:247.
+E2E normal: exit=0
+RINGKAS normal: 65 PASS / 0 FAIL
+PHPUnit SQLite dan MySQL TEST sesudah perubahan keterangan:
+{"tool":"phpunit","result":"passed","tests":531,"passed":529,"assertions":5079,"duration_ms":40087,"skipped":2}
+exit=0
+{"tool":"phpunit","result":"passed","tests":531,"passed":531,"assertions":5087,"duration_ms":110799}
+exit=0
+

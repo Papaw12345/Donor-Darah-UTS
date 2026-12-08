@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- DW DEMO UDD (DATA SINTETIS/DEMO). Mondrian 3 schema: dipakai webapp Mondrian 3.5 (JPivot) dan Schema Workbench 3.14.
      Database: udd_dw_demo (sama dengan dashboard Laravel). Setiap cube TEPAT 3 DimensionUsage; setiap dimensi SATU hierarki.
-     F2 Arus Unit belum diimplementasikan (tidak ada cube F2). -->
+     Revisi 4 (A1): cube Penyumbangan diganti cube Unit Darah (fact_unit_darah). -->
 <Schema name="Sistem Informasi Manajemen Donor dan Persediaan Darah UDD">
   <Dimension name="Waktu" type="TimeDimension">
     <Hierarchy hasAll="true" allMemberName="Semua Waktu" primaryKey="sk_waktu">
@@ -60,19 +60,33 @@
     <Measure name="Penyumbangan Berhasil" caption="Jumlah Donor Berhasil (menurut Tanggal Jadwal)" column="penyumbangan_berhasil" aggregator="sum" formatString="#,##0"/>
     <Measure name="Volume mL" caption="Total Volume Darah (mL)" column="volume_ml_berhasil" aggregator="sum" formatString="#,##0"/>
     <Measure name="Pendonor Unik Memesan" caption="Jumlah Pendonor yang Mendaftar Jadwal" column="kunci_pendonor" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Seleksi Ditunda" caption="Seleksi Ditunda (penolakan sementara)" column="seleksi_ditunda" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Seleksi Ditolak" caption="Seleksi Ditolak (penolakan permanen)" column="seleksi_ditolak" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Ditunda Hb" caption="Ditunda karena Kadar Hb" column="sebab_hb" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Ditunda Tekanan Darah" caption="Ditunda karena Tekanan Darah" column="sebab_tekanan_darah" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Ditunda Berat Badan" caption="Ditunda karena Berat Badan" column="sebab_berat_badan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Ditunda Sebab Lain" caption="Ditunda karena Sebab Lain" column="sebab_lain" aggregator="sum" formatString="#,##0"/>
   </Cube>
 
-  <Cube name="Penyumbangan">
-    <Table name="fact_penyumbangan"/>
+  <Cube name="Unit Darah">
+    <!-- Grain 1 unit; Waktu = tanggal pembuatan unit. Status dinilai pada tanggal acuan ETL (tanggal data diperbarui). -->
+    <Table name="fact_unit_darah"/>
     <DimensionUsage name="Waktu" source="Waktu" foreignKey="sk_waktu"/>
+    <DimensionUsage name="Komponen" source="Komponen" foreignKey="sk_komponen"/>
     <DimensionUsage name="Golongan" source="Golongan" foreignKey="sk_golongan"/>
-    <DimensionUsage name="Profil" source="Profil" foreignKey="sk_profil"/>
-    <Measure name="Donasi Berhasil" caption="Jumlah Donor Berhasil" column="berhasil" aggregator="sum" formatString="#,##0"/>
-    <Measure name="Donasi Gagal" caption="Jumlah Donor Gagal" column="gagal" aggregator="sum" formatString="#,##0"/>
-    <Measure name="Volume mL" caption="Total Volume Darah (mL)" column="volume_ml_berhasil" aggregator="sum" formatString="#,##0"/>
-    <Measure name="Pendonor Unik Berhasil" caption="Jumlah Pendonor yang Berhasil Mendonor" column="kunci_pendonor_berhasil" aggregator="distinct-count" formatString="#,##0"/>
-    <Measure name="Pendonor Unik Laki-laki" caption="Jumlah Pendonor Laki-laki yang Berhasil Mendonor" column="kunci_pendonor_l_berhasil" aggregator="distinct-count" formatString="#,##0"/>
-    <Measure name="Pendonor Unik Perempuan" caption="Jumlah Pendonor Perempuan yang Berhasil Mendonor" column="kunci_pendonor_p_berhasil" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Jumlah Unit" caption="Jumlah Unit Dibuat" column="jumlah_unit" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Didistribusikan" caption="Unit Didistribusikan" column="didistribusikan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Kedaluwarsa" caption="Unit Kedaluwarsa" column="kedaluwarsa" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Tidak Lulus Pelulusan" caption="Unit Tidak Lulus Pelulusan" column="ditolak_pelulusan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Masih Tersedia" caption="Unit Masih Tersedia" column="tersedia" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Menunggu Pelulusan" caption="Unit Menunggu Pelulusan" column="menunggu_pelulusan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Rata-rata Hari sampai Distribusi" caption="Rata-rata Hari dari Pembuatan sampai Distribusi" column="hari_sampai_distribusi" aggregator="avg" formatString="#,##0.0"/>
+    <CalculatedMember name="Persen Didistribusikan" caption="Persentase Unit Didistribusikan" dimension="Measures" formatString="0.0%">
+      <Formula>[Measures].[Didistribusikan] / [Measures].[Jumlah Unit]</Formula>
+    </CalculatedMember>
+    <CalculatedMember name="Persen Kedaluwarsa" caption="Persentase Unit Kedaluwarsa" dimension="Measures" formatString="0.0%">
+      <Formula>[Measures].[Kedaluwarsa] / [Measures].[Jumlah Unit]</Formula>
+    </CalculatedMember>
   </Cube>
 
   <Cube name="Persediaan Harian">

@@ -41,7 +41,7 @@
                                 <option value="{{ $status }}" @selected(old('status_jadwal', $jadwal->status_jadwal) === $status)>{{ ['DIBUKA' => 'Dibuka', 'DITUTUP' => 'Ditutup', 'DIBATALKAN' => 'Dibatalkan'][$status] }}</option>
                             @endforeach
                         </select>
-                        <p class="form-hint" id="status-jadwal-help">Mengubah status menjadi Dibatalkan akan membatalkan agenda terkait yang masih Terjadwal. Agenda berstatus Check-in, Selesai, Dibatalkan, atau Tidak Hadir tidak berubah. Membuka kembali jadwal tidak memulihkan agenda yang sudah dibatalkan.</p>
+                        <p class="form-hint" id="status-jadwal-help">Mengubah status menjadi Dibatalkan akan membatalkan pendaftaran terkait yang masih Terjadwal. Pendaftaran berstatus Check-in, Selesai, Dibatalkan, atau Tidak Hadir tidak berubah. Membuka kembali jadwal tidak memulihkan pendaftaran yang sudah dibatalkan.</p>
                     </div>
                 </div>
 

@@ -9,7 +9,7 @@
     <directory>/</directory>
     <parameters>
       <parameter><name>F3_AWAL</name><default_value>2024-01-01</default_value><description>awal rekonstruksi F3</description></parameter>
-      <parameter><name>F3_AKHIR</name><default_value>2026-11-28</default_value><description>akhir rekonstruksi F3</description></parameter>
+      <parameter><name>F3_AKHIR</name><default_value>2026-12-07</default_value><description>akhir rekonstruksi F3</description></parameter>
     </parameters>
     <log/>
     <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>

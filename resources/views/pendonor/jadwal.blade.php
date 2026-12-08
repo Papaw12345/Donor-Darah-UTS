@@ -8,7 +8,7 @@
             <div class="page-header-main">
                 <h1 class="page-title">Jadwal Donor</h1>
             </div>
-            <a class="button button-secondary" href="{{ route('pendonor.pemesanan.index') }}">Lihat Agenda Donor Saya</a>
+            <a class="button button-secondary" href="{{ route('pendonor.pemesanan.index') }}">Lihat Pendaftaran Donor Saya</a>
         </header>
 
         @include('partials.alerts')

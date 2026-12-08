@@ -28,7 +28,7 @@
                                 <th scope="col">Jam Mulai</th>
                                 <th scope="col">Jam Selesai</th>
                                 <th scope="col">Kapasitas</th>
-                                <th scope="col">Status Administratif</th>
+                                <th scope="col">Status Jadwal</th>
                             </tr>
                         </thead>
                         <tbody>

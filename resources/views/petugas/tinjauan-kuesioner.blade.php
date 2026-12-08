@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Tinjau Kuesioner Pra-Donor | Donor Darah UDD')
+@section('title', 'Tinjau Kuesioner Donor | Donor Darah UDD')
 
 @section('content')
     @php
         $labelStatus = \App\Support\KuesionerPemicu::STATUS_TINJAUAN;
         $labelKeputusan = ['DILANJUTKAN' => 'Lanjutkan dan terbitkan kode check-in', 'DITUNDA' => 'Tunda', 'DITOLAK' => 'Tolak', 'KEDALUWARSA' => 'Tutup: waktu pelayanan berakhir'];
-        $labelHasil = ['MEMICU' => 'Memicu sesuai aturan', 'TIDAK_MEMICU' => 'Tidak memicu', 'TIDAK_DAPAT_DIEVALUASI' => 'Ditahan karena konfigurasi pemicu belum ditetapkan'];
+        $labelHasil = ['MEMICU' => 'Perlu ditinjau', 'TIDAK_MEMICU' => 'Tidak perlu ditinjau', 'TIDAK_DAPAT_DIEVALUASI' => 'Perlu ditinjau (aturan belum diatur)'];
     @endphp
     <div class="container page-shell">
         <header class="page-header">
             <div class="page-header-main">
-                <h1 class="page-title">Tinjau Kuesioner Pra-Donor</h1>
+                <h1 class="page-title">Tinjau Kuesioner Donor</h1>
                 <p class="page-description">Kaji seluruh jawaban dan lakukan klarifikasi secara rahasia bila perlu (Permenkes 91/2015 Lampiran hlm. 53). Sistem tidak memutuskan kelayakan medis.</p>
             </div>
             <a class="button button-secondary" href="{{ route('petugas.tinjauan-kuesioner.index') }}">Kembali ke Antrean</a>
@@ -20,7 +20,7 @@
         @include('partials.alerts')
 
         <section class="page-section" aria-labelledby="data-kunjungan">
-            <h2 class="section-title" id="data-kunjungan">Data Kunjungan</h2>
+            <h2 class="section-title" id="data-kunjungan">Data Pendaftaran</h2>
             <dl class="identity-panel identity-grid">
                 <div class="identity-item"><dt>Nama Pendonor</dt><dd>{{ $pemesanan->pendonor->nama_lengkap }}</dd></div>
                 <div class="identity-item"><dt>Nomor Donor</dt><dd>{{ $pemesanan->pendonor->nomor_donor ?? 'Belum tersedia' }}</dd></div>
@@ -28,7 +28,7 @@
                 <div class="identity-item"><dt>Waktu Pengisian</dt><dd>{{ $kuesioner->waktu_pengisian->format('d-m-Y H:i') }}</dd></div>
                 <div class="identity-item"><dt>Status Tinjauan</dt><dd><span class="status-badge {{ $kuesioner->status_tinjauan === 'MENUNGGU_TINJAUAN' ? 'status-warning' : 'status-neutral' }}">{{ $labelStatus[$kuesioner->status_tinjauan] ?? $kuesioner->status_tinjauan }}</span></dd></div>
                 @if ($kuesioner->waktu_tinjauan !== null)
-                    <div class="identity-item"><dt>Peninjau</dt><dd>{{ $kuesioner->petugasPeninjau?->nama_petugas ?? 'Sistem' }}</dd></div>
+                    <div class="identity-item"><dt>Peninjau</dt><dd>{{ $kuesioner->petugasPeninjau?->nama_petugas ?? '-' }}</dd></div>
                     <div class="identity-item"><dt>Waktu Keputusan</dt><dd>{{ $kuesioner->waktu_tinjauan->format('d-m-Y H:i') }}</dd></div>
                     <div class="identity-item"><dt>Alasan</dt><dd>{{ $kuesioner->alasan_tinjauan }}</dd></div>
                 @endif

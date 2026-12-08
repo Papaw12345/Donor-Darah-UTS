@@ -50,7 +50,7 @@ Diambil dengan `scripts/uas/e2e/shot_final_ui.py` (Playwright, login ADMIN sinte
 | Kode | File | SHA-256 | Isi |
 |---|---|---|---|
 | D01 | `ui_dashboard_final/sesudah/D01_bagian_atas_ringkas.png` | `a867696c9480e60c` | judul "Analisis Donor", baris "Data sintetis · Diperbarui 30 November 2026, 01.01 WIB", filter, KPI pelayanan |
-| D02 | `ui_dashboard_final/sesudah/D02_kecamatan_kota_surabaya.png` | `077af47c36e54b6a` | 31 kecamatan Kota Surabaya tampil sendiri (termasuk Sambikerep 1/1/0), tanpa baris digabung |
-| D03 | `ui_dashboard_final/sesudah/D03_kelurahan_rungkut.png` | `90a26684bf8c5b6f` | 6 kelurahan Rungkut, jumlah pendaftaran 45 (= SQL warehouse) |
-| D04 | `ui_dashboard_final/sesudah/D04_persediaan_2026-10-31_tanpa_bintang.png` | `a778081db75c1f69` | persediaan 31-10-2026 tanpa tanda `*`; ambang belum ditetapkan = angka bergaris titik (tooltip) |
-| F01 | `ui_dashboard_final/sesudah/F01_analisis_semua_tahun.png` | `393be30d6a398eea` | halaman penuh, semua tahun (dari E2E 57/57) |
+| D02 | `ui_dashboard_final/sesudah/D02_kecamatan_kota_surabaya.png` | `3a1fe5a505a10b38` | 31 kecamatan Kota Surabaya tampil sendiri (termasuk Sambikerep 1/1/0), tanpa baris digabung |
+| D03 | `ui_dashboard_final/sesudah/D03_kelurahan_rungkut.png` | `404bf49fb2bb1d54` | 6 kelurahan Rungkut, jumlah pendaftaran 45 (= SQL warehouse) |
+| D04 | `ui_dashboard_final/sesudah/D04_persediaan_2026-10-31_tanpa_bintang.png` | `9aab3b4120fafc27` | persediaan 31-10-2026 tanpa tanda `*` dan tanpa kotak badge; stok rendah = angka merah, ambang belum ditetapkan = angka bergaris titik (tooltip) |
+| F01 | `ui_dashboard_final/sesudah/F01_analisis_semua_tahun.png` | `db24855720f8b7c3` | halaman penuh, semua tahun (dari E2E 57/57, sesudah perapian teks 01-12-2026) |

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <job>
   <name>jb_demo_muat_penuh</name>
-  <description>START -> 5 dimensi + peta pseudonim -> F1, F4, F3 -> rekonsiliasi -> catat run -> Success (berhenti pada kegagalan)</description>
+  <description>START -> 5 dimensi + peta pseudonim -> F1, F2, F3 -> rekonsiliasi -> catat run -> Success (berhenti pada kegagalan)</description>
   <extended_description>DW DEMO UDD — DATA SINTETIS/DEMO</extended_description>
   <job_version/>
   <directory>/</directory>
@@ -12,7 +12,8 @@
     <parameter><name>TGL_AKHIR</name><default_value>2026-12-31</default_value><description>akhir kalender inklusif</description></parameter>
     <parameter><name>KODE_FOKUS</name><default_value>35.78</default_value><description>KANDIDAT kota fokus analitik (Kota Surabaya); belum keputusan resmi</description></parameter>
     <parameter><name>F3_AWAL</name><default_value>2024-01-01</default_value><description>awal rekonstruksi F3</description></parameter>
-    <parameter><name>F3_AKHIR</name><default_value>2026-11-28</default_value><description>akhir rekonstruksi F3</description></parameter>
+    <parameter><name>F3_AKHIR</name><default_value>2026-12-07</default_value><description>akhir rekonstruksi F3</description></parameter>
+    <parameter><name>TGL_ACUAN</name><default_value>2026-12-07</default_value><description>tanggal acuan status unit F2 (tanggal data diperbarui)</description></parameter>
   </parameters>
   <slaveservers/>
   <job-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></job-log-table>
@@ -198,13 +199,13 @@
       <attributes_kjc/>
     </entry>
     <entry>
-      <name>tr_fact_penyumbangan</name>
+      <name>tr_fact_unit_darah</name>
       <description/>
       <type>TRANS</type>
       <attributes/>
       <specification_method>filename</specification_method>
       <trans_object_id/>
-      <filename>${Internal.Entry.Current.Directory}/tr_fact_penyumbangan.ktr</filename>
+      <filename>${Internal.Entry.Current.Directory}/tr_fact_unit_darah.ktr</filename>
       <transname/>
       <arg_from_previous>N</arg_from_previous><params_from_previous>N</params_from_previous><exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows><clear_files>N</clear_files><set_logfile>N</set_logfile><logfile/><logext/>
@@ -310,8 +311,8 @@
     <hop><from>tr_dim_komponen</from><to>tr_dim_wilayah</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
     <hop><from>tr_dim_wilayah</from><to>tr_peta_pendonor</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
     <hop><from>tr_peta_pendonor</from><to>tr_fact_pelayanan</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
-    <hop><from>tr_fact_pelayanan</from><to>tr_fact_penyumbangan</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
-    <hop><from>tr_fact_penyumbangan</from><to>tr_fact_persediaan_harian</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>tr_fact_pelayanan</from><to>tr_fact_unit_darah</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>tr_fact_unit_darah</from><to>tr_fact_persediaan_harian</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
     <hop><from>tr_fact_persediaan_harian</from><to>tr_cek_rekonsiliasi</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
     <hop><from>tr_cek_rekonsiliasi</from><to>tr_etl_selesai</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
     <hop><from>tr_etl_selesai</from><to>Success</to><from_nr>0</from_nr><to_nr>0</to_nr><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>

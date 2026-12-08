@@ -31,8 +31,8 @@
                         @foreach ($riwayatPelayanan as $item)
                             @php
                                 $hasilLabel = match ($item->hasil_pelayanan) {
-                                    'DITUNDA' => 'Ditunda',
-                                    'DITOLAK' => 'Ditolak',
+                                    'DITUNDA' => 'Ditunda (penolakan sementara)',
+                                    'DITOLAK' => 'Ditolak (penolakan permanen)',
                                     'GAGAL' => 'Gagal',
                                     'BERHASIL' => 'Berhasil',
                                     default => $item->hasil_pelayanan,
@@ -74,7 +74,7 @@
                                             class="text-link"
                                             href="{{ route('petugas.penyumbangan.show', ['seleksi' => $item->id_seleksi]) }}"
                                         >
-                                            Lihat Penyumbangan
+                                            Lihat Pengambilan Darah
                                         </a>
                                     @else
                                         <a

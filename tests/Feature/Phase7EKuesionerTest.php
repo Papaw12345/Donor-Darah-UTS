@@ -33,7 +33,7 @@ class Phase7EKuesionerTest extends TestCase
         $this->get(route('pendonor.kuesioner.show', $booking))
             ->assertRedirect(route('login'));
 
-        $this->post(route('pendonor.kuesioner.store', $booking), ['answers' => []])
+        $this->post(route('pendonor.kuesioner.store', $booking), ['persetujuan' => '1', 'answers' => []])
             ->assertRedirect(route('login'));
     }
 
@@ -47,7 +47,7 @@ class Phase7EKuesionerTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($admin)
-            ->post(route('pendonor.kuesioner.store', $booking), ['answers' => []])
+            ->post(route('pendonor.kuesioner.store', $booking), ['persetujuan' => '1', 'answers' => []])
             ->assertForbidden();
     }
 
@@ -73,6 +73,7 @@ class Phase7EKuesionerTest extends TestCase
         $this->actingAs($pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $bookingLain), [
                 'id_pendonor' => $pendonor->id_pendonor,
+                'persetujuan' => '1',
                 'answers' => [$question->id_pertanyaan => 'YA'],
             ])
             ->assertNotFound();
@@ -117,7 +118,7 @@ class Phase7EKuesionerTest extends TestCase
             ->assertDontSee(route('pendonor.kuesioner.store', $booking), false);
 
         $this->actingAs($pendonor->akun)
-            ->post(route('pendonor.kuesioner.store', $booking), ['answers' => []])
+            ->post(route('pendonor.kuesioner.store', $booking), ['persetujuan' => '1', 'answers' => []])
             ->assertSessionHasErrors('answers');
 
         $this->assertDatabaseCount('kuesioner_pradonasi', 0);
@@ -132,6 +133,7 @@ class Phase7EKuesionerTest extends TestCase
 
         $this->actingAs($pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $booking), [
+                'persetujuan' => '1',
                 'answers' => [$answered->id_pertanyaan => 'YA'],
             ])
             ->assertSessionHasErrors('answers');
@@ -149,6 +151,7 @@ class Phase7EKuesionerTest extends TestCase
 
         $this->actingAs($pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $booking), [
+                'persetujuan' => '1',
                 'answers' => [
                     $active->id_pertanyaan => 'YA',
                     $inactive->id_pertanyaan => 'TIDAK',
@@ -176,6 +179,7 @@ class Phase7EKuesionerTest extends TestCase
 
         $this->actingAs($pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $booking), [
+                'persetujuan' => '1',
                 'answers' => [$original->id_pertanyaan => 'YA'],
             ])
             ->assertSessionHasErrors('answers');
@@ -457,7 +461,7 @@ class Phase7EKuesionerTest extends TestCase
             ->get(route('pendonor.pemesanan.index'))
             ->assertOk()
             ->assertSee(route('pendonor.kuesioner.show', $booking), false)
-            ->assertSee('Kuesioner Pra-Donor');
+            ->assertSee('Kuesioner Donor');
     }
 
     private function assertIneligibleBookingIsRejected(
@@ -491,6 +495,7 @@ class Phase7EKuesionerTest extends TestCase
     {
         return $this->actingAs($pendonor->akun)
             ->post(route('pendonor.kuesioner.store', $booking), [
+                'persetujuan' => '1',
                 'answers' => $answers,
             ]);
     }

@@ -21,7 +21,7 @@ class PetugasKuesionerController extends Controller
         abort_unless(
             in_array($pemesanan->status_pemesanan, ['CHECK_IN', 'SELESAI'], true),
             409,
-            'Status pemesanan tidak sesuai untuk tampilan kuesioner Petugas.'
+            'Status pendaftaran tidak sesuai untuk menampilkan kuesioner.'
         );
 
         abort_if(
@@ -35,7 +35,7 @@ class PetugasKuesionerController extends Controller
         abort_if(
             $kuesioner === null,
             409,
-            'Data kuesioner pradonasi belum tersedia untuk pemesanan ini.'
+            'Data kuesioner donor belum tersedia untuk pendaftaran ini.'
         );
 
         $jawaban = $kuesioner->jawabanKuesioner;

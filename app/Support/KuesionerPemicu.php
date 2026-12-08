@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\PertanyaanKuesioner;
 
 /**
- * Aturan penahanan awal kuesioner pradonasi (B2). Hanya menentukan apakah penerbitan kode
+ * Aturan penahanan awal kuesioner donor (B2). Hanya menentukan apakah penerbitan kode
  * ditahan untuk ditinjau Petugas; tidak pernah memutuskan kelayakan medis.
  */
 class KuesionerPemicu
@@ -13,11 +13,11 @@ class KuesionerPemicu
     public const BELUM_DIKONFIGURASI = 'BELUM_DIKONFIGURASI';
 
     public const KONFIGURASI = [
-        'BELUM_DIKONFIGURASI' => 'Belum dikonfigurasi',
-        'TIDAK_MEMICU' => 'Tidak memicu penahanan',
-        'JIKA_YA' => 'Tahan jika dijawab YA',
-        'JIKA_TIDAK' => 'Tahan jika dijawab TIDAK',
-        'SELALU' => 'Selalu tahan (jawaban teks)',
+        'BELUM_DIKONFIGURASI' => 'Belum diatur',
+        'TIDAK_MEMICU' => 'Tidak perlu ditinjau',
+        'JIKA_YA' => 'Tinjau jika dijawab YA',
+        'JIKA_TIDAK' => 'Tinjau jika dijawab TIDAK',
+        'SELALU' => 'Selalu tinjau (jawaban teks)',
     ];
 
     public const KONFIGURASI_PER_JENIS = [
@@ -32,24 +32,24 @@ class KuesionerPemicu
     public const TIDAK_DAPAT_DIEVALUASI = 'TIDAK_DAPAT_DIEVALUASI';
 
     public const STATUS_TINJAUAN = [
-        'TIDAK_PERLU' => 'Tanpa penahanan awal',
+        'TIDAK_PERLU' => 'Tidak perlu ditinjau',
         'MENUNGGU_TINJAUAN' => 'Menunggu tinjauan',
         'DILANJUTKAN' => 'Dilanjutkan setelah tinjauan',
-        'DITUNDA' => 'Ditunda pada praseleksi',
-        'DITOLAK' => 'Ditolak pada praseleksi',
-        'KEDALUWARSA' => 'Ditutup: waktu pelayanan berakhir',
+        'DITUNDA' => 'Ditunda setelah tinjauan',
+        'DITOLAK' => 'Ditolak setelah tinjauan',
+        'KEDALUWARSA' => 'Ditutup: jadwal sudah lewat',
         'DIBATALKAN' => 'Dibatalkan',
     ];
 
     public const KEPUTUSAN_PETUGAS = ['DILANJUTKAN', 'DITUNDA', 'DITOLAK', 'KEDALUWARSA'];
 
-    public const ATRIBUT_TERKUNCI = 'Teks, kategori, jenis jawaban, dan konfigurasi pemicu pertanyaan yang sudah memiliki jawaban tidak dapat diubah. Nonaktifkan pertanyaan ini dan buat pertanyaan baru.';
+    public const ATRIBUT_TERKUNCI = 'Teks, kategori, jenis jawaban, dan aturan tinjauan pertanyaan yang sudah memiliki jawaban tidak dapat diubah. Nonaktifkan pertanyaan ini dan buat pertanyaan baru.';
 
     public const PESAN_HASIL = [
-        'DILANJUTKAN' => 'Hasil tinjauan kuesioner pradonasi: Anda dapat melanjutkan proses donor. Kode check-in sudah tersedia pada agenda donor Anda.',
-        'DITUNDA' => 'Hasil tinjauan kuesioner pradonasi: proses donor untuk agenda ini ditunda. Anda dapat mendaftar kembali pada jadwal lain sesuai penjelasan Petugas.',
-        'DITOLAK' => 'Hasil tinjauan kuesioner pradonasi: proses donor untuk agenda ini tidak dapat dilanjutkan.',
-        'KEDALUWARSA' => 'Tinjauan kuesioner pradonasi tidak selesai sebelum waktu pelayanan berakhir. Silakan mendaftar pada jadwal lain.',
+        'DILANJUTKAN' => 'Hasil tinjauan kuesioner donor: Anda dapat melanjutkan proses donor. Kode check-in sudah tersedia pada pendaftaran donor Anda.',
+        'DITUNDA' => 'Hasil tinjauan kuesioner donor: proses donor untuk pendaftaran ini ditunda. Anda dapat mendaftar kembali pada jadwal lain sesuai penjelasan Petugas.',
+        'DITOLAK' => 'Hasil tinjauan kuesioner donor: proses donor untuk pendaftaran ini tidak dapat dilanjutkan.',
+        'KEDALUWARSA' => 'Tinjauan kuesioner donor tidak selesai sebelum waktu pelayanan berakhir. Silakan mendaftar pada jadwal lain.',
     ];
 
     public static function isiPemberitahuan(string $keputusan, string $alasan): string

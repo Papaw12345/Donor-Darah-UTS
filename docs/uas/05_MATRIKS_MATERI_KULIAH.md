@@ -26,7 +26,7 @@ Kolom "Dasar": **D** = materi dosen; **K** = keputusan desain kelompok; **R** = 
 | Master wilayah relasional (G2) | Desain basis data, PK/FK | `5. Case Study Database Design.pptx` | slide 2 (ERD, physical design) | D | `wilayah_administrasi` + FK `kode_kelurahan` | uji FK menolak kode asing |
 | OLTP sebagai sumber, DW terpisah | DW menampung data dari OLTP, analisis offline | `03_DATA_WAREHOUSE_OLAP/Week 11 OLAP (2).pdf` | hal. 6 | D | DB OLTP `udd_g2_test` terpisah dari `udd_dw_demo` | Bab 7 |
 | Langkah desain dimensional | proses bisnis, granularity, dimensi, fakta (Kimball & Ross) | `TRANSKRIP DATA WAREHOUSE BU MAR.txt` | baris 474-478 (19:01-19:24); granularity baris 493-506 | D | grain F1 = 1 pendaftaran; F4 = 1 penyumbangan; F3 = tanggal x komponen x golongan | Bab 7 |
-| Tabel fakta | fact table | `Week 11 OLAP (2).pdf` | hal. 8 | D | `fact_pelayanan_donor`, `fact_penyumbangan`, `fact_persediaan_harian` | DDL |
+| Tabel fakta | fact table | `Week 11 OLAP (2).pdf` | hal. 8 | D | `fact_pelayanan_donor`, `fact_unit_darah`, `fact_persediaan_harian` | DDL |
 | Dimensi menjelaskan fakta | dimension table | transkrip | fakta baris 392-400 (7:36-8:46); dimensi baris 403-418 (9:09-11:12) | D | `dim_waktu`, `dim_wilayah`, `dim_profil`, `dim_golongan`, `dim_komponen` | DDL |
 | Star schema | star schema | `Week 11 OLAP (2).pdf`; transkrip | hal. 11; baris 270 (35:39) | D | 3 star berbagi dimensi | Bab 7 |
 | Primary key fakta | PK gabungan atau kunci tunggal | transkrip | baris 419-422 (11:25-11:53) | D | PK natural `id_pemesanan`/`id_penyumbangan`; F3 PK komposit | DDL |

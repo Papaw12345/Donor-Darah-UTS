@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Tinjauan Kuesioner Pra-Donor | Donor Darah UDD')
+@section('title', 'Tinjauan Kuesioner Donor | Donor Darah UDD')
 
 @section('content')
     <div class="container page-shell">
         <header class="page-header">
             <div class="page-header-main">
-                <h1 class="page-title">Tinjauan Kuesioner Pra-Donor</h1>
+                <h1 class="page-title">Tinjauan Kuesioner Donor</h1>
                 <p class="page-description">Kuesioner yang ditahan otomatis menunggu pengkajian Petugas peninjau. Penahanan bukan keputusan medis.</p>
             </div>
         </header>
@@ -15,7 +15,7 @@
 
         @foreach ([
             ['id' => 'antrean-aktif', 'judul' => 'Menunggu Tinjauan', 'deskripsi' => 'Waktu pelayanan belum berakhir. Keputusan Lanjutkan akan menerbitkan kode check-in.', 'data' => $antreanAktif, 'kosong' => 'Tidak ada kuesioner yang menunggu tinjauan.'],
-            ['id' => 'antrean-lewat-waktu', 'judul' => 'Lewat Waktu, Belum Ditutup', 'deskripsi' => 'Waktu pelayanan sudah berakhir. Kode check-in tidak dapat diterbitkan; tunda, tolak, atau tutup kasus.', 'data' => $antreanLewatWaktu, 'kosong' => 'Tidak ada kasus lewat waktu yang belum ditutup.'],
+            ['id' => 'antrean-lewat-waktu', 'judul' => 'Jadwal Sudah Lewat', 'deskripsi' => 'Waktu pelayanan sudah berakhir. Kode check-in tidak dapat diterbitkan; tunda, tolak, atau tutup kasus.', 'data' => $antreanLewatWaktu, 'kosong' => 'Tidak ada kasus lewat waktu yang belum ditutup.'],
         ] as $antrean)
             <section class="page-section" aria-labelledby="{{ $antrean['id'] }}">
                 <div class="section-header">
@@ -29,7 +29,7 @@
                 @else
                     <div class="table-container">
                         <table class="data-table">
-                            <thead><tr><th scope="col">Nama Pendonor</th><th scope="col">Nomor Donor</th><th scope="col">Jadwal</th><th scope="col">Waktu Pengisian</th><th scope="col">Butir Ditahan</th><th scope="col">Aksi</th></tr></thead>
+                            <thead><tr><th scope="col">Nama Pendonor</th><th scope="col">Nomor Donor</th><th scope="col">Jadwal</th><th scope="col">Waktu Pengisian</th><th scope="col">Jawaban Perlu Ditinjau</th><th scope="col">Aksi</th></tr></thead>
                             <tbody>
                                 @foreach ($antrean['data'] as $item)
                                     <tr>

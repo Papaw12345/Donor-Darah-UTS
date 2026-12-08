@@ -98,6 +98,14 @@ class G2WilayahDomisiliTest extends TestCase
             ->assertSee('Provinsi Uji Satu');
     }
 
+    public function test_registration_form_without_temporary_optional_hint(): void
+    {
+        config(['udd.domisili_wajib' => false]); // mode opsional: dulu menampilkan catatan sementara
+        $this->get(route('register'))->assertOk()
+            ->assertSee('name="kode_kelurahan"', false)
+            ->assertDontSee('Opsional untuk sementara');
+    }
+
     public function test_registration_sections_are_ordered_without_continuation_heading(): void
     {
         // Alamat, lalu domisili administratif, lalu kontak; tidak ada judul "(lanjutan)" yang memecah satu bagian.

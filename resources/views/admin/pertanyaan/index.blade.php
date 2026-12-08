@@ -29,7 +29,7 @@
                                 <th scope="col">Pertanyaan</th>
                                 <th scope="col">Kategori</th>
                                 <th scope="col">Jenis Jawaban</th>
-                                <th scope="col">Konfigurasi Pemicu</th>
+                                <th scope="col">Aturan Tinjauan</th>
                                 <th scope="col">Status</th>
                                 <th scope="col">Aksi</th>
                             </tr>

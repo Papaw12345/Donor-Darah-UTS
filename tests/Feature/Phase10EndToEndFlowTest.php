@@ -121,6 +121,7 @@ class Phase10EndToEndFlowTest extends TestCase
             ->assertOk()
             ->assertSee($question->teks_pertanyaan);
         $this->post(route('pendonor.kuesioner.store', $booking), [
+            'persetujuan' => '1',
             'answers' => [$question->id_pertanyaan => 'YA'],
         ])->assertRedirect(route('pendonor.kode-checkin.show', $booking));
 
@@ -171,7 +172,7 @@ class Phase10EndToEndFlowTest extends TestCase
 
         $this->get(route('petugas.penyumbangan.show', $selection))->assertOk();
         $this->post(route('petugas.penyumbangan.store', $selection), [
-            'waktu_pengambilan' => '2026-10-15T10:30',
+            'waktu_pengambilan' => '2026-10-15T10:00',
             'volume_ml' => 350,
             'hasil_penyumbangan' => 'BERHASIL',
             'alasan_gagal' => null,

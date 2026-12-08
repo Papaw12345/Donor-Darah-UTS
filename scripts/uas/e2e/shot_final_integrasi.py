@@ -21,7 +21,7 @@ with sync_playwright() as p:
     cek('R01 tanpa judul "(lanjutan)"', '(lanjutan)' not in pg.inner_text('body'))
     pg.screenshot(path=str(OUT / 'R01_registrasi_integrasi.png'), full_page=True)
 
-    pg.goto(BASE + '/login'); pg.fill('input[name=email]', 'sintetis.petugas01@contoh.test')
+    pg.goto(BASE + '/login'); pg.fill('input[name=email]', 'petugas1@udd.test')
     pg.fill('input[name=password]', pw['PETUGAS']); pg.click('button[type=submit]'); pg.wait_for_load_state('networkidle')
     r = pg.goto(BASE + '/petugas/persediaan'); pg.wait_for_load_state('networkidle')
     rows = [[c.strip() for c in tr.locator('td').all_inner_texts()] for tr in pg.locator('table.data-table tbody tr').all()]

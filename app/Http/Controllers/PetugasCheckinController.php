@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JadwalPelayanan;
 use App\Models\PemesananDonor;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -24,9 +25,25 @@ class PetugasCheckinController extends Controller
         $eligibilityMessage = null;
         $canCheckIn = false;
         $pemesananTidakHadir = collect();
+        $agendaHariIni = collect();
+        $cari = trim((string) $request->query('cari', ''));
 
         if ($submittedCode === null) {
             $sekarangWib = CarbonImmutable::now('Asia/Jakarta');
+            // Daftar hari ini: petugas tetap bisa menemukan pendonor yang lupa kode check-in.
+            $agendaHariIni = PemesananDonor::query()
+                ->whereIn('status_pemesanan', ['TERJADWAL', 'CHECK_IN'])
+                ->whereHas('jadwalPelayanan', fn ($query) => $query->whereDate('tanggal', $sekarangWib->toDateString()))
+                ->when($cari !== '', fn ($query) => $query->whereHas('pendonor', function ($query) use ($cari): void {
+                    $query->where('nomor_donor', $cari)
+                        ->orWhere('nik', $cari)
+                        ->orWhere('nama_lengkap', 'like', '%'.addcslashes($cari, '%_\\').'%');
+                }))
+                ->with(['pendonor', 'jadwalPelayanan', 'kuesionerPradonasi'])
+                ->get()
+                ->sortBy(fn (PemesananDonor $item) => [$item->jadwalPelayanan->jam_mulai, $item->pendonor->nama_lengkap])
+                ->values();
+
             $pemesananTidakHadir = PemesananDonor::query()
                 ->where('status_pemesanan', 'TERJADWAL')
                 ->whereNull('waktu_checkin')
@@ -37,7 +54,7 @@ class PetugasCheckinController extends Controller
                 ->with(['pendonor', 'jadwalPelayanan'])
                 ->orderBy('id_pemesanan')
                 ->get()
-                ->filter(fn (PemesananDonor $item): bool => $this->jadwalSudahSelesai($item, $sekarangWib));
+                ->filter(fn (PemesananDonor $item): bool => $this->jadwalSudahSelesai($item->jadwalPelayanan, $sekarangWib));
         }
 
         if ($submittedCode !== null) {
@@ -71,6 +88,8 @@ class PetugasCheckinController extends Controller
             'eligibilityMessage' => $eligibilityMessage,
             'canCheckIn' => $canCheckIn,
             'pemesananTidakHadir' => $pemesananTidakHadir,
+            'agendaHariIni' => $agendaHariIni,
+            'cari' => $cari,
         ]);
     }
 
@@ -95,9 +114,9 @@ class PetugasCheckinController extends Controller
 
             if ($pemesananTerkunci->status_pemesanan !== 'TERJADWAL'
                 || $pemesananTerkunci->waktu_checkin !== null
-                || ! $this->jadwalSudahSelesai($pemesananTerkunci, CarbonImmutable::now('Asia/Jakarta'))) {
+                || ! $this->jadwalSudahSelesai($pemesananTerkunci->jadwalPelayanan, CarbonImmutable::now('Asia/Jakarta'))) {
                 throw ValidationException::withMessages([
-                    'pemesanan' => 'Kunjungan donor ini belum memenuhi syarat untuk ditandai tidak hadir.',
+                    'pemesanan' => 'Pendaftaran donor ini belum memenuhi syarat untuk ditandai tidak hadir.',
                 ]);
             }
 
@@ -106,7 +125,33 @@ class PetugasCheckinController extends Controller
 
         return redirect()
             ->route('petugas.check-in.index')
-            ->with('success', 'Kunjungan donor berhasil ditandai Tidak Hadir.');
+            ->with('success', 'Pendaftaran donor berhasil ditandai Tidak Hadir.');
+    }
+
+    // Aturan sama dengan markNoShow, untuk semua pendaftaran satu jadwal sekaligus.
+    public function markNoShowJadwal(Request $request, JadwalPelayanan $jadwal): RedirectResponse
+    {
+        $this->authenticatedPetugas($request);
+
+        if (! $this->jadwalSudahSelesai($jadwal, CarbonImmutable::now('Asia/Jakarta'))) {
+            throw ValidationException::withMessages([
+                'jadwal' => 'Jadwal ini belum selesai, sehingga pendaftarannya belum dapat ditandai Tidak Hadir.',
+            ]);
+        }
+
+        $jumlah = DB::transaction(fn (): int => PemesananDonor::query()
+            ->where('id_jadwal', $jadwal->id_jadwal)
+            ->where('status_pemesanan', 'TERJADWAL')
+            ->whereNull('waktu_checkin')
+            ->whereDoesntHave('kuesionerPradonasi', fn ($query) => $query->where('status_tinjauan', 'MENUNGGU_TINJAUAN'))
+            ->lockForUpdate()
+            ->get()
+            ->each(fn (PemesananDonor $item) => $item->update(['status_pemesanan' => 'TIDAK_HADIR']))
+            ->count());
+
+        return redirect()
+            ->route('petugas.check-in.index')
+            ->with('success', $jumlah.' pendaftaran ditandai Tidak Hadir.');
     }
 
     public function store(Request $request): RedirectResponse
@@ -208,21 +253,21 @@ class PetugasCheckinController extends Controller
             $pemesanan->status_pemesanan === 'TERJADWAL'
             && $pemesanan->waktu_checkin !== null
         ) {
-            return 'Data check-in tidak konsisten: pemesanan TERJADWAL sudah memiliki waktu check-in.';
+            return 'Data check-in tidak konsisten: pendaftaran berstatus Terjadwal sudah memiliki waktu check-in.';
         }
 
         if ($pemesanan->status_pemesanan !== 'TERJADWAL') {
             $statusLabel = ['DIBATALKAN' => 'Dibatalkan', 'TIDAK_HADIR' => 'Tidak Hadir', 'SELESAI' => 'Selesai'][$pemesanan->status_pemesanan] ?? $pemesanan->status_pemesanan;
 
-            return 'Kunjungan donor berstatus '.$statusLabel.' tidak dapat menjalani check-in baru.';
+            return 'Pendaftaran donor berstatus '.$statusLabel.' tidak dapat menjalani check-in baru.';
         }
 
         if ($pemesanan->kode_checkin !== $normalizedCode) {
-            return 'Kode Check-in tidak sesuai dengan kunjungan donor ini.';
+            return 'Kode Check-in tidak sesuai dengan pendaftaran donor ini.';
         }
 
         if ($pemesanan->kuesionerPradonasi === null) {
-            return 'Check-in belum dapat dilakukan karena Kuesioner Pra-Donor belum tersedia.';
+            return 'Check-in belum dapat dilakukan karena Kuesioner Donor belum tersedia.';
         }
 
         $todayWib = CarbonImmutable::now('Asia/Jakarta')->toDateString();
@@ -274,9 +319,9 @@ class PetugasCheckinController extends Controller
         return $sekarangWib->gt($waktuSelesai);
     }
 
-    private function jadwalSudahSelesai(PemesananDonor $pemesanan, CarbonImmutable $sekarangWib): bool
+    private function jadwalSudahSelesai(JadwalPelayanan $jadwal, CarbonImmutable $sekarangWib): bool
     {
-        $tanggalJadwal = $pemesanan->jadwalPelayanan->tanggal->toDateString();
+        $tanggalJadwal = $jadwal->tanggal->toDateString();
 
         if ($tanggalJadwal < $sekarangWib->toDateString()) {
             return true;
@@ -287,7 +332,7 @@ class PetugasCheckinController extends Controller
         }
 
         $waktuSelesai = CarbonImmutable::parse(
-            $tanggalJadwal.' '.$pemesanan->jadwalPelayanan->jam_selesai,
+            $tanggalJadwal.' '.$jadwal->jam_selesai,
             'Asia/Jakarta'
         );
 

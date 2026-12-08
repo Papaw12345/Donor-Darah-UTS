@@ -8,6 +8,7 @@ use App\Models\Pendonor;
 use App\Models\Penyumbangan;
 use App\Models\Petugas;
 use App\Models\UnitKomponenDarah;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -88,8 +89,51 @@ class PetugasUnitKomponenController extends Controller
                 ]);
             }
 
+            $tanggalPengambilan = CarbonImmutable::parse($lockedDonation->waktu_pengambilan)->toDateString();
+            if ($validated['tanggal_pembuatan'] < $tanggalPengambilan) {
+                throw ValidationException::withMessages([
+                    'tanggal_pembuatan' => 'Tanggal pembuatan tidak boleh sebelum tanggal pengambilan darah ('
+                        .CarbonImmutable::parse($tanggalPengambilan)->format('d-m-Y').').',
+                ]);
+            }
+            if ($validated['tanggal_pembuatan'] > now('Asia/Jakarta')->toDateString()) {
+                throw ValidationException::withMessages([
+                    'tanggal_pembuatan' => 'Tanggal pembuatan tidak boleh setelah hari ini.',
+                ]);
+            }
+
+            $kode = $jenis->kode_komponen;
+            $batasHari = JenisKomponenDarah::MASA_SIMPAN_MAKS_HARI[$kode];
+            if (CarbonImmutable::parse($validated['tanggal_pembuatan'])->diffInDays(CarbonImmutable::parse($validated['tanggal_kedaluwarsa'])) > $batasHari) {
+                throw ValidationException::withMessages([
+                    'tanggal_kedaluwarsa' => "Masa simpan {$kode} paling lama {$batasHari} hari dari tanggal pembuatan.",
+                ]);
+            }
+
+            // Satu kantong: WB saja, atau komponen PRC/TC/FFP masing-masing paling banyak satu unit.
+            $kodeTercatat = UnitKomponenDarah::query()
+                ->join('jenis_komponen_darah', 'jenis_komponen_darah.id_jenis_komponen', '=', 'unit_komponen_darah.id_jenis_komponen')
+                ->where('unit_komponen_darah.id_penyumbangan', $lockedDonation->id_penyumbangan)
+                ->pluck('jenis_komponen_darah.kode_komponen')
+                ->all();
+            if (in_array('WB', $kodeTercatat, true)) {
+                throw ValidationException::withMessages([
+                    'id_jenis_komponen' => 'Kantong ini sudah dicatat sebagai WB, sehingga tidak dapat diolah menjadi komponen lain.',
+                ]);
+            }
+            if ($kode === 'WB' && $kodeTercatat !== []) {
+                throw ValidationException::withMessages([
+                    'id_jenis_komponen' => 'WB tidak dapat dicatat karena kantong ini sudah diolah menjadi komponen.',
+                ]);
+            }
+            if (in_array($kode, $kodeTercatat, true)) {
+                throw ValidationException::withMessages([
+                    'id_jenis_komponen' => "{$kode} dari kantong ini sudah dicatat.",
+                ]);
+            }
+
             $sourceBooking = $lockedDonation->seleksiDonor?->pemesananDonor;
-            abort_if($sourceBooking === null, 409, 'Rantai Pendonor sumber penyumbangan tidak tersedia.');
+            abort_if($sourceBooking === null, 409, 'Data pendonor untuk pengambilan darah ini tidak tersedia.');
 
             $sourceDonor = Pendonor::query()->whereKey($sourceBooking->id_pendonor)
                 ->lockForUpdate()->first();
@@ -138,6 +182,6 @@ class PetugasUnitKomponenController extends Controller
 
     private function assertSuccessfulDonation(Penyumbangan $penyumbangan): void
     {
-        abort_unless($penyumbangan->hasil_penyumbangan === 'BERHASIL', 409, 'Penyumbangan tidak berhasil tidak dapat menghasilkan unit komponen darah.');
+        abort_unless($penyumbangan->hasil_penyumbangan === 'BERHASIL', 409, 'Pengambilan darah yang gagal tidak dapat menghasilkan unit komponen darah.');
     }
 }

@@ -9,15 +9,13 @@
             <div>
                 <p class="eyebrow">Pendaftaran Pendonor</p>
                 <h1 id="register-intro-title">Daftar sebagai Pendonor</h1>
-                <p>Isi data akun dan identitas untuk membuat akun Pendonor.</p>
             </div>
-            <p class="auth-intro-note">Golongan darah tidak diisi saat pendaftaran. Data tersebut dapat dicatat saat proses pelayanan UDD.</p>
+            <p class="auth-intro-note">Golongan darah dicatat petugas saat Anda datang donor.</p>
         </section>
 
         <section class="auth-panel" aria-labelledby="register-form-title">
             <header class="auth-panel-header">
                 <h2 id="register-form-title">Data Pendaftaran</h2>
-                <p>Lengkapi data yang diperlukan.</p>
             </header>
 
             @include('partials.alerts')

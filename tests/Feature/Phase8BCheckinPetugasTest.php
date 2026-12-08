@@ -522,7 +522,7 @@ class Phase8BCheckinPetugasTest extends TestCase
         $petugas = $this->createPetugas();
         $states = [
             ['CHECK_IN', null, 'status CHECK_IN belum memiliki waktu check-in'],
-            ['TERJADWAL', '2026-09-16 00:15:00', 'pemesanan TERJADWAL sudah memiliki waktu check-in'],
+            ['TERJADWAL', '2026-09-16 00:15:00', 'pendaftaran berstatus Terjadwal sudah memiliki waktu check-in'],
         ];
 
         foreach ($states as [$status, $timestamp, $message]) {
@@ -556,7 +556,7 @@ class Phase8BCheckinPetugasTest extends TestCase
             ->assertSee(route('petugas.check-in.index'), false)
             ->assertSee('Check-in')
             ->assertDontSee('Simpan Seleksi')
-            ->assertDontSee('Catat Penyumbangan')
+            ->assertDontSee('Catat Pengambilan Darah')
             ->assertDontSee('Kirim Pemberitahuan');
 
         $eligibleResponse = $this->actingAs($petugas->akun)
@@ -566,7 +566,7 @@ class Phase8BCheckinPetugasTest extends TestCase
             ->assertSee('Konfirmasi Check-in')
             ->assertDontSee('Jawaban Kuesioner')
             ->assertDontSee('Simpan Seleksi')
-            ->assertDontSee('Catat Penyumbangan')
+            ->assertDontSee('Catat Pengambilan Darah')
             ->assertDontSee('Kelola Unit')
             ->assertDontSee('Kirim Pemberitahuan');
 

@@ -21,7 +21,7 @@ def buka(pg, url):
 
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1366, 'height': 900})
-    pg.goto(BASE + '/login'); pg.fill('input[name=email]', 'sintetis.admin@contoh.test'); pg.fill('input[name=password]', pw['ADMIN'])
+    pg.goto(BASE + '/login'); pg.fill('input[name=email]', 'admin@udd.test'); pg.fill('input[name=password]', pw['ADMIN'])
     pg.click('button[type=submit]'); pg.wait_for_load_state('networkidle')
     buka(pg, '/admin/analitik'); pg.screenshot(path=str(OUT / 'D01_bagian_atas_ringkas.png'))
     buka(pg, '/admin/analitik?level=kecamatan&induk=35.78'); potret(pg, 'section:has(#domisili)', 'D02_kecamatan_kota_surabaya.png')

@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Kuesioner Pra-Donor | Donor Darah UDD')
+@section('title', 'Kuesioner Donor | Donor Darah UDD')
 
 @section('content')
     <div class="container page-shell page-shell-narrow">
         <header class="page-header">
             <div class="page-header-main">
                 <p class="eyebrow">Sebelum Donor</p>
-                <h1 class="page-title">Kuesioner Pra-Donor</h1>
-                <p class="page-description">Jawab pertanyaan yang tersedia untuk agenda donor ini.</p>
+                <h1 class="page-title">Kuesioner Donor</h1>
+                <p class="page-description">Jawab pertanyaan yang tersedia untuk pendaftaran donor ini.</p>
             </div>
-            <a class="button button-secondary" href="{{ route('pendonor.pemesanan.index') }}">Kembali ke Agenda Donor Saya</a>
+            <a class="button button-secondary" href="{{ route('pendonor.pemesanan.index') }}">Kembali ke Pendaftaran Donor Saya</a>
         </header>
 
         <dl class="context-strip">
@@ -60,6 +60,17 @@
                         </fieldset>
                     @endforeach
                 </div>
+                <fieldset class="question-card">
+                    <legend>Persetujuan Tindakan Medis (Informed Consent)</legend>
+                    <ul>
+                        <li>Saya menjawab kuesioner dengan jujur.</li>
+                        <li>Saya bersedia menjalani pemeriksaan kesehatan dan pengambilan darah, dan memahami risikonya, seperti memar, pusing, atau pingsan.</li>
+                        <li>Darah saya diperiksa golongan darah dan uji saring IMLTD (HIV, hepatitis B, hepatitis C, sifilis). Hasilnya dijaga kerahasiaannya.</li>
+                        <li>Darah saya dipakai untuk transfusi atau diolah menjadi komponen darah.</li>
+                    </ul>
+                    <label class="choice-option"><input type="checkbox" name="persetujuan" value="1" required @checked(old('persetujuan'))><span>Saya telah membaca dan menyetujui pernyataan di atas.</span></label>
+                    @error('persetujuan')<p class="form-hint" role="alert">{{ $message }}</p>@enderror
+                </fieldset>
                 <div class="form-actions"><button class="button button-primary" type="submit">Kirim Kuesioner</button></div>
             </form>
         @endif

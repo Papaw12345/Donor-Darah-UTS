@@ -1,0 +1,18 @@
+Bukti revisi D1: label kartu ringkasan Pelayanan Donor
+Tanggal: 8 Desember 2026. Instance: TEST 127.0.0.1:3307. DATA SINTETIS.
+Sumber: chat kelompok CB baris 1526 ("namanya agak ambigu"), 1535 ("ubah nama namanya jadi total pendaftaran donor darah ..., total pendonor ..."), 1539.
+
+Perubahan: resources/views/admin/analitik.blade.php baris 96-97
+  "Jumlah pendaftaran jadwal donor"                -> "Total pendaftaran donor darah"
+  "Jumlah pendonor yang mendaftar jadwal (orang)"  -> "Total pendonor"
+Query tidak berubah (AnalitikDw::pelayanan, SUM(jumlah_pemesanan) dan COUNT(DISTINCT kunci_pendonor)).
+
+Test: AdminAnalitikDwTest baris 184 diubah dulu -> gagal (label baru tidak ditemukan) -> blade diubah -> lulus 17/17.
+PHPUnit SQLite: 528 test, 526 passed, 2 skipped, exit 0.
+PHPUnit MySQL (phpunit.mysql-g2.xml): 528 test, 528 passed, exit 0.
+
+SQL DW: SELECT SUM(jumlah_pemesanan), COUNT(DISTINCT kunci_pendonor) FROM udd_dw_demo.fact_pelayanan_donor -> 1278, 411
+Halaman /admin/analitik (semua tahun), dibaca dari DOM:
+  Total pendaftaran donor darah = 1.278
+  Total pendonor = 411
+Angka di CB 1535 (1266, 420) berasal dari versi data sintetis sebelumnya; yang diminta adalah nama label.

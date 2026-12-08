@@ -195,6 +195,7 @@ class Phase11EndToEndUiFlowTest extends TestCase
             ["answers[{$question->id_pertanyaan}]"]
         );
         $this->post(route('pendonor.kuesioner.store', $booking), [
+            'persetujuan' => '1',
             'answers' => [$question->id_pertanyaan => 'YA'],
         ])->assertRedirect(route('pendonor.kode-checkin.show', $booking));
         $this->assertDatabaseHas('jawaban_kuesioner', [
@@ -287,7 +288,7 @@ class Phase11EndToEndUiFlowTest extends TestCase
             ['waktu_pengambilan', 'volume_ml', 'hasil_penyumbangan', 'alasan_gagal']
         );
         $donationPayload = [
-            'waktu_pengambilan' => '2026-10-15T10:30',
+            'waktu_pengambilan' => '2026-10-15T10:00',
             'volume_ml' => 350,
             'hasil_penyumbangan' => 'BERHASIL',
             'alasan_gagal' => null,
@@ -578,7 +579,7 @@ class Phase11EndToEndUiFlowTest extends TestCase
     private function assertPetugasNavigation(TestResponse $response): void
     {
         $this->assertSharedLayout($response);
-        $response->assertSee('Operasional')->assertSee('Monitoring');
+        $response->assertSee('Operasional')->assertSee('Pemantauan');
         $this->assertNavigationRoutes($response, [
             'petugas.home',
             'petugas.check-in.index',

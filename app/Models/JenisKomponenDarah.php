@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JenisKomponenDarah extends Model
 {
+    // Permenkes 91/2015 Lampiran: TC 5 hari (hlm. 113); FFP maks. 2 tahun pada -40 s.d. -64 C (hlm. 120).
+    // WB/PRC "sesuai validasi, tergantung antikoagulan" (hlm. 105, 109): CPDA-1 35 hari, SAGM 42 hari.
+    // shortcut: angka tetap di kode, bukan kolom master; pindah ke tabel bila UDD punya hasil validasi sendiri.
+    public const MASA_SIMPAN_MAKS_HARI = ['WB' => 35, 'PRC' => 42, 'TC' => 5, 'FFP' => 730];
+
+    // Isian awal form; FFP 1 tahun (penyimpanan -30 s.d. -39 C, hlm. 120).
+    public const MASA_SIMPAN_AWAL_HARI = ['WB' => 35, 'PRC' => 42, 'TC' => 5, 'FFP' => 365];
+
     protected $table = 'jenis_komponen_darah';
 
     protected $primaryKey = 'id_jenis_komponen';

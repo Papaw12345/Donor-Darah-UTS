@@ -41,7 +41,6 @@ class AdminAnalitikController extends Controller
             $rentang = $dw->rentangPersediaan();
             $tanggal = $v['tanggal'] ?? $rentang['akhir'];
             $trenF1 = $dw->trenPelayanan($tahun);
-            $trenF4 = $dw->trenPenyumbangan($tahun, $abo);
             $dataSintetis = $etl && str_contains((string) $etl->catatan, 'SINTETIS');
             // rincian wilayah tanpa penggabungan: konfigurasi server + data warehouse sintetis + bukan production (tidak lewat URL)
             $rincianLengkap = config('udd.analitik_rincian_lengkap') === true && ! app()->isProduction() && $dataSintetis;
@@ -55,15 +54,12 @@ class AdminAnalitikController extends Controller
                 'rincianLengkap' => $rincianLengkap,
                 'tahunTersedia' => $dw->tahunTersedia(),
                 'pelayanan' => $dw->pelayanan($tahun),
-                'penyumbangan' => $dw->penyumbangan($tahun, $abo),
+                'profil' => $dw->profil($tahun),
+                'frekuensiDonor' => $dw->frekuensiDonor($tahun),
+                'unitDarah' => $dw->unitDarah($tahun, $abo),
                 'trenPelayanan' => array_map(fn ($p) => $p + [
-                    'pendaftaran' => $trenF1[$p['kunci']]['pendaftaran'] ?? ($p['status'] === 'akan_datang' ? null : 0),
-                    'hadir' => $trenF1[$p['kunci']]['hadir'] ?? ($p['status'] === 'akan_datang' ? null : 0),
+                    'pendaftaran' => $trenF1[$p['kunci']] ?? ($p['status'] === 'akan_datang' ? null : 0),
                 ], $periode),
-                'trenPenyumbangan' => array_map(fn ($p) => $p + [
-                    'berhasil' => $trenF4[$p['kunci']] ?? ($p['status'] === 'akan_datang' ? null : 0),
-                ], $periode),
-                'golongan' => $dw->distribusiGolongan($tahun, $abo),
                 'wilayah' => $rincianLengkap
                     ? $dw->wilayah($level, $filter['induk'], true)
                     : $this->wilayahAman($dw, $level, $filter['induk'], $jalur),
@@ -73,7 +69,8 @@ class AdminAnalitikController extends Controller
                 'rentangPersediaan' => $rentang,
                 'tanggalPersediaan' => $tanggal,
                 'persediaan' => $tanggal ? $dw->persediaan($tanggal, $abo) : [],
-                'persediaanAkhirBulan' => $tanggal ? $dw->persediaanAkhirBulan((int) substr($tanggal, 0, 4), $abo) : [],
+                'persediaanBulanan' => $tanggal ? $dw->persediaanBulanan((int) substr($tanggal, 0, 4), $abo) : [],
+                'seringRendah' => $tanggal ? $dw->seringRendah((int) substr($tanggal, 0, 4), $abo) : null,
                 'ambangPrivasi' => AnalitikDw::AMBANG_PRIVASI,
                 'namaBulan' => self::BULAN,
             ]);

@@ -10,9 +10,6 @@
         ['name' => 'kode_kelurahan', 'label' => 'Kelurahan/Desa', 'placeholder' => 'Pilih kelurahan/desa'],
     ];
 @endphp
-@unless ($wilayah['wajib'])
-    <p class="form-hint">Opsional untuk sementara. Bila diisi, pilih sampai kelurahan/desa.</p>
-@endunless
 <div class="form-grid" data-wilayah-cascade data-url="{{ route('wilayah.anak') }}">
     @foreach ($tingkat as $i => $t)
         <div class="form-field">

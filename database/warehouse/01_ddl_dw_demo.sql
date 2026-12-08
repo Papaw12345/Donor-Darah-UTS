@@ -1,5 +1,6 @@
 -- DW DEMO (DATA SINTETIS/DEMO) — J3 + revisi 1 (E1/E2) + revisi 2 (E3 hash) + revisi 3 (cakupan wilayah).
--- Hanya untuk instance TEST 127.0.0.1:3307. F2 (Arus Unit) BELUM diimplementasikan (dinyatakan terbuka).
+-- Hanya untuk instance TEST 127.0.0.1:3307. Revisi 4 (A1): fact_penyumbangan diganti fact_unit_darah; F1 + penyebab tidak lolos seleksi.
+-- Tiap fact tepat 3 dimensi: F1 waktu/wilayah/profil, F2 waktu/komponen/golongan, F3 waktu/komponen/golongan.
 -- Idempoten untuk penyiapan ulang: DROP lalu CREATE skema DEMO (tidak menyentuh udd_g2_test / database lain).
 DROP DATABASE IF EXISTS udd_dw_demo;
 DROP DATABASE IF EXISTS udd_dw_demo_kunci;
@@ -10,7 +11,7 @@ USE udd_dw_demo;
 CREATE TABLE dim_waktu (
   sk_waktu INT PRIMARY KEY, tanggal DATE NOT NULL UNIQUE,
   tahun SMALLINT NOT NULL, kuartal CHAR(2) NOT NULL, kuartal_no TINYINT NOT NULL, bulan_no TINYINT NOT NULL,
-  bulan_nama VARCHAR(12) NOT NULL, hari_dalam_minggu VARCHAR(10) NOT NULL, is_akhir_pekan TINYINT NOT NULL);
+  bulan_nama VARCHAR(12) NOT NULL);
 
 CREATE TABLE dim_wilayah (
   sk_wilayah INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -45,18 +46,27 @@ CREATE TABLE fact_pelayanan_donor (
   dihentikan_praseleksi TINYINT NOT NULL, ditahan_tinjauan TINYINT NOT NULL,
   checkin TINYINT NOT NULL, diseleksi TINYINT NOT NULL, seleksi_layak TINYINT NOT NULL,
   penyumbangan_berhasil TINYINT NOT NULL, penyumbangan_gagal TINYINT NOT NULL, volume_ml_berhasil INT NOT NULL,
+  -- penyebab tidak lolos seleksi (Permenkes 91/2015 Lampiran hlm. 53 butir F), diturunkan ETL dari hasil pemeriksaan
+  seleksi_ditunda TINYINT NOT NULL, seleksi_ditolak TINYINT NOT NULL,
+  sebab_hb TINYINT NOT NULL, sebab_tekanan_darah TINYINT NOT NULL, sebab_berat_badan TINYINT NOT NULL, sebab_lain TINYINT NOT NULL,
   hash_baris CHAR(64) NOT NULL,
   KEY (sk_waktu), KEY (sk_wilayah), KEY (sk_profil),
   FOREIGN KEY (sk_waktu) REFERENCES dim_waktu(sk_waktu), FOREIGN KEY (sk_wilayah) REFERENCES dim_wilayah(sk_wilayah),
   FOREIGN KEY (sk_profil) REFERENCES dim_profil(sk_profil));
 
-CREATE TABLE fact_penyumbangan (
-  id_penyumbangan BIGINT PRIMARY KEY, sk_waktu INT NOT NULL, sk_golongan INT NOT NULL, sk_profil INT NOT NULL,
-  kunci_pendonor_berhasil CHAR(36) NULL, kunci_pendonor_l_berhasil CHAR(36) NULL, kunci_pendonor_p_berhasil CHAR(36) NULL,
-  berhasil TINYINT NOT NULL, gagal TINYINT NOT NULL, volume_ml_berhasil INT NOT NULL,
-  KEY (sk_waktu), KEY (sk_golongan),
-  FOREIGN KEY (sk_waktu) REFERENCES dim_waktu(sk_waktu), FOREIGN KEY (sk_golongan) REFERENCES dim_golongan(sk_golongan),
-  FOREIGN KEY (sk_profil) REFERENCES dim_profil(sk_profil));
+-- F2: grain 1 unit komponen darah; waktu = tanggal pembuatan unit. Status dinilai pada tanggal_acuan (tanggal data diperbarui).
+-- Tepat satu dari lima status bernilai 1 per baris: menunggu_pelulusan, ditolak_pelulusan, didistribusikan, kedaluwarsa, tersedia.
+CREATE TABLE fact_unit_darah (
+  id_unit BIGINT PRIMARY KEY, sk_waktu INT NOT NULL, sk_komponen INT NOT NULL, sk_golongan INT NOT NULL,
+  status_unit VARCHAR(24) NOT NULL, tanggal_acuan DATE NOT NULL,
+  jumlah_unit TINYINT NOT NULL, menunggu_pelulusan TINYINT NOT NULL, lulus_pelulusan TINYINT NOT NULL, ditolak_pelulusan TINYINT NOT NULL,
+  didistribusikan TINYINT NOT NULL, kedaluwarsa TINYINT NOT NULL, tersedia TINYINT NOT NULL,
+  hari_sampai_distribusi INT NULL,
+  kunci_pendonor CHAR(36) NOT NULL, -- A12: pseudonim untuk jumlah orang per golongan, bukan dimensi
+  KEY (sk_waktu), KEY (sk_komponen), KEY (sk_golongan),
+  CHECK (menunggu_pelulusan + ditolak_pelulusan + didistribusikan + kedaluwarsa + tersedia = 1),
+  FOREIGN KEY (sk_waktu) REFERENCES dim_waktu(sk_waktu), FOREIGN KEY (sk_komponen) REFERENCES dim_komponen(sk_komponen),
+  FOREIGN KEY (sk_golongan) REFERENCES dim_golongan(sk_golongan));
 
 CREATE TABLE fact_persediaan_harian (
   sk_waktu INT NOT NULL, sk_komponen INT NOT NULL, sk_golongan INT NOT NULL,
@@ -70,12 +80,13 @@ CREATE TABLE fact_persediaan_harian (
 
 -- Tabel kontrol (bukan fakta/dimensi)
 CREATE TABLE etl_run (id BIGINT AUTO_INCREMENT PRIMARY KEY, job VARCHAR(60) NOT NULL, selesai DATETIME NOT NULL, status VARCHAR(12) NOT NULL,
-  n_f1 INT NOT NULL, n_f4 INT NOT NULL, n_f3 INT NOT NULL, catatan VARCHAR(255) NOT NULL);
+  n_f1 INT NOT NULL, n_f2 INT NOT NULL, n_f3 INT NOT NULL, catatan VARCHAR(255) NOT NULL);
 CREATE TABLE etl_parameter (nama VARCHAR(40) PRIMARY KEY, nilai VARCHAR(40) NOT NULL, keterangan VARCHAR(200) NOT NULL);
 INSERT INTO etl_parameter VALUES
  ('kode_kabkota_fokus', '35.78', 'KANDIDAT fokus analitik Kota Surabaya; belum keputusan resmi pemilik (K-W1)'),
  ('f3_awal', '2024-01-01', 'awal rekonstruksi F3 (REKONSTRUKSI_MODEL)'),
- ('f3_akhir', '2026-11-28', 'akhir rekonstruksi F3; tidak ada SNAPSHOT_TEREKAM pada demo');
+ ('f3_akhir', '2026-12-07', 'akhir rekonstruksi F3; tidak ada SNAPSHOT_TEREKAM pada demo'),
+ ('tgl_acuan', '2026-12-07', 'tanggal acuan status unit F2 (kedaluwarsa = TERSEDIA dan tanggal_kedaluwarsa < tanggal ini)');
 
 USE udd_dw_demo_kunci;
 CREATE TABLE peta_pendonor (id_pendonor BIGINT PRIMARY KEY, kunci_pendonor CHAR(36) NOT NULL UNIQUE, dibuat_pada DATETIME NOT NULL);

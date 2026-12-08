@@ -1,0 +1,37 @@
+Bukti revisi D2: tahapan pendaftaran digabung dengan hasil akhir
+Tanggal: 8 Desember 2026. Instance: TEST 127.0.0.1:3307. DATA SINTETIS.
+Sumber: chat kelompok CB baris 1528 ("yang tabel plg atas jadikan 1 dengan bar chart plg atas"), 1538 ("breakdown hasil akhir
+pendaftaran masukkan ke dalam tahapan pendaftaran, jangan dipisah"), 1541 ("tahap kedua seleksi dihapus aja sepertinya. cari referensi SOP").
+Aturan: Permenkes 91/2015 hlm. 53 (E Registrasi, F Pemeriksaan Pendonor: kuesioner, wawancara, denyut nadi, tekanan darah, Hb
+sebagai satu pemeriksaan kepatutan) dan hlm. 54 (G Penolakan: ditolak sementara atau permanen).
+
+Perubahan: resources/views/admin/analitik.blade.php
+  - grafik "Tahapan pelayanan" (5 batang) dan tabel "Hasil akhir pendaftaran" diganti satu grafik "Tahapan pendaftaran donor darah"
+  - 4 tahap: Pendaftaran -> Hadir (check-in) -> Lolos seleksi -> Donor berhasil; di bawah tiap tahap, pendaftaran yang berhenti
+  - batang "Menjalani seleksi" dihapus: angkanya selalu sama dengan check-in (SQL di bawah: hadir 1045 = seleksi 1045)
+  - tabel isi sama dalam <details> untuk pembaca layar
+Query tidak berubah (AnalitikDw::pelayanan).
+
+SQL DW (semua tahun):
+  SELECT SUM(jumlah_pemesanan), SUM(checkin), SUM(diseleksi), SUM(seleksi_layak), SUM(penyumbangan_berhasil), SUM(penyumbangan_gagal),
+         SUM(dihentikan_praseleksi), SUM(tidak_hadir), SUM(dibatalkan) FROM udd_dw_demo.fact_pelayanan_donor
+  -> 1278, 1045, 1045, 900, 855, 45, 45, 80, 100; masih terjadwal = 1278 - 1045 - 45 - 80 - 100 = 8
+
+Halaman /admin/analitik (semua tahun), tabel tahapan dibaca dari DOM:
+  Pendaftaran | 1.278 | 100,0%
+  berhenti: Dibatalkan | 100 | 7,8%
+  berhenti: Tidak hadir | 80 | 6,3%
+  berhenti: Dihentikan pada praseleksi kuesioner | 45 | 3,5%
+  berhenti: Masih terjadwal (jadwal belum selesai) | 8 | 0,6%
+  Hadir (check-in) | 1.045 | 81,8%
+  berhenti: Tidak lolos seleksi (ditunda atau ditolak) | 145 | 11,3%
+  Lolos seleksi | 900 | 70,4%
+  berhenti: Gagal saat pengambilan | 45 | 3,5%
+  Donor berhasil | 855 | 66,9%
+  Teks "Menjalani seleksi" dan "Hasil akhir pendaftaran" tidak ada di halaman.
+Hasil: 10 angka halaman sama dengan SQL.
+
+Test: AdminAnalitikDwTest (assertSeeInOrder urutan tahap, rincian, angka 34/30/29/28; assertDontSee teks lama) diubah dulu -> gagal
+-> blade diubah -> lulus 17/17.
+PHPUnit SQLite: 528 test, 526 passed, 2 skipped, exit 0.
+PHPUnit MySQL (phpunit.mysql-g2.xml): 528 test, 528 passed, exit 0.

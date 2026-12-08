@@ -137,7 +137,7 @@ class Phase7ABCCompletionTest extends TestCase
         $pendonor = $this->createPendonor();
         $earliestDate = $this->createBooking(
             $pendonor,
-            $this->createSchedule(['tanggal' => '2026-09-18', 'jam_mulai' => '10:00']),
+            $this->createSchedule(['tanggal' => '2026-09-18', 'jam_mulai' => '10:00', 'jam_selesai' => '12:00']),
             waktuPemesanan: '2026-09-10 10:00:00'
         );
         $earliestTime = $this->createBooking(
@@ -183,12 +183,12 @@ class Phase7ABCCompletionTest extends TestCase
         $this->actingAs($pendonor->akun)
             ->get(route('pendonor.home'))
             ->assertOk()
-            ->assertSee('Agenda Donor')
-            ->assertSee('Belum ada agenda donor aktif.')
-            ->assertSee('Lihat Agenda Donor Saya')
+            ->assertSee('Pendaftaran Donor')
+            ->assertSee('Belum ada pendaftaran donor aktif.')
+            ->assertSee('Lihat Pendaftaran Donor Saya')
             ->assertSee(route('pendonor.pemesanan.index'), false)
             ->assertDontSee('Daftar pada Jadwal Ini')
-            ->assertDontSee('Batalkan Agenda Donor')
+            ->assertDontSee('Batalkan Pendaftaran Donor')
             ->assertDontSee('Isi Kuesioner')
             ->assertDontSee('Buat Kode Check-in')
             ->assertDontSee('/kuesioner', false)

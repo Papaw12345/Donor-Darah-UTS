@@ -218,7 +218,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             $this->actingAs($petugas->akun)
                 ->get(route('petugas.seleksi.show', $booking))
                 ->assertStatus(409)
-                ->assertSee('Status pemesanan tidak sesuai');
+                ->assertSee('Status pendaftaran tidak sesuai');
 
             $this->actingAs($petugas->akun)
                 ->post(route('petugas.seleksi.store', $booking), $this->validPayload())
@@ -259,7 +259,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
         $this->actingAs($petugas->akun)
             ->get(route('petugas.seleksi.show', $missingQuestionnaire))
             ->assertStatus(409)
-            ->assertSee('kuesioner pradonasi belum tersedia');
+            ->assertSee('kuesioner donor belum tersedia');
         $this->actingAs($petugas->akun)
             ->post(route('petugas.seleksi.store', $missingQuestionnaire), $this->validPayload())
             ->assertStatus(409);
@@ -297,7 +297,6 @@ class Phase8DSeleksiPetugasTest extends TestCase
                 'denyut_nadi',
                 'suhu_tubuh',
                 'kadar_hb',
-                'hasil_pemeriksaan_kesehatan',
                 'keputusan_seleksi',
             ]);
 
@@ -629,7 +628,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             ->assertSee('Seleksi Donor')
             ->assertDontSee('Lihat Seleksi')
             ->assertDontSee('name="berat_badan"', false)
-            ->assertDontSee('Catat Penyumbangan')
+            ->assertDontSee('Catat Pengambilan Darah')
             ->assertDontSee('Kelola Unit')
             ->assertDontSee('/petugas/penyumbangan/', false);
 
@@ -640,7 +639,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             ->assertOk()
             ->assertSee(route('petugas.kuesioner.show', $booking), false)
             ->assertSee('Kembali ke Kuesioner')
-            ->assertDontSee('Catat Penyumbangan')
+            ->assertDontSee('Catat Pengambilan Darah')
             ->assertDontSee('BERHASIL')
             ->assertDontSee('GAGAL')
             ->assertDontSee('Kelola Unit')
@@ -662,7 +661,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             ->assertSee(route('petugas.seleksi.show', $booking), false)
             ->assertSee('Lihat Seleksi')
             ->assertDontSee('Simpan Seleksi')
-            ->assertDontSee('Catat Penyumbangan');
+            ->assertDontSee('Catat Pengambilan Darah');
 
         $this->assertSame(1, substr_count($questionnaireAfter->getContent(), '<form'));
 
@@ -671,7 +670,7 @@ class Phase8DSeleksiPetugasTest extends TestCase
             ->assertOk()
             ->assertSee('Seleksi Tersimpan')
             ->assertDontSee('Simpan Seleksi')
-            ->assertDontSee('Catat Penyumbangan');
+            ->assertDontSee('Catat Pengambilan Darah');
 
         $this->assertSame(1, substr_count($existingPage->getContent(), '<form'));
         $this->assertNoDownstreamRows();

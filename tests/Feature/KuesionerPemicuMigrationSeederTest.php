@@ -37,8 +37,8 @@ class KuesionerPemicuMigrationSeederTest extends TestCase
         $answered = PertanyaanKuesioner::query()->where('urutan', 30)->firstOrFail();
         $unanswered = PertanyaanKuesioner::query()->where('urutan', 31)->firstOrFail();
         // Simulasi data tersimpan yang konteks waktunya berbeda dari seeder (mis. riwayat redaksi lama).
-        $answered->update(['kategori' => 'Tahun 1977 hingga sekarang']);
-        $unanswered->update(['kategori' => 'Tahun 1977 hingga sekarang']);
+        $answered->update(['kategori' => 'Tahun 1997 hingga sekarang']);
+        $unanswered->update(['kategori' => 'Tahun 1997 hingga sekarang']);
         $this->answer($answered);
         $before = PertanyaanKuesioner::query()->orderBy('id_pertanyaan')->get()->map->getAttributes()->all();
 
@@ -53,8 +53,8 @@ class KuesionerPemicuMigrationSeederTest extends TestCase
 
         $answered->jawabanKuesioner()->delete();
         $this->seed(PertanyaanKuesionerSeeder::class);
-        $this->assertSame('Tahun 1997 hingga sekarang', $answered->fresh()->kategori);
-        $this->assertSame('Tahun 1997 hingga sekarang', $unanswered->fresh()->kategori);
+        $this->assertSame('Tahun 1977 hingga sekarang', $answered->fresh()->kategori);
+        $this->assertSame('Tahun 1977 hingga sekarang', $unanswered->fresh()->kategori);
     }
 
     public function test_seeder_does_not_deactivate_or_change_admin_questions(): void

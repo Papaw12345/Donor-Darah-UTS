@@ -26,10 +26,10 @@ Perubahan tampilan + aturan penyajian wilayah (tanpa perubahan query KPI, ETL, d
 
 | Uji | Hasil | Exit | Log |
 |---|---|---|---|
-| TDD | 5 test baru (bagian atas ringkas + penanda data sintetis dari metadata, rincian lengkap, gerbang server, persediaan tanpa `*`, tanpa identitas pendonor); yang menguji perilaku baru RED lalu GREEN; `AdminAnalitikDwTest` 15/15 | 0 | - |
+| TDD | 5 test baru (bagian atas ringkas + penanda data sintetis dari metadata, rincian lengkap, gerbang server, persediaan tanpa `*`, tanpa identitas pendonor, teks tanpa titik koma/kutip/badge) + 1 test form registrasi tanpa catatan sementara; yang menguji perilaku baru RED lalu GREEN; `AdminAnalitikDwTest` 16/16 | 0 | - |
 | Uji mutasi gerbang rincian lengkap | menghapus gerbang konfigurasi, gerbang data sintetis, atau gerbang production masing-masing membuat test merah | - | - |
-| PHPUnit SQLite | 497 test: 496 lulus, 1 skip (khusus MySQL) | 0 | `01_phpunit_sqlite.txt` (ringkasan satu baris) |
-| PHPUnit MySQL TEST | 497/497 | 0 | `02_phpunit_mysql.txt` (ringkasan satu baris) |
+| PHPUnit SQLite | 499 test: 498 lulus, 1 skip (khusus MySQL) | 0 | `01_phpunit_sqlite.txt` (ringkasan satu baris) |
+| PHPUnit MySQL TEST | 499/499 | 0 | `02_phpunit_mysql.txt` (ringkasan satu baris) |
 | E2E normal sebelum / sesudah | 54/54 / 57/57 (cek baru: penanda "Data sintetis · Diperbarui", tanpa identitas pendonor, tanpa panel teknis, kecamatan tanpa baris digabung, kelurahan Rungkut lengkap = 45, persediaan tanpa `*`) | 0 | `03_e2e_sebelum.txt`, `04_e2e_sesudah.txt` |
 | Angka tampil sebelum vs sesudah (9 halaman/filter) | KPI, hasil pelayanan, persediaan identik; baris wilayah lama identik; selisih 0. Baris "3 kecamatan lain (digabung)" 27/9/19 kini Wiyung 9/4/6, Bulak 17/4/13, Sambikerep 1/1/0 | 0 | `05_banding_angka_sebelum_sesudah.txt` |
 | Angka kelurahan Rungkut vs SQL DW independen | 6 baris identik | 0 | `06_sql_dw_kelurahan_rungkut.txt` |
@@ -81,6 +81,8 @@ Dijalankan dari `C:\Users\fawwaz\UAS_BASDAT_INTEGRASI_REPO` (HEAD `ed9515b` + pe
 | Cold start dari semua layanan TEST mati | tanpa crash recovery; E2E 54/54; JPivot 7/7 | 0 | `15_coldstart_e2e_normal.txt`, `16_coldstart_jpivot.txt` |
 | Audit artefak di HEAD | semua kategori ada; 5 dimensi + 3 fakta; tidak ada `.env`/`.cnf`/dump/datadir/`vendor` terlacak | - | `17_audit_artefak.txt` |
 | Generator sintetis | determinisme 13 CSV identik; unit test sebelum perbaikan path 22 jalan, 4 skip; sesudah 22 jalan, 0 skip, 0 gagal | 0 | `18_*`, `19_*`, `23_generator_path_final.txt` |
+
+Catatan 8 Desember 2026: hasil di tabel ini dicatat pada staging 29 November. Sejak keputusan A1, cube "Penyumbangan" tidak ada lagi di schema (`olap/mondrian/udd_dw_demo.xml` hanya berisi Pelayanan Donor, Unit Darah, Persediaan Harian), sehingga `jpivot_penyumbangan.py` tidak berlaku. `e2e_analisis_v2.py` dan `jpivot_bukti_v2.py` sudah diperbarui ke revisi D1–D11 dan A12, lalu dijalankan ulang pada 8 Desember 2026: E2E normal 62 PASS / 0 FAIL, E2E warehouse mati 10 PASS / 0 FAIL, JPivot 7 PASS / 0 FAIL, semuanya exit 0. Bukti: `docs/uas/evidence/ui_dashboard_final/16_e2e_jpivot_d1_d11.txt`.
 
 ### Perbaikan yang ditemukan oleh regresi worktree
 1. Unit test generator mode wilayah resmi di-skip diam-diam karena path CSV runtime lama; kini memakai `database/data/wilayah/kandidat_wilayah_final.csv` (cadangan: tata letak runtime).

@@ -23,8 +23,8 @@ def login(page, email, sandi):
     page.wait_for_load_state('networkidle')
 
 def kpi(page, label):
-    item = page.locator('div.dashboard-summary-item', has=page.locator('dt', has_text=label))
-    return item.locator('dd').inner_text().strip() if item.count() == 1 else f'<{item.count()} kartu>'
+    item = page.locator('div.dashboard-summary-item', has=page.locator('dt', has_text=re.compile('^' + re.escape(label) + '$')))
+    return item.locator('dd.summary-value').inner_text().strip() if item.count() == 1 else f'<{item.count()} kartu>'
 
 def baris(page, sel, teks):
     return page.locator(f'{sel} tbody tr', has_text=teks).first.inner_text()
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     page = b.new_context(viewport={'width': 1280, 'height': 900}).new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    login(page, 'sintetis.admin@contoh.test', pw['ADMIN'])
+    login(page, 'admin@udd.test', pw['ADMIN'])
     cek('ADMIN login -> /admin', page.url.rstrip('/').endswith('/admin'))
     cek('navigasi ADMIN memuat "Analisis Donor"', page.locator('a.nav-link', has_text='Analisis Donor').count() == 1)
     st = ke(page, '/admin/analitik')
@@ -57,55 +57,76 @@ with sync_playwright() as p:
         cek('judul Analisis Donor', page.locator('h1').inner_text().strip() == 'Analisis Donor')
         body = page.inner_text('body')
         cek('bagian atas ringkas: tanpa panel teknis', not any(x in body for x in ['Informasi teknis', 'Pembaruan Data Analisis', 'bukan data pendonor nyata', 'baca-saja']))
-        cek('penanda data sintetis + waktu pembaruan tampil', page.locator('.analisis-meta').inner_text().strip().startswith('Data sintetis · Diperbarui '))
+        cek('penanda data sintetis + waktu pembaruan tampil', page.locator('.analisis-meta').inner_text().strip().startswith('Data sintetis, diperbarui '))
         cek('tanpa identitas pendonor di halaman (NIK 16 digit / email pendonor)', not re.search(r'\b\d{16}\b|sintetis\.p\d{5}@', html))
-        harap = {'Pendaftaran jadwal donor': '1.266', 'Pendonor yang mendaftar jadwal': '408', 'Tingkat kehadiran pendonor': '82,0%',
-                 'berakhir dengan donor berhasil': '65,6%', 'Jumlah donor berhasil': '831', 'Pendonor yang berhasil mendonor': '357',
-                 'Total volume darah': '331.450', 'Donor gagal saat pengambilan': '46'}
+        # angka pembanding = SQL DW (docs/uas/evidence/ui_dashboard_final/11-15_*.txt), revisi D1-D11 8 Desember 2026
+        harap = {'Total pendaftaran donor darah': '1.278', 'Total pendonor': '411', 'Tingkat kehadiran': '81,8%',
+                 'Tingkat donor berhasil': '66,9%', 'Unit darah dibuat': '1.708', 'Didistribusikan': '82,9%',
+                 'Belum didistribusikan': '74'}
         for label, nilai in harap.items():
             v = kpi(page, label)
             cek(f'kartu "{label}" = {nilai} (tampil {v})', v == nilai)
-        cek('hasil akhir pendaftaran: total 1.266', '1.266' in baris(page, 'section:has(#pelayanan) table', 'Total pendaftaran'))
-        cek('grafik tahapan pelayanan ada (5 batang)', page.locator('section:has(#pelayanan) svg[aria-label*="tahapan"] rect').count() == 5)
-        cek('tren per tahun saat semua tahun', page.get_by_text('Tren pendaftaran dan kehadiran per tahun').is_visible())
+        tahap = page.locator('[aria-label*="tahapan pendaftaran"] .batang')
+        cek('D2 tahapan pendaftaran: 4 tahap + 6 rincian berhenti = 10 batang', tahap.count() == 10)
+        cek('D2 tanpa batang "Menjalani seleksi" dan tanpa tabel hasil akhir terpisah', 'Menjalani seleksi' not in body and 'Hasil akhir pendaftaran' not in body)
+        cek('D2 tahap Pendaftaran 1.278 (100,0%), tanpa tabel tahapan yang mengulang grafik', '1.278 (100,0%)' in page.locator('[aria-label*="tahapan pendaftaran"] .batang-baris').first.inner_text() and 'Tabel tahapan' not in body)
+        angka = lambda: page.locator('svg[aria-label*="pendaftaran donor darah per"] .angka-batang').all_text_contents()
+        cek(f'D4 per tahun 452/396/430 (tampil {angka()})', angka() == ['452', '396', '430'])
+        cek('D5 kelompok 1-5 kali = 354 (legenda grafik)', '354' in page.locator('.viz-legend span', has_text='1-5 kali').first.inner_text())
+        cek('D9 golongan O+ = 136 pendonor', page.locator('[aria-label*="pendonor per golongan"] .batang-baris[title^="Golongan O+: 136 pendonor"]').count() == 1)
+        d11 = page.locator('table.matriks-hari')
+        cek('D11 matriks 26 pasangan berangka + 6 tanpa jumlah minimum', d11.locator('td[style]').count() == 26 and d11.locator('td.sel-kosong').count() == 6)
+        cek('D11 judul pertanyaan dan pembagi hari tercatat', 'Darah yang paling sering hampir habis' in body and 'hari tercatat' in body and 'persen' not in d11.inner_text())
+        cek('D11 tanda - dijelaskan: tidak pernah didistribusikan (data sintetis)', '– tidak pernah didistribusikan, kebutuhannya tidak bisa dihitung' in body and 'belum ditetapkan' not in body)
         page.screenshot(path=str(OUT / 'F01_analisis_semua_tahun.png'), full_page=True)
+        # tata letak ponsel: halaman tidak lebih lebar dari layar (grafik SVG dan tabel boleh digeser di wadahnya sendiri)
+        page.set_viewport_size({'width': 390, 'height': 844}); page.reload(); page.wait_for_load_state('networkidle')
+        lebar = page.evaluate('document.documentElement.scrollWidth')
+        cek(f'ponsel 390 px: halaman tidak melebar (scrollWidth {lebar})', lebar <= 390)
+        page.screenshot(path=str(OUT / 'F08_ponsel_390.png'), full_page=True)
+        page.set_viewport_size({'width': 1280, 'height': 900}); page.reload(); page.wait_for_load_state('networkidle')
 
-        ke(page, '/admin/analitik?tahun=2025')
-        cek('tahun 2025: pendaftaran 389', kpi(page, 'Pendaftaran jadwal donor') == '389')
-        cek('tahun 2025: judul tren per bulan 2025', page.get_by_text('Tren pendaftaran dan kehadiran per bulan, tahun 2025').is_visible())
+        # D4 drill-down: klik label tahun 2025 di grafik, lalu roll-up lewat tombol kembali
+        page.locator('svg[aria-label*="pendaftaran donor darah per tahun"] a', has_text='2025').click(); page.wait_for_load_state('networkidle')
+        cek('D4 drill-down 2025: URL tahun=2025', 'tahun=2025' in page.url)
+        cek('D4 judul per bulan 2025', page.locator('#tren').inner_text().strip() == 'Pendaftaran donor darah per bulan, tahun 2025')
+        cek(f'D4 Januari-Maret 2025 = 43/29/20 (tampil {angka()[:3]})', angka()[:3] == ['43', '29', '20'])
+        cek('tahun 2025: total pendaftaran 396', kpi(page, 'Total pendaftaran donor darah') == '396')
         page.screenshot(path=str(OUT / 'F02_filter_tahun_2025.png'), full_page=True)
-        page.select_option('#abo', 'O'); page.click('section:has(#filter) button[type=submit]'); page.wait_for_load_state('networkidle')
-        cek('golongan O 2025: donor berhasil 100', kpi(page, 'Jumlah donor berhasil') == '100')
-        cek('golongan O 2025: volume 39.400', kpi(page, 'Total volume darah') == '39.400')
-        cek('golongan O 2025: pendonor berhasil 75', kpi(page, 'Pendonor yang berhasil mendonor') == '75')
-        cek('golongan tidak mengubah pelayanan (tetap 389)', kpi(page, 'Pendaftaran jadwal donor') == '389')
+        page.get_by_role('link', name='Kembali ke per tahun').click(); page.wait_for_load_state('networkidle')
+        cek('D4 roll-up: kembali ke per tahun', page.locator('#tren').inner_text().strip() == 'Pendaftaran donor darah per tahun' and 'tahun=' not in page.url)
+        ke(page, '/admin/analitik?tahun=2025')
+        page.select_option('#abo', 'O'); page.click('.kepala-analisis button[type=submit]'); page.wait_for_load_state('networkidle')
+        cek('golongan O 2025: unit darah dibuat 205', kpi(page, 'Unit darah dibuat') == '205')
+        cek('golongan O 2025: didistribusikan 87,8%', kpi(page, 'Didistribusikan') == '87,8%')
+        cek('golongan tidak mengubah pelayanan (tetap 396)', kpi(page, 'Total pendaftaran donor darah') == '396')
         page.screenshot(path=str(OUT / 'F03_filter_2025_golongan_O.png'), full_page=True)
 
         ke(page, '/admin/analitik')
         dom = 'section:has(#domisili)'
         t = page.locator(f'{dom} table').inner_text()
-        cek('sebaran: 799 / 339 / 128', all(x in t for x in ['799', '339', '128']))
+        cek('sebaran: 790 / 331 / 157', all(x in t for x in ['790', '331', '157']))
         page.locator(f'{dom} tbody tr', has_text='kota fokus').get_by_role('link').click(); page.wait_for_load_state('networkidle')
         cek('rincian kota fokus -> Kota Surabaya', 'Kota Surabaya' in page.locator(f'{dom} table').inner_text())
         page.locator(f'{dom} tbody tr', has_text='Kota Surabaya').get_by_role('link').click(); page.wait_for_load_state('networkidle')
-        cek('rincian kecamatan: Rungkut 45', re.search(r'Rungkut\s+45\b', page.locator(f'{dom} table').inner_text()) is not None)
+        cek('rincian kecamatan: Rungkut 36', re.search(r'Rungkut\s+36\b', page.locator(f'{dom} table').inner_text()) is not None)
         cek('jalur wilayah menampilkan Kota Surabaya', 'Kota Surabaya' in page.locator('nav.jalur-wilayah').inner_text())
         cek('kecamatan Kota Surabaya tampil sendiri-sendiri (tanpa baris digabung)', 'digabung' not in page.locator(f'{dom} table').inner_text())
         page.locator(dom).screenshot(path=str(OUT / 'F04_rincian_kecamatan.png'))
         page.locator(f'{dom} tbody tr', has_text='Rungkut').first.get_by_role('link').click(); page.wait_for_load_state('networkidle')
         sel = [r.locator('td').all_inner_texts() for r in page.locator(f'{dom} tbody tr').all()]
         daftar = sum(int(c[1].replace('.', '')) for c in sel)
-        cek(f'rincian kelurahan Rungkut lengkap: {len(sel)} kelurahan, jumlah pendaftaran {daftar} = 45, tanpa baris digabung',
-            len(sel) > 1 and daftar == 45 and not any('digabung' in c[0] for c in sel))
+        cek(f'rincian kelurahan Rungkut lengkap: {len(sel)} kelurahan, jumlah pendaftaran {daftar} = 36, tanpa baris digabung',
+            len(sel) > 1 and daftar == 36 and not any('digabung' in c[0] for c in sel))
         page.locator(dom).screenshot(path=str(OUT / 'F05_rincian_kelurahan_rungkut.png'))
         page.get_by_role('link', name='Kembali ke tingkat sebelumnya').click(); page.wait_for_load_state('networkidle')
         cek('kembali ke tingkat kecamatan', 'level=kecamatan' in page.url)
 
         ke(page, '/admin/analitik?tanggal=2026-10-31')
         per = 'section:has(#persediaan)'
-        cek('persediaan FFP 2026-10-31 = 49', re.search(r'\t49\t', baris(page, f'{per} table', 'FFP')) is not None)
+        cek('persediaan FFP 2026-10-31 = 34', re.search(r'\t34\t', baris(page, f'{per} table', 'FFP')) is not None)
         cek('angka persediaan tanpa tanda *', re.search(r'\d\*', page.locator(f'{per} table').first.inner_text()) is None)
-        cek('keterangan dihitung dari riwayat unit', 'bukan hasil pencatatan stok harian secara langsung' in page.locator(per).inner_text())
+        cek('keterangan dihitung dari riwayat unit', 'dihitung ulang dari riwayat unit darah' in page.locator(per).inner_text())
         page.locator(per).screenshot(path=str(OUT / 'F06_persediaan_2026-10-31.png'))
         ke(page, '/admin/analitik?tanggal=2023-06-01')
         cek('tanggal tanpa data persediaan: dijelaskan, bukan nol', page.get_by_text('Data persediaan untuk tanggal ini tidak tersedia').is_visible())
@@ -134,12 +155,12 @@ with sync_playwright() as p:
 
         # peran lain
         pg = b.new_context().new_page()
-        login(pg, 'sintetis.petugas01@contoh.test', pw['PETUGAS'])
+        login(pg, 'petugas1@udd.test', pw['PETUGAS'])
         cek('PETUGAS /admin/analitik = 403', ke(pg, '/admin/analitik') == 403)
         for url in ['/petugas', '/petugas/persediaan', '/petugas/persediaan-rendah']:
             cek(f'PETUGAS {url} = 200', ke(pg, url) == 200)
         pd = b.new_context().new_page()
-        login(pd, sys.argv[4] if len(sys.argv) > 4 else 'sintetis.p00001@contoh.test', pw['PENDONOR'])
+        login(pd, sys.argv[4] if len(sys.argv) > 4 else 'pendonor@udd.test', pw['PENDONOR'])
         cek('PENDONOR /admin/analitik = 403', ke(pd, '/admin/analitik') == 403)
         for url in ['/pendonor', '/pendonor/jadwal', '/pendonor/riwayat']:
             cek(f'PENDONOR {url} = 200', ke(pd, url) == 200)

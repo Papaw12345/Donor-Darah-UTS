@@ -1,0 +1,47 @@
+D6 Profil Pendaftar per kelompok umur 5 tahunan dan jenis kelamin (F1 fact_pelayanan_donor x dim_profil), keputusan pemilik 8 Desember 2026
+Data sintetis, MySQL TEST 127.0.0.1:3307. Tidak ada perubahan tabel, ETL, atau cube.
+
+1. Sumber
+- CB 1257: kelompok umur harus ada dasarnya; tujuan evaluasi umur yang kurang untuk sosialisasi. CB 1463: jelaskan alasan interval.
+- Permenkes 91/2015 hlm. 56: usia minimal 17 tahun; pendonor baru >60 tahun dan pendonor ulang >65 tahun perlu pertimbangan medis khusus.
+- BPS Kota Surabaya menyajikan penduduk per kelompok umur lima tahunan dan jenis kelamin (halaman tabel BPS, dilihat dari hasil pencarian).
+- Kelompok lebar 10 tahunan tidak ditampilkan (BELUM ADA SUMBER). Data 65+ tidak dikoreksi, diberi catatan.
+
+2. Test
+- RED: test_profil_pendaftar_per_kelompok_umur_5_tahunan_dan_jenis_kelamin gagal, "Undefined array key profil" (16 test lain di file lulus).
+- GREEN: AdminAnalitikDwTest 17 test lulus, 199 assertion.
+- SQLite penuh: 528 test, 526 lulus, 2 dilewati, 0 gagal. MySQL penuh: 528 test, 528 lulus, 0 gagal.
+
+3. Rekonsiliasi tahun 2025: SQL = tabel di /admin/analitik?tahun=2025 (22 baris x 4 ukuran sama)
+SQL:
+SELECT p.kelompok_5, p.jenis_kelamin, SUM(f.jumlah_pemesanan), COUNT(DISTINCT f.kunci_pendonor), SUM(f.penyumbangan_berhasil), SUM(f.seleksi_ditunda)
+FROM fact_pelayanan_donor f JOIN dim_waktu t USING(sk_waktu) JOIN dim_profil p USING(sk_profil) WHERE t.tahun=2025 GROUP BY p.urut_5,1,2;
+kelompok_5	jenis_kelamin	daftar	orang	berhasil	ditunda
+17-19	Laki-laki	22	14	17	1
+17-19	Perempuan	8	6	4	3
+20-24	Laki-laki	23	18	16	3
+20-24	Perempuan	20	12	11	3
+25-29	Laki-laki	25	16	15	3
+25-29	Perempuan	19	12	17	0
+30-34	Laki-laki	18	13	13	1
+30-34	Perempuan	23	14	15	1
+35-39	Laki-laki	23	13	11	6
+35-39	Perempuan	14	9	7	2
+40-44	Laki-laki	24	16	17	1
+40-44	Perempuan	17	11	14	2
+45-49	Laki-laki	20	17	15	3
+45-49	Perempuan	15	12	6	1
+50-54	Laki-laki	21	15	13	3
+50-54	Perempuan	18	14	11	3
+55-59	Laki-laki	12	10	9	1
+55-59	Perempuan	19	11	12	3
+60-64	Laki-laki	15	13	11	0
+60-64	Perempuan	12	9	10	1
+65+	Laki-laki	15	9	11	2
+65+	Perempuan	13	6	7	1
+
+MDX D5 (uji_demo_F.mdx, Mondrian 3.5 dan 3.14), 2025: 17-24 = 73, 17-19 = 30 (SQL 22+8), 20-24 = 43 (SQL 23+20).
+
+4. Pemeriksaan halaman
+- Judul "Profil Pendaftar menurut kelompok umur dan jenis kelamin, tahun 2025"; grafik batang 11 kelompok x 2 jenis kelamin dengan angka; tanda * pada 60-64 dan 65+.
+- Teks "25-34" (kelompok lebar) tidak muncul di halaman.

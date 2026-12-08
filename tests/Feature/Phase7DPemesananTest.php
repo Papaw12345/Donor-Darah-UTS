@@ -168,7 +168,7 @@ class Phase7DPemesananTest extends TestCase
         $this->actingAs($pendonor->akun)
             ->post(route('pendonor.pemesanan.store', $jadwal))
             ->assertRedirect(route('pendonor.pemesanan.index'))
-            ->assertSessionHas('success', 'Pendaftaran Donor berhasil. Agenda Donor Anda telah terbentuk.');
+            ->assertSessionHas('success', 'Pendaftaran donor berhasil.');
 
         $pemesanan = PemesananDonor::query()->sole();
 

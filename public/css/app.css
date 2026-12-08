@@ -1590,3 +1590,542 @@ img {
     overflow-wrap: normal;
     word-break: normal;
 }
+/* 13. Analisis Donor (admin/analitik): panel, grafik batang, catatan data */
+:root {
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #7a4fb5;
+    --grid: #e5d9da;
+    --grid-kuat: #cfc2c4;
+    --ink-2: #6e6264;
+}
+
+.kepala-analisis {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.analisis-meta {
+    margin: 0.4rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.analisis-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.analisis-filter .analisis-catatan {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+.lompat-bagian {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.95rem;
+}
+
+.bagian-analisis {
+    margin-top: 2.75rem;
+}
+
+.bagian-analisis [id] {
+    scroll-margin-top: 1rem;
+}
+
+.judul-bagian {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.lingkup {
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.viz-root .admin-summary {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    margin-top: 0;
+}
+
+.viz-root .summary-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.35;
+    text-transform: none;
+}
+
+.viz-root .summary-value {
+    margin-top: 0.35rem;
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.summary-sub {
+    margin: 0.3rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.panel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.panel {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    background: var(--color-surface);
+}
+
+.panel-lebar {
+    grid-column: 1 / -1;
+}
+
+.panel-atas {
+    margin-top: 1rem;
+}
+
+.panel h3,
+.panel h4 {
+    margin: 0 0 0.9rem;
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.judul-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.9rem;
+}
+
+.judul-panel h3 {
+    margin: 0;
+}
+
+.judul-kelompok {
+    margin: 1.75rem 0 0;
+    font-size: 1.05rem;
+}
+
+/* tabel di dalam panel: panel sudah berbingkai, tabel tidak memakai bingkai kedua */
+.panel .table-container {
+    border: 0;
+    border-radius: 0;
+}
+
+.viz-root .panel .data-table {
+    min-width: 0;
+}
+
+.viz-root .data-table th {
+    font-size: 0.85rem;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.viz-root .data-table th,
+.viz-root .data-table td {
+    padding: 0.6rem 0.75rem;
+    vertical-align: middle;
+}
+
+.viz-root .data-table .angka {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.viz-root .data-table thead th.angka {
+    white-space: normal;
+}
+
+.viz-root .data-table td.aksi,
+.tabel-persediaan th,
+.tabel-persediaan td {
+    white-space: nowrap;
+}
+
+.viz-root details summary {
+    margin-top: 0.9rem;
+    color: var(--color-primary);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.viz-root summary:focus-visible,
+.lompat-bagian a:focus-visible,
+.jalur-wilayah a:focus-visible,
+.viz-root .tautan-sumbu:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.analisis-catatan {
+    margin: 0.6rem 0 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.jalur-wilayah {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    margin: 0 0 0.9rem;
+    font-size: 0.9rem;
+}
+
+.jalur-wilayah .button {
+    margin-left: auto;
+}
+
+.stok-rendah {
+    color: var(--color-error);
+    font-weight: 700;
+    cursor: help;
+}
+
+.stok-tanpa-ambang {
+    border-bottom: 1px dotted var(--ink-2);
+    color: var(--ink-2);
+    cursor: help;
+}
+
+.tabel-persediaan abbr {
+    font-weight: 700;
+    text-decoration: none;
+    cursor: help;
+}
+
+.legenda-stok .stok-rendah,
+.legenda-stok .stok-tanpa-ambang {
+    cursor: default;
+}
+
+/* grafik batang horizontal (komponen x-grafik-batang): teks HTML tetap berukuran asli di layar sempit */
+.grafik-batang {
+    --lebar-label: 5.5rem;
+    --ruang-nilai: 7.5rem;
+    display: grid;
+    gap: 0.4rem;
+}
+
+.grafik-batang.label-lebar {
+    --lebar-label: 18rem;
+}
+
+.batang-baris {
+    display: grid;
+    grid-template-columns: var(--lebar-label) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 1.6rem;
+}
+
+.batang-label {
+    font-size: 0.9rem;
+    line-height: 1.25;
+    text-align: right;
+}
+
+.batang-label abbr {
+    text-decoration: none;
+}
+
+.batang-trek {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.batang {
+    flex: none;
+    width: max(2px, calc((100% - var(--ruang-nilai)) * var(--w)));
+    height: 1rem;
+    border-radius: 3px;
+    background: var(--c);
+}
+
+.batang-nilai {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.batang-tambahan {
+    margin-left: 0.3rem;
+    color: var(--color-muted);
+}
+
+.batang-kecil {
+    min-height: 1.25rem;
+}
+
+.batang-kecil .batang-label,
+.batang-kecil .batang-nilai {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.batang-kecil .batang {
+    height: 0.6rem;
+    opacity: 0.5;
+}
+
+.batang-berpasangan {
+    gap: 0.15rem;
+}
+
+.batang-berpasangan .batang-baris {
+    min-height: 1.15rem;
+}
+
+.batang-berpasangan .batang-baris:nth-child(odd):not(:first-child) {
+    margin-top: 0.45rem;
+}
+
+.batang-berpasangan .batang {
+    height: 0.7rem;
+}
+
+.grafik-tumpuk .tumpuk {
+    display: flex;
+    flex: none;
+    width: calc(100% - 5.5rem);
+    height: 1.1rem;
+    overflow: hidden;
+    border-radius: 3px;
+}
+
+.grafik-tumpuk .tumpuk > span {
+    flex-basis: 0;
+    min-width: 2px;
+    background: var(--c);
+}
+
+.viz-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin: 0 0 0.75rem;
+    color: var(--ink-2);
+    font-size: 0.85rem;
+}
+
+.viz-legend span::before {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 0.35rem;
+    border-radius: 2px;
+    background: var(--c);
+    content: "";
+}
+
+.viz-legend strong {
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.viz-legend-bawah {
+    margin: 0.9rem 0 0;
+}
+
+/* grafik SVG (batang vertikal): ukuran teks dalam satuan viewBox */
+.viz-scroll {
+    overflow-x: auto;
+}
+
+.viz-scroll svg {
+    display: block;
+    min-width: 360px;
+}
+
+.viz-kecil svg {
+    min-width: 420px;
+}
+
+.viz-root svg text {
+    fill: var(--ink-2);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.viz-root svg .angka-batang {
+    fill: var(--color-text);
+    font-weight: 600;
+}
+
+.viz-root .tautan-sumbu text {
+    fill: var(--color-primary);
+    text-decoration: underline;
+}
+
+.viz-root .tautan-sumbu:hover text {
+    fill: var(--color-primary-dark);
+}
+
+.viz-root svg .teks-status {
+    font-size: 12px;
+}
+
+.catatan-data {
+    margin-top: 2.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    background: var(--color-surface);
+}
+
+.viz-root .catatan-data > summary {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.catatan-isi {
+    max-width: 75ch;
+}
+
+.catatan-isi h3 {
+    margin: 1.25rem 0 0.35rem;
+    font-size: 0.95rem;
+}
+
+.catatan-isi ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.catatan-isi li + li {
+    margin-top: 0.35rem;
+}
+
+@media (max-width: 900px) {
+    .panel-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .grafik-batang.label-lebar {
+        --lebar-label: 9.5rem;
+    }
+
+    .panel {
+        padding: 1rem;
+    }
+
+    .jalur-wilayah .button {
+        margin-left: 0;
+    }
+}
+
+.dashboard-summary-item > dd.summary-sub {
+    margin: 0.3rem 0 0;
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+/* tabel analisis: jangan memotong kata di tengah, tabel lebar digeser di wadahnya */
+.viz-root .data-table th,
+.viz-root .data-table td {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.piramida {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.piramida-baris {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.45rem;
+}
+
+.piramida-kepala {
+    color: var(--ink-2);
+    font-size: 0.85rem;
+}
+
+.piramida-kepala > span:first-child {
+    text-align: right;
+}
+
+.piramida-kepala > span:nth-child(2) {
+    text-align: center;
+}
+
+.piramida-kepala > span[style]::before {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 0.35rem;
+    border-radius: 2px;
+    background: var(--c);
+    content: "";
+}
+
+.piramida-label {
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.sisi {
+    --ruang-nilai: 2.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.sisi-kiri {
+    justify-content: flex-end;
+}
+
+.sisi .batang {
+    height: 0.85rem;
+}
+
+/* D11 matriks hari hampir habis: makin gelap makin sering (satu warna, angka tetap tertulis) */
+.viz-root .matriks-hari td[style] { background: color-mix(in srgb, var(--series-1) calc(var(--t) * 85%), transparent); }
+.viz-root .matriks-hari td.sel-gelap { color: #fff; font-weight: 600; }
+.viz-root .matriks-hari td.sel-kosong { color: var(--ink-2); }

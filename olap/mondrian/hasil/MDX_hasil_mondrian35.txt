@@ -11,10 +11,10 @@ Axis #1:
 {[Measures].[Pendonor Unik Memesan]}
 {[Measures].[Penyumbangan Berhasil]}
 {[Measures].[Volume mL]}
-Row #0: 1,266
-Row #0: 408
-Row #0: 831
-Row #0: 331,450
+Row #0: 1,278
+Row #0: 411
+Row #0: 855
+Row #0: 341,950
 
 === D2 | F1 per Cakupan wilayah (KOTA_FOKUS / LUAR / BELUM) — jumlah ketiganya = total D1
 SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan]} ON COLUMNS,
@@ -30,12 +30,12 @@ Axis #2:
 {[Wilayah].[KOTA_FOKUS]}
 {[Wilayah].[LUAR_KOTA_FOKUS]}
 {[Wilayah].[BELUM_TERPETAKAN]}
-Row #0: 799
-Row #0: 274
-Row #1: 339
-Row #1: 120
-Row #2: 128
-Row #2: 96
+Row #0: 790
+Row #0: 277
+Row #1: 331
+Row #1: 119
+Row #2: 157
+Row #2: 110
 
 === D3 | Drill-down KOTA_FOKUS -> Kab/Kota -> Kecamatan (Kota Surabaya)
 SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Penyumbangan Berhasil]} ON COLUMNS,
@@ -80,70 +80,70 @@ Axis #2:
 {[Wilayah].[KOTA_FOKUS].[Kota Surabaya].[Bulak]}
 {[Wilayah].[KOTA_FOKUS].[Kota Surabaya].[Pakal]}
 {[Wilayah].[KOTA_FOKUS].[Kota Surabaya].[Sambikerep]}
-Row #0: 799
-Row #0: 532
-Row #1: 18
-Row #1: 17
-Row #2: 32
-Row #2: 23
-Row #3: 45
-Row #3: 31
-Row #4: 24
-Row #4: 14
-Row #5: 11
-Row #5: 7
-Row #6: 31
-Row #6: 22
-Row #7: 32
-Row #7: 21
-Row #8: 38
-Row #8: 26
-Row #9: 33
-Row #9: 23
-Row #10: 39
-Row #10: 24
-Row #11: 40
-Row #11: 25
+Row #0: 790
+Row #0: 526
+Row #1: 16
+Row #1: 14
+Row #2: 36
+Row #2: 30
+Row #3: 36
+Row #3: 29
+Row #4: 41
+Row #4: 28
+Row #5: 12
+Row #5: 8
+Row #6: 18
+Row #6: 11
+Row #7: 22
+Row #7: 14
+Row #8: 40
+Row #8: 23
+Row #9: 46
+Row #9: 29
+Row #10: 36
+Row #10: 21
+Row #11: 37
+Row #11: 22
 Row #12: 14
-Row #12: 11
-Row #13: 23
-Row #13: 13
-Row #14: 29
-Row #14: 16
-Row #15: 31
-Row #15: 20
-Row #16: 37
-Row #16: 27
-Row #17: 27
-Row #17: 19
-Row #18: 34
-Row #18: 17
-Row #19: 26
-Row #19: 16
-Row #20: 9
-Row #20: 6
-Row #21: 14
-Row #21: 7
-Row #22: 40
-Row #22: 29
-Row #23: 13
-Row #23: 11
-Row #24: 12
-Row #24: 7
-Row #25: 35
+Row #12: 10
+Row #13: 17
+Row #13: 10
+Row #14: 39
+Row #14: 32
+Row #15: 28
+Row #15: 18
+Row #16: 30
+Row #16: 20
+Row #17: 26
+Row #17: 15
+Row #18: 44
+Row #18: 32
+Row #19: 33
+Row #19: 21
+Row #20: 20
+Row #20: 13
+Row #21: 18
+Row #21: 8
+Row #22: 30
+Row #22: 16
+Row #23: 17
+Row #23: 12
+Row #24: 21
+Row #24: 15
 Row #25: 21
-Row #26: 26
-Row #26: 18
-Row #27: 45
-Row #27: 30
-Row #28: 10
-Row #28: 8
-Row #29: 17
+Row #25: 13
+Row #26: 22
+Row #26: 16
+Row #27: 27
+Row #27: 18
+Row #28: 18
+Row #28: 14
 Row #29: 13
-Row #30: 13
+Row #29: 7
 Row #30: 10
+Row #30: 6
+Row #31: 2
 Row #31: 1
-Row #31: 0
 
 === D4 | F1 per Tahun (roll-up waktu) + pendonor unik (distinct-count, tidak dijumlah antartahun)
 SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan]} ON COLUMNS,
@@ -163,14 +163,14 @@ Axis #2:
 {[Waktu].[Semua Waktu]}
 Row #0: 
 Row #0: 
-Row #1: 456
-Row #1: 274
-Row #2: 389
-Row #2: 257
-Row #3: 421
-Row #3: 267
-Row #4: 1,266
-Row #4: 408
+Row #1: 452
+Row #1: 269
+Row #2: 396
+Row #2: 261
+Row #3: 430
+Row #3: 277
+Row #4: 1,278
+Row #4: 411
 
 === D5 | Slice: F1 tahun 2025, profil 17-24 per kelompok 5-th
 SELECT {[Measures].[Jumlah Pemesanan]} ON COLUMNS,
@@ -185,21 +185,59 @@ Axis #2:
 {[Profil].[17-24]}
 {[Profil].[17-24].[17-19]}
 {[Profil].[17-24].[20-24]}
-Row #0: 57
-Row #1: 17
-Row #2: 40
+Row #0: 73
+Row #1: 30
+Row #2: 43
 
-=== D6 | F4 per Golongan (drill ABO -> golongan) tahun 2025
-SELECT {[Measures].[Donasi Berhasil], [Measures].[Volume mL], [Measures].[Pendonor Unik Berhasil]} ON COLUMNS,
-       {[Golongan].[ABO].Members, [Golongan].[O].Children} ON ROWS
-FROM [Penyumbangan] WHERE ([Waktu].[2025])
+=== D6 | F2 Unit Darah per Komponen tahun 2025: didistribusikan, kedaluwarsa, tidak lulus pelulusan
+SELECT {[Measures].[Jumlah Unit], [Measures].[Didistribusikan], [Measures].[Kedaluwarsa], [Measures].[Tidak Lulus Pelulusan], [Measures].[Persen Kedaluwarsa]} ON COLUMNS,
+       [Komponen].[Komponen].Members ON ROWS
+FROM [Unit Darah] WHERE ([Waktu].[2025])
 --- hasil:
 Axis #0:
 {[Waktu].[2025]}
 Axis #1:
-{[Measures].[Donasi Berhasil]}
-{[Measures].[Volume mL]}
-{[Measures].[Pendonor Unik Berhasil]}
+{[Measures].[Jumlah Unit]}
+{[Measures].[Didistribusikan]}
+{[Measures].[Kedaluwarsa]}
+{[Measures].[Tidak Lulus Pelulusan]}
+{[Measures].[Persen Kedaluwarsa]}
+Axis #2:
+{[Komponen].[FFP]}
+{[Komponen].[PRC]}
+{[Komponen].[TC]}
+{[Komponen].[WB]}
+Row #0: 115
+Row #0: 99
+Row #0: 13
+Row #0: 3
+Row #0: 11.3%
+Row #1: 209
+Row #1: 189
+Row #1: 11
+Row #1: 9
+Row #1: 5.3%
+Row #2: 123
+Row #2: 92
+Row #2: 25
+Row #2: 6
+Row #2: 20.3%
+Row #3: 53
+Row #3: 52
+Row #3: 1
+Row #3: 0
+Row #3: 1.9%
+
+=== D7 | F2 drill golongan (ABO -> golongan) untuk TC seluruh periode
+SELECT {[Measures].[Jumlah Unit], [Measures].[Kedaluwarsa]} ON COLUMNS,
+       {[Golongan].[ABO].Members, [Golongan].[O].Children} ON ROWS
+FROM [Unit Darah] WHERE ([Komponen].[TC])
+--- hasil:
+Axis #0:
+{[Komponen].[TC]}
+Axis #1:
+{[Measures].[Jumlah Unit]}
+{[Measures].[Kedaluwarsa]}
 Axis #2:
 {[Golongan].[A]}
 {[Golongan].[AB]}
@@ -207,48 +245,18 @@ Axis #2:
 {[Golongan].[O]}
 {[Golongan].[O].[O+]}
 {[Golongan].[O].[O-]}
-Row #0: 70
-Row #0: 27,800
-Row #0: 55
-Row #1: 21
-Row #1: 8,550
-Row #1: 18
-Row #2: 57
-Row #2: 21,850
-Row #2: 43
-Row #3: 100
-Row #3: 39,400
-Row #3: 75
-Row #4: 98
-Row #4: 38,600
-Row #4: 74
+Row #0: 120
+Row #0: 28
+Row #1: 30
+Row #1: 4
+Row #2: 110
+Row #2: 24
+Row #3: 183
+Row #3: 29
+Row #4: 178
+Row #4: 27
+Row #5: 5
 Row #5: 2
-Row #5: 800
-Row #5: 1
-
-=== D7 | F4 pendonor unik Q1 2025: bulan vs kuartal (distinct-count tidak aditif)
-SELECT {[Measures].[Pendonor Unik Berhasil], [Measures].[Donasi Berhasil]} ON COLUMNS,
-       {[Waktu].[2025].[Q1].Children, [Waktu].[2025].[Q1]} ON ROWS
-FROM [Penyumbangan]
---- hasil:
-Axis #0:
-{}
-Axis #1:
-{[Measures].[Pendonor Unik Berhasil]}
-{[Measures].[Donasi Berhasil]}
-Axis #2:
-{[Waktu].[2025].[Q1].[Januari]}
-{[Waktu].[2025].[Q1].[Februari]}
-{[Waktu].[2025].[Q1].[Maret]}
-{[Waktu].[2025].[Q1]}
-Row #0: 17
-Row #0: 17
-Row #1: 21
-Row #1: 21
-Row #2: 21
-Row #2: 21
-Row #3: 59
-Row #3: 59
 
 === D8 | F3 stok per komponen pada 2026-10-31 + Stok Akhir & Rata-rata Oktober 2026 (semi-aditif)
 SELECT {[Measures].[Stok Jumlah], [Measures].[Stok Akhir Periode], [Measures].[Rata-rata Stok Harian]} ON COLUMNS,
@@ -266,18 +274,18 @@ Axis #2:
 {[Komponen].[PRC]}
 {[Komponen].[TC]}
 {[Komponen].[WB]}
-Row #0: 1,613
-Row #0: 49
-Row #0: 52.0
-Row #1: 306
-Row #1: 7
-Row #1: 9.9
-Row #2: 40
-Row #2: 1
-Row #2: 1.3
-Row #3: 434
-Row #3: 13
-Row #3: 14.0
+Row #0: 1,002
+Row #0: 34
+Row #0: 32.3
+Row #1: 737
+Row #1: 20
+Row #1: 23.8
+Row #2: 24
+Row #2: 0
+Row #2: 0.8
+Row #3: 104
+Row #3: 6
+Row #3: 3.4
 
 === D9 | F3 pada tanggal 2026-10-31 (level Tanggal)
 SELECT {[Measures].[Stok Jumlah]} ON COLUMNS, [Komponen].[Komponen].Members ON ROWS
@@ -292,10 +300,10 @@ Axis #2:
 {[Komponen].[PRC]}
 {[Komponen].[TC]}
 {[Komponen].[WB]}
-Row #0: 49
-Row #1: 7
-Row #2: 1
-Row #3: 13
+Row #0: 34
+Row #1: 20
+Row #2: 0
+Row #3: 6
 
 === D10 | F3 kombinasi-hari rendah vs tanggal bermasalah (E2) Oktober 2026
 SELECT {[Measures].[Kombinasi-hari Rendah], [Measures].[Tanggal Bermasalah], [Measures].[Kombinasi Tanpa Ambang]} ON COLUMNS
@@ -307,9 +315,9 @@ Axis #1:
 {[Measures].[Kombinasi-hari Rendah]}
 {[Measures].[Tanggal Bermasalah]}
 {[Measures].[Kombinasi Tanpa Ambang]}
-Row #0: 676
+Row #0: 581
 Row #0: 31
-Row #0: 186
+Row #0: 310
 
 === D11 | Tahapan pelayanan seluruh periode (ukuran yang tersedia di cube Pelayanan Donor)
 SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan], [Measures].[Check-in], [Measures].[Penyumbangan Berhasil], [Measures].[Dibatalkan], [Measures].[Tidak Hadir], [Measures].[Dihentikan Praseleksi]} ON COLUMNS
@@ -325,13 +333,13 @@ Axis #1:
 {[Measures].[Dibatalkan]}
 {[Measures].[Tidak Hadir]}
 {[Measures].[Dihentikan Praseleksi]}
-Row #0: 1,266
-Row #0: 408
-Row #0: 1,038
-Row #0: 831
-Row #0: 91
-Row #0: 82
-Row #0: 47
+Row #0: 1,278
+Row #0: 411
+Row #0: 1,045
+Row #0: 855
+Row #0: 100
+Row #0: 80
+Row #0: 45
 
 === D12 | Persediaan akhir bulan November 2026 per komponen (ClosingPeriod)
 SELECT {[Measures].[Stok Akhir Periode]} ON COLUMNS, [Komponen].[Komponen].Members ON ROWS
@@ -346,23 +354,64 @@ Axis #2:
 {[Komponen].[PRC]}
 {[Komponen].[TC]}
 {[Komponen].[WB]}
-Row #0: 46
-Row #1: 3
-Row #2: 0
-Row #3: 2
+Row #0: 35
+Row #1: 13
+Row #2: 2
+Row #3: 4
 
-=== D13 | Penyumbangan seluruh periode: donor berhasil, gagal, pendonor berhasil, volume
-SELECT {[Measures].[Donasi Berhasil], [Measures].[Donasi Gagal], [Measures].[Pendonor Unik Berhasil], [Measures].[Volume mL]} ON COLUMNS
-FROM [Penyumbangan]
+=== D13 | F1 penyebab tidak lolos seleksi per kelompok usia lebar (seluruh periode)
+SELECT {[Measures].[Seleksi Ditunda], [Measures].[Ditunda Hb], [Measures].[Ditunda Tekanan Darah], [Measures].[Ditunda Berat Badan], [Measures].[Seleksi Ditolak]} ON COLUMNS,
+       {[Profil].[Kelompok Lebar].Members, [Profil].[Semua Usia]} ON ROWS
+FROM [Pelayanan Donor]
 --- hasil:
 Axis #0:
 {}
 Axis #1:
-{[Measures].[Donasi Berhasil]}
-{[Measures].[Donasi Gagal]}
-{[Measures].[Pendonor Unik Berhasil]}
-{[Measures].[Volume mL]}
-Row #0: 831
-Row #0: 46
-Row #0: 357
-Row #0: 331,450
+{[Measures].[Seleksi Ditunda]}
+{[Measures].[Ditunda Hb]}
+{[Measures].[Ditunda Tekanan Darah]}
+{[Measures].[Ditunda Berat Badan]}
+{[Measures].[Seleksi Ditolak]}
+Axis #2:
+{[Profil].[17-24]}
+{[Profil].[25-34]}
+{[Profil].[35-44]}
+{[Profil].[45-54]}
+{[Profil].[55-64]}
+{[Profil].[65+]}
+{[Profil].[Semua Usia]}
+Row #0: 25
+Row #0: 16
+Row #0: 3
+Row #0: 6
+Row #0: 5
+Row #1: 25
+Row #1: 13
+Row #1: 8
+Row #1: 4
+Row #1: 1
+Row #2: 28
+Row #2: 16
+Row #2: 9
+Row #2: 3
+Row #2: 1
+Row #3: 31
+Row #3: 17
+Row #3: 7
+Row #3: 7
+Row #3: 1
+Row #4: 17
+Row #4: 8
+Row #4: 5
+Row #4: 4
+Row #4: 2
+Row #5: 9
+Row #5: 5
+Row #5: 1
+Row #5: 3
+Row #5: 0
+Row #6: 135
+Row #6: 75
+Row #6: 33
+Row #6: 27
+Row #6: 10

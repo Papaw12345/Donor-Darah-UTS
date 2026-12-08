@@ -70,6 +70,7 @@ class Phase7FKodeCheckinTest extends TestCase
         foreach ([[$firstDonor, $firstBooking, $firstQuestion], [$secondDonor, $secondBooking, $secondQuestion]] as [$donor, $booking, $question]) {
             $this->actingAs($donor->akun)
                 ->post(route('pendonor.kuesioner.store', $booking), [
+                    'persetujuan' => '1',
                     'answers' => [$question->id_pertanyaan => 'YA'],
                 ])->assertRedirect(route('pendonor.kode-checkin.show', $booking));
 
@@ -99,6 +100,7 @@ class Phase7FKodeCheckinTest extends TestCase
 
         $this->actingAs($firstDonor->akun)
             ->post(route('pendonor.kuesioner.store', $firstBooking), [
+                'persetujuan' => '1',
                 'answers' => [$firstQuestion->id_pertanyaan => 'TIDAK'],
             ])->assertSessionHasErrors('answers');
         $this->assertSame($code, $firstBooking->fresh()->kode_checkin);

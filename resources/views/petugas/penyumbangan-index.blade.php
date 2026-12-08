@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Penyumbangan | Donor Darah UDD')
+@section('title', 'Pengambilan Darah | Donor Darah UDD')
 
 @section('content')
     <div class="container page-shell">
-        <header class="page-header"><div class="page-header-main"><h1 class="page-title">Penyumbangan</h1><p>Seleksi dengan keputusan Layak yang menunggu pencatatan penyumbangan.</p></div></header>
+        <header class="page-header"><div class="page-header-main"><h1 class="page-title">Pengambilan Darah</h1><p>Seleksi dengan keputusan Layak yang menunggu pencatatan pengambilan darah.</p></div></header>
         @include('partials.alerts')
         <section class="page-section" aria-label="Daftar seleksi menunggu penyumbangan">
             @if ($seleksiMenunggu->isEmpty())
@@ -19,7 +19,7 @@
                                 <td>{{ $seleksi->pemesananDonor->pendonor->nomor_donor ?? 'Belum tersedia' }}</td>
                                 <td>{{ $seleksi->pemesananDonor->jadwalPelayanan->tanggal->toDateString() }}</td>
                                 <td>{{ $seleksi->waktu_seleksi->format('Y-m-d H:i:s') }}</td>
-                                <td><a class="button button-secondary button-small" href="{{ route('petugas.penyumbangan.show', $seleksi) }}">Buka Penyumbangan</a></td>
+                                <td><a class="button button-secondary button-small" href="{{ route('petugas.penyumbangan.show', $seleksi) }}">Buka</a></td>
                             </tr>
                         @endforeach
                     </tbody>

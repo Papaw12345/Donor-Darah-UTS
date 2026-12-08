@@ -21,8 +21,8 @@ Buka Spoon dan Workbench lebih awal karena lambat (lihat langkah 8 dan 12).
 |---|---|---|---|---|---|
 | 1 | Database | Laragon menyala; sebut instance TEST 3307 | - | - | "OLTP sintetis dan warehouse berada di instance MySQL TEST terpisah dari database operasional." |
 | 2 | Laravel | `php artisan serve`, buka `http://127.0.0.1:8000/login` | halaman login | - | "Aplikasi UTS yang sama, sudah ditambah fitur UAS." |
-| 3 | Login ADMIN | `sintetis.admin@contoh.test` | dashboard admin, menu Analisis Donor | R03 | "Peran dibatasi middleware: ADMIN, PETUGAS, PENDONOR." |
-| 4 | CRUD UTS | menu Jadwal (`/admin/jadwal`): lihat daftar, buka form tambah | daftar jadwal, form | R03, R04 | "CRUD UTS tetap berjalan; suite MySQL 497/497, SQLite 496 lulus + 1 khusus MySQL, dan E2E 57/57." |
+| 3 | Login ADMIN | `admin@udd.test` | dashboard admin, menu Analisis Donor | R03 | "Peran dibatasi middleware: ADMIN, PETUGAS, PENDONOR." |
+| 4 | CRUD UTS | menu Jadwal (`/admin/jadwal`): lihat daftar, buka form tambah | daftar jadwal, form | R03, R04 | "CRUD UTS tetap berjalan; suite MySQL 499/499, SQLite 498 lulus + 1 khusus MySQL, dan E2E 57/57." |
 | 5 | Pendaftaran donor + domisili | jendela privat: `/register`; pilih Provinsi Jawa Timur > Kota Surabaya > Rungkut > Kalirungkut (jangan kirim) | dropdown terisi bertingkat | W01, R01, W02 | "Master wilayah dari Kepmendagri 300.2.2-2138/2025; domisili saat mendaftar disimpan sebagai snapshot." |
 | 6 | Dashboard analitik | ADMIN > Analisis Donor (`/admin/analitik`); filter Tahun 2025, Golongan O; klik rincian Kota Surabaya > Kota Surabaya > Rungkut (sampai kelurahan) | 1.266 / 408 / 831; 2025: 389; semua kecamatan dan kelurahan tampil sendiri; persediaan tanpa tanda bintang | F01-F05, `ui_dashboard_final/sesudah/D01-D04` | "Angka dashboard dibaca dari data warehouse lewat SQL, bukan dari tabel OLTP." |
 | 7 | Desain dimensional | buka `database/warehouse/01_ddl_dw_demo.sql` di VS Code | 5 `dim_*`, 3 `fact_*` | - | lihat bagian C |
@@ -33,16 +33,16 @@ Buka Spoon dan Workbench lebih awal karena lambat (lihat langkah 8 dan 12).
 | 12 | Schema Workbench | `& "C:\Users\fawwaz\UAS_BASDAT_DEV_RUNTIME\dw_demo\gui\workbench_open.cmd"`; Options > Connection; File > Open `C:\Users\fawwaz\OneDrive\Dokumen\SEMESTER 5\Basis Data\UTS\Sistem_Donor_Darah_UDD\olap\mondrian\udd_dw_demo.xml` | nama schema sistem, 3 cube | WF01 | "Schema Mondrian memetakan tabel fakta dan dimensi menjadi cube." |
 | 13 | Cube, hierarchy, level, measure | expand Wilayah > Hierarchy; cube Pelayanan Donor > measure | 4 level wilayah; caption measure | WF03, WF05 | "Hierarki memungkinkan drill-down dari cakupan ke kelurahan." |
 | 14 | MDX | File > New > MDX Query, kueri WF07 (bagian F) | A 70, AB 21, B 57, O 100 | WF07, SIM02; `olap/mondrian/hasil/` | "Total 248 sama dengan drill tahun 2025 di JPivot dan SQL." |
-| 15 | JPivot | `http://127.0.0.1:8090/mondrian/testpage.jsp?query=demo_pelayanan`: klik + pada Semua Wilayah, Kota Surabaya, lalu - (roll-up); ikon MDX untuk slice 2025; `?query=demo_penyumbangan` untuk dice 2025 x O | 799/339/128; Rungkut 45; 2025 = 389; O 2025 = 100 | J01-J07, J08-J11 | "Drill-down, roll-up, slice, dice, dan pivot pada cube yang sama." |
+| 15 | JPivot | `http://127.0.0.1:8090/mondrian/testpage.jsp?query=demo_pelayanan`: klik + pada Semua Wilayah, Kota Surabaya, lalu - (roll-up); ikon MDX untuk slice 2025; `?query=demo_unit_darah` untuk unit darah per komponen 2025 | 799/339/128; Rungkut 45; 2025 = 389; O 2025 = 100 | J01-J07, J08-J11 | "Drill-down, roll-up, slice, dice, dan pivot pada cube yang sama." |
 | 16 | Hubungan DW dengan grafik Laravel | bandingkan F01/F03 dengan J02/J11 | angka identik | F01, F03, J02, J11 | "Laravel dan Mondrian membaca warehouse yang sama; diuji identik." |
 
 ## C. Penjelasan singkat
 - **Mengapa data warehouse**: analisis lintas waktu dan wilayah tanpa membebani OLTP (Week 11 OLAP hal. 6).
-- **Fakta dan grain**: `fact_pelayanan_donor` 1 baris per pendaftaran; `fact_penyumbangan` 1 baris per penyumbangan; `fact_persediaan_harian` 1 baris per tanggal x komponen x golongan (snapshot periodik yang direkonstruksi dari riwayat unit, bukan stok yang dicatat setiap hari; tidak dijumlah antarhari).
+- **Fakta dan grain**: `fact_pelayanan_donor` 1 baris per pendaftaran; `fact_unit_darah` 1 baris per unit komponen darah (didistribusikan, kedaluwarsa, tidak lulus pelulusan, atau masih tersedia, dinilai pada tanggal acuan); `fact_persediaan_harian` 1 baris per tanggal x komponen x golongan (snapshot periodik yang direkonstruksi dari riwayat unit, bukan stok yang dicatat setiap hari; tidak dijumlah antarhari).
 - **Batas data sintetis**: 19 dari 20 aturan bisnis tanpa pelanggaran; 2 donor berhasil melanggar interval 2 bulan kalender sebanyak 1 hari (generator memakai 60 hari). Ini temuan kualitas data; dataset dipertahankan agar angka demo konsisten, bukan karena pelanggaran dianggap benar. Aplikasi sendiri menolak pemesanan seperti itu (`08_DATA_SINTETIS_DAN_ALUR_OLTP_DW.md` bagian 4).
 - **Asal data operasional**: generator Python (seed 7) -> CSV -> importer PHP mengisi OLTP `udd_g2_test`; Laravel membaca dan menulis database yang sama; Pentaho mengambil dari OLTP itu ke warehouse. Tidak ada input manual ratusan pendonor lewat website, dan generator/importer/seeder/ETL tidak perlu dijalankan untuk membuka website.
 - **Transaksi baru dari CRUD** masuk ke OLTP seketika, tetapi baru muncul di dashboard analitik dan JPivot sesudah job Pentaho dijalankan lagi (warehouse tidak real-time).
-- **Contoh lineage**: penyumbangan #25 (OLTP -> `fact_penyumbangan` -> sel O x 2025), lihat `08` bagian 5.
+- **Contoh lineage**: unit #51 dari penyumbangan #25 (OLTP -> `fact_unit_darah` -> sel TC x 2026), lihat `08` bagian 5.
 - **Dimensi**: waktu, wilayah, profil (usia, jenis kelamin), golongan, komponen.
 - **ETL**: transkrip dosen baris 177-184 (extract, transform, load; Pentaho disebut sebagai alat).
 - **Surrogate key**: keputusan desain kelompok (bukan isi materi dosen).
@@ -70,9 +70,9 @@ Katakan dengan jelas: "Berikut screenshot dan log dari eksekusi nyata pada 29-30
 
 ## F. Kueri MDX WF07 (Schema Workbench, tanpa titik koma)
 ```
-select {[Measures].[Donasi Berhasil], [Measures].[Volume mL]} on columns,
-  {[Golongan].[ABO].Members} on rows
-from [Penyumbangan]
+select {[Measures].[Jumlah Unit], [Measures].[Didistribusikan], [Measures].[Kedaluwarsa]} on columns,
+  {[Komponen].Children} on rows
+from [Unit Darah]
 where ([Waktu].[2025])
 ```
-Hasil: A 70 / 27,800; AB 21 / 8,550; B 57 / 21,850; O 100 / 39,400 (diuji ulang dari folder utama, SIM02).
+Hasil (data A1, SQL DW 8-12-2026): FFP 115 / 99 / 13; PRC 209 / 189 / 11; TC 123 / 92 / 25; WB 53 / 52 / 1. Screenshot WF07 dan SIM02 diambil ulang sesudah A1.

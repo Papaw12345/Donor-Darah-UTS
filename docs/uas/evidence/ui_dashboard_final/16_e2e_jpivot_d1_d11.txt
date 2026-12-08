@@ -1,0 +1,96 @@
+Bukti E2E dan JPivot setelah revisi D1-D11 dan A12 (8 Desember 2026)
+Lingkungan: MySQL TEST port 3307 (udd_g2_test, udd_dw_demo); aplikasi php artisan serve :8000; JPivot :8090.
+Akun: admin@udd.test, petugas1@udd.test, pendonor@udd.test; sandi dibaca dari folder rahasia runtime dan tidak dicatat di sini.
+Skrip dijalankan dari salinan runtime C:/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/e2e (isi identik dengan scripts/uas/e2e/).
+
+== 1. py -3.12 e2e_analisis_v2.py http://127.0.0.1:8000 normal <dir>   exit 0
+PASS ADMIN login -> /admin
+PASS navigasi ADMIN memuat "Analisis Donor"
+PASS GET /admin/analitik = 200
+PASS tidak ada istilah teknis/em dash di halaman []
+PASS judul Analisis Donor
+PASS bagian atas ringkas: tanpa panel teknis
+PASS penanda data sintetis + waktu pembaruan tampil
+PASS tanpa identitas pendonor di halaman (NIK 16 digit / email pendonor)
+PASS kartu "Total pendaftaran donor darah" = 1.278 (tampil 1.278)
+PASS kartu "Total pendonor" = 411 (tampil 411)
+PASS kartu "Tingkat kehadiran pendonor" = 81,8% (tampil 81,8%)
+PASS kartu "berakhir dengan donor berhasil" = 66,9% (tampil 66,9%)
+PASS kartu "Unit darah dibuat" = 1.708 (tampil 1.708)
+PASS kartu "Didistribusikan" = 82,9% (tampil 82,9%)
+PASS kartu "Masih tersedia atau menunggu pelulusan" = 74 (tampil 74)
+PASS D2 tahapan pendaftaran: 4 tahap + 6 rincian berhenti = 10 batang
+PASS D2 tanpa batang "Menjalani seleksi" dan tanpa tabel hasil akhir terpisah
+PASS D2 tabel tahapan: Pendaftaran 1.278
+PASS D4 per tahun 452/396/430 (tampil ['452', '396', '430'])
+PASS D5 kelompok 1-5 kali = 354
+PASS D9 golongan O+ = 136 pendonor
+PASS D11 26 pasangan komponen dan golongan
+PASS D4 drill-down 2025: URL tahun=2025
+PASS D4 judul per bulan 2025
+PASS D4 Januari-Maret 2025 = 43/29/20 (tampil ['43', '29', '20'])
+PASS tahun 2025: total pendaftaran 396
+PASS D4 roll-up: kembali ke per tahun
+PASS golongan O 2025: unit darah dibuat 205
+PASS golongan O 2025: didistribusikan 87,8%
+PASS golongan tidak mengubah pelayanan (tetap 396)
+PASS sebaran: 790 / 331 / 157
+PASS rincian kota fokus -> Kota Surabaya
+PASS rincian kecamatan: Rungkut 36
+PASS jalur wilayah menampilkan Kota Surabaya
+PASS kecamatan Kota Surabaya tampil sendiri-sendiri (tanpa baris digabung)
+PASS rincian kelurahan Rungkut lengkap: 6 kelurahan, jumlah pendaftaran 36 = 36, tanpa baris digabung
+PASS kembali ke tingkat kecamatan
+PASS persediaan FFP 2026-10-31 = 34
+PASS angka persediaan tanpa tanda *
+PASS keterangan dihitung dari riwayat unit
+PASS tanggal tanpa data persediaan: dijelaskan, bukan nol
+PASS tahun tanpa data: status kosong
+PASS input tidak valid tidak 500
+PASS level tidak valid tidak 500
+PASS ADMIN /admin = 200
+PASS ADMIN /admin/petugas = 200
+PASS ADMIN /admin/jadwal = 200
+PASS ADMIN /admin/pertanyaan = 200
+PASS ADMIN /admin/ambang = 200
+PASS CRUD jadwal: simpan berhasil
+PASS CRUD jadwal: jadwal 2027 tampil di daftar
+PASS CRUD jadwal: hapus berhasil
+PASS PETUGAS /admin/analitik = 403
+PASS PETUGAS /petugas = 200
+PASS PETUGAS /petugas/persediaan = 200
+PASS PETUGAS /petugas/persediaan-rendah = 200
+PASS PENDONOR /admin/analitik = 403
+PASS PENDONOR /pendonor = 200
+PASS PENDONOR /pendonor/jadwal = 200
+PASS PENDONOR /pendonor/riwayat = 200
+PASS tamu diarahkan ke login
+PASS tidak ada error JavaScript []
+RINGKAS normal: 62 PASS / 0 FAIL
+
+== 2. Mode warehouse mati: server kedua :8001 dengan DW_DB_DATABASE=udd_dw_tidak_ada (variabel lingkungan proses saja, tidak ada database yang diubah)
+   py -3.12 e2e_analisis_v2.py http://127.0.0.1:8001 dw_mati <dir>   exit 0
+PASS ADMIN login -> /admin
+PASS navigasi ADMIN memuat "Analisis Donor"
+PASS GET /admin/analitik = 200
+PASS pesan data analisis tidak dapat dibaca
+PASS DW mati, halaman CRUD /admin tetap 200
+PASS DW mati, halaman CRUD /admin/jadwal tetap 200
+PASS DW mati, halaman CRUD /admin/petugas tetap 200
+PASS DW mati, halaman CRUD /admin/pertanyaan tetap 200
+PASS DW mati, halaman CRUD /admin/ambang tetap 200
+PASS tidak ada error JavaScript []
+RINGKAS dw_mati: 10 PASS / 0 FAIL
+
+== 3. py -3.12 jpivot_bukti_v2.py <dir>   exit 0
+PASS J01 total semua wilayah 1,278 / 411 / 1,045 / 855
+PASS J02 drill-down ke Cakupan: 790 / 331 / 157
+PASS J03 drill-down Kab/Kota -> Kecamatan: Rungkut 36
+PASS J04 roll-up: kecamatan disembunyikan, Kota Surabaya 790
+PASS J05 pivot (swap axes): wilayah menjadi kolom, angka tetap
+PASS J06 slice tahun 2025: jumlah pemesanan per cakupan [255, 119, 22] = 396
+PASS J07 persediaan Oktober 2026: Stok Akhir Periode FFP 34, rata-rata 32.3
+RINGKAS JPivot: 7 PASS / 0 FAIL
+
+Screenshot F01-F07, F10, J01-J07 tersimpan di C:/Users/fawwaz/UAS_BASDAT_DEV_RUNTIME/bukti_e2e_20261208 (di luar repository).
+Catatan perbaikan skrip: pemeriksaan judul D4 memakai locator #tren karena teks judul juga muncul di <summary> tabel (Playwright strict mode).
