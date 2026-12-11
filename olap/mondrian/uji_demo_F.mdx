@@ -1,20 +1,20 @@
-### D1 | F1 total (roll-up All) — pemesanan, pendonor unik, berhasil, volume
-SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan], [Measures].[Penyumbangan Berhasil], [Measures].[Volume mL]} ON COLUMNS
+### D1 | F1 total (roll-up All) — pendaftaran, pendonor unik, berhasil, volume
+SELECT {[Measures].[Jumlah Pendaftaran], [Measures].[Pendonor Unik Mendaftar], [Measures].[Penyumbangan Berhasil], [Measures].[Volume mL]} ON COLUMNS
 FROM [Pelayanan Donor]
 ### D2 | F1 per Cakupan wilayah (KOTA_FOKUS / LUAR / BELUM) — jumlah ketiganya = total D1
-SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan]} ON COLUMNS,
+SELECT {[Measures].[Jumlah Pendaftaran], [Measures].[Pendonor Unik Mendaftar]} ON COLUMNS,
        [Wilayah].[Cakupan].Members ON ROWS
 FROM [Pelayanan Donor]
 ### D3 | Drill-down KOTA_FOKUS -> Kab/Kota -> Kecamatan (Kota Surabaya)
-SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Penyumbangan Berhasil]} ON COLUMNS,
+SELECT {[Measures].[Jumlah Pendaftaran], [Measures].[Penyumbangan Berhasil]} ON COLUMNS,
        NON EMPTY {[Wilayah].[KOTA_FOKUS].[Kota Surabaya], [Wilayah].[KOTA_FOKUS].[Kota Surabaya].Children} ON ROWS
 FROM [Pelayanan Donor]
 ### D4 | F1 per Tahun (roll-up waktu) + pendonor unik (distinct-count, tidak dijumlah antartahun)
-SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan]} ON COLUMNS,
+SELECT {[Measures].[Jumlah Pendaftaran], [Measures].[Pendonor Unik Mendaftar]} ON COLUMNS,
        {[Waktu].[Tahun].Members, [Waktu].[Semua Waktu]} ON ROWS
 FROM [Pelayanan Donor]
 ### D5 | Slice: F1 tahun 2025, profil 17-24 per kelompok 5-th
-SELECT {[Measures].[Jumlah Pemesanan]} ON COLUMNS,
+SELECT {[Measures].[Jumlah Pendaftaran]} ON COLUMNS,
        {[Profil].[17-24], [Profil].[17-24].Children} ON ROWS
 FROM [Pelayanan Donor] WHERE ([Waktu].[2025])
 ### D6 | F2 Unit Darah per Komponen tahun 2025: didistribusikan, kedaluwarsa, tidak lulus pelulusan
@@ -36,12 +36,12 @@ FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[Oktober].[2026-10-31])
 SELECT {[Measures].[Kombinasi-hari Rendah], [Measures].[Tanggal Bermasalah], [Measures].[Kombinasi Tanpa Ambang]} ON COLUMNS
 FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[Oktober])
 ### D11 | Tahapan pelayanan seluruh periode (ukuran yang tersedia di cube Pelayanan Donor)
-SELECT {[Measures].[Jumlah Pemesanan], [Measures].[Pendonor Unik Memesan], [Measures].[Check-in], [Measures].[Penyumbangan Berhasil], [Measures].[Dibatalkan], [Measures].[Tidak Hadir], [Measures].[Dihentikan Praseleksi]} ON COLUMNS
+SELECT {[Measures].[Jumlah Pendaftaran], [Measures].[Pendonor Unik Mendaftar], [Measures].[Check-in], [Measures].[Penyumbangan Berhasil], [Measures].[Dibatalkan], [Measures].[Tidak Hadir], [Measures].[Dihentikan Praseleksi]} ON COLUMNS
 FROM [Pelayanan Donor]
 ### D12 | Persediaan akhir bulan November 2026 per komponen (ClosingPeriod)
 SELECT {[Measures].[Stok Akhir Periode]} ON COLUMNS, [Komponen].[Komponen].Members ON ROWS
 FROM [Persediaan Harian] WHERE ([Waktu].[2026].[Q4].[November])
-### D13 | F1 penyebab tidak lolos seleksi per kelompok usia lebar (seluruh periode)
+### D13 | F1 penyebab tidak lolos seleksi per kelompok usia 5 tahun (seluruh periode)
 SELECT {[Measures].[Seleksi Ditunda], [Measures].[Ditunda Hb], [Measures].[Ditunda Tekanan Darah], [Measures].[Ditunda Berat Badan], [Measures].[Seleksi Ditolak]} ON COLUMNS,
-       {[Profil].[Kelompok Lebar].Members, [Profil].[Semua Usia]} ON ROWS
+       {[Profil].[Kelompok 5 Tahun].Members, [Profil].[Semua Usia]} ON ROWS
 FROM [Pelayanan Donor]

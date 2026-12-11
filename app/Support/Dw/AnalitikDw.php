@@ -43,10 +43,11 @@ class AnalitikDw
             ->distinct()->orderBy('t.tahun')->pluck('t.tahun')->map(fn ($v) => (int) $v)->all();
     }
 
-    /** Tahapan pelayanan (tanggal jadwal). Semua ukuran = jumlah pendaftaran, kecuali pendonor_unik (orang berbeda). */
+    /** Tahapan pelayanan (tanggal jadwal). Semua ukuran = jumlah pendaftaran, kecuali pendonor_unik (orang berbeda yang mendaftar) dan pendonor_berhasil (orang berbeda yang minimal sekali berhasil donor). */
     public function pelayanan(?int $tahun): ?array
     {
-        $r = $this->f1($tahun)->selectRaw('COUNT(*) as baris, SUM(f.jumlah_pemesanan) as pendaftaran, COUNT(DISTINCT f.kunci_pendonor) as pendonor_unik,
+        $r = $this->f1($tahun)->selectRaw('COUNT(*) as baris, SUM(f.jumlah_pendaftaran) as pendaftaran, COUNT(DISTINCT f.kunci_pendonor) as pendonor_unik,
+            COUNT(DISTINCT CASE WHEN f.penyumbangan_berhasil = 1 THEN f.kunci_pendonor END) as pendonor_berhasil,
             SUM(f.checkin) as hadir, SUM(f.diseleksi) as diseleksi, SUM(f.seleksi_layak) as layak, SUM(f.penyumbangan_berhasil) as berhasil,
             SUM(f.penyumbangan_gagal) as gagal, SUM(f.dibatalkan) as dibatalkan, SUM(f.tidak_hadir) as tidak_hadir,
             SUM(f.dihentikan_praseleksi) as dihentikan, SUM(CASE WHEN f.status_final = 0 THEN 1 ELSE 0 END) as terbuka,
@@ -86,37 +87,54 @@ class AnalitikDw
             'nama' => $this->db->table('dim_komponen')->pluck('nama_komponen', 'kode_komponen')->all(),
             'golongan' => $dasar()->groupBy('g.label', 'g.urut_label')->orderBy('g.urut_label')->selectRaw('g.label, SUM(f.jumlah_unit) as unit, COUNT(DISTINCT f.kunci_pendonor) as pendonor')
                 ->get()->map(fn ($r) => ['label' => $r->label, 'unit' => (int) $r->unit, 'pendonor' => (int) $r->pendonor])->all(),
+            // 1 kantong = 1 donor berhasil: semua unit komponennya punya pendonor dan tanggal pembuatan yang sama,
+            // dan satu orang tidak bisa donor dua kali di hari yang sama (jarak minimal 2 bulan).
+            'kantong' => $this->db->query()->fromSub($dasar()->distinct()->select('f.kunci_pendonor', 'f.sk_waktu'), 'x')->count(),
             'total' => ['unit' => $k->sum('unit'), 'didistribusikan' => $k->sum('didistribusikan'),
                 'kedaluwarsa' => $k->sum('kedaluwarsa'), 'tidak_lulus' => $k->sum('ditolak'), 'belum_keluar' => $k->sum('tersedia') + $k->sum('menunggu')],
         ];
     }
 
-    /** Tren: tahun dipilih -> per bulan; tanpa tahun -> per tahun. Periode tanpa baris tidak dikembalikan. */
-    public function trenPelayanan(?int $tahun): array
+    /**
+     * Tren jumlah pendonor (orang berbeda yang berhasil donor pada periode itu). $per = 'tahun' (kunci tahun), 'kuartal' (kunci 1-4,
+     * untuk satu tahun) atau 'bulan' (kunci 1-12, untuk satu tahun). Dihitung langsung per periode, bukan dijumlahkan dari bulan:
+     * orang yang donor di dua bulan berbeda tetap satu orang pada kuartal dan tahun. Periode tanpa pendonor tidak dikembalikan.
+     */
+    public function trenPelayanan(?int $tahun, string $per = 'tahun'): array
     {
-        $kunci = $tahun ? 't.bulan_no' : 't.tahun';
+        $kolom = match ($per) {
+            'bulan' => 't.bulan_no',
+            'kuartal' => '(CASE WHEN t.bulan_no <= 3 THEN 1 WHEN t.bulan_no <= 6 THEN 2 WHEN t.bulan_no <= 9 THEN 3 ELSE 4 END)',
+            default => 't.tahun',
+        };
+        $baris = $this->f1($tahun)->groupBy(DB::raw($kolom))
+            ->selectRaw("$kolom as kunci, COUNT(DISTINCT CASE WHEN f.penyumbangan_berhasil = 1 THEN f.kunci_pendonor END) as pendonor")->get();
+        $hasil = [];
+        foreach ($baris as $r) {
+            $hasil[(int) $r->kunci] = (int) $r->pendonor;
+        }
 
-        return $this->f1($tahun)->groupBy($kunci)
-            ->selectRaw("$kunci as periode, SUM(f.jumlah_pemesanan) as pendaftaran")
-            ->get()->mapWithKeys(fn ($r) => [(int) $r->periode => (int) $r->pendaftaran])->all();
+        return $hasil;
     }
 
     /**
-     * Sebaran pendaftaran menurut domisili saat mendaftar, SELURUH periode (filter tahun sengaja tidak dipakai agar tidak ada
-     * inferensi selisih antarperiode; data ini juga tidak punya dimensi golongan). Perlindungan sel kecil:
+     * Sebaran pendaftaran menurut domisili saat mendaftar, mengikuti filter tahun (tanggal jadwal) seperti bagian Pelayanan Donor.
+     * Data ini tidak punya dimensi golongan. Perlindungan sel kecil dihitung ulang untuk setiap pilihan tahun:
      *  1. wilayah dengan pendonor berbeda < AMBANG_PRIVASI digabung ke satu baris "wilayah lain";
      *  2. baris gabungan harus berisi >= AMBANG_PRIVASI pendonor berbeda (otomatis >= 2 wilayah); bila belum, wilayah terkecil ikut digabung;
      *  3. bila tidak ada wilayah yang tetap dapat ditampilkan sendiri, rincian ditahan seluruhnya.
      * Total induk dikurangi baris yang tampil hanya mengungkap agregat gabungan yang sudah memenuhi ambang.
      * $rincianLengkap = true (hanya untuk data sintetis, diputuskan controller dari konfigurasi server): semua wilayah tampil sendiri.
      */
-    public function wilayah(string $level, ?string $induk, bool $rincianLengkap = false): array
+    public function wilayah(string $level, ?string $induk, bool $rincianLengkap = false, ?int $tahun = null): array
     {
         [$kolomKode, $kolomNama, $kolomInduk] = self::KOLOM_WILAYAH[$level];
         $dasar = fn () => $this->db->table('fact_pelayanan_donor as f')->join('dim_wilayah as w', 'w.sk_wilayah', '=', 'f.sk_wilayah')
-            ->when($kolomInduk !== null, fn ($q) => $q->where($kolomInduk, $induk));
+            ->when($tahun !== null, fn ($q) => $q->join('dim_waktu as t', 't.sk_waktu', '=', 'f.sk_waktu'))
+            ->when($tahun !== null, fn ($q) => $q->where('t.tahun', $tahun))
+            ->when($kolomInduk !== null && $induk !== null, fn ($q) => $q->where($kolomInduk, $induk)); // tingkat kab/kota tanpa induk = semua kab/kota
         $baris = $dasar()->groupBy($kolomKode, $kolomNama)->orderByRaw('MIN(w.urut_cakupan)')->orderBy($kolomNama)
-            ->selectRaw("$kolomKode as kode, $kolomNama as nama, SUM(f.jumlah_pemesanan) as pendaftaran,
+            ->selectRaw("$kolomKode as kode, $kolomNama as nama, SUM(f.jumlah_pendaftaran) as pendaftaran,
                          COUNT(DISTINCT f.kunci_pendonor) as pendonor_unik, SUM(f.penyumbangan_berhasil) as berhasil")
             ->get()->map(fn ($r) => ['kode' => $r->kode, 'nama' => $r->nama, 'pendaftaran' => (int) $r->pendaftaran,
                 'pendonor_unik' => (int) $r->pendonor_unik, 'berhasil' => (int) $r->berhasil])->values();
@@ -204,46 +222,20 @@ class AnalitikDw
     }
 
     /**
-     * Roll-up persediaan harian ke bulan (D10): 12 bulan per komponen dalam satu tahun. Nilai bulan = stok pada tanggal
-     * TERAKHIR yang berdata di bulan itu (setara ClosingPeriod pada cube), bukan jumlah antarhari. Bulan tanpa data = 0.
-     */
-    public function persediaanBulanan(int $tahun, ?string $abo): array
-    {
-        $nol = $this->db->table('dim_komponen')->orderBy('kode_komponen')->pluck('kode_komponen')->mapWithKeys(fn ($k) => [$k => 0])->all();
-        $hasil = array_fill_keys(range(1, 12), ['tanggal' => null, 'stok' => $nol]);
-        $akhir = $this->db->table('fact_persediaan_harian as f')->join('dim_waktu as t', 't.sk_waktu', '=', 'f.sk_waktu')
-            ->where('t.tahun', $tahun)->groupBy('t.bulan_no')->selectRaw('t.bulan_no, MAX(f.sk_waktu) as sk')->pluck('sk');
-        if ($akhir->isEmpty()) {
-            return $hasil;
-        }
-        $nilai = $this->db->table('fact_persediaan_harian as f')->join('dim_waktu as t', 't.sk_waktu', '=', 'f.sk_waktu')
-            ->join('dim_komponen as k', 'k.sk_komponen', '=', 'f.sk_komponen')->join('dim_golongan as g', 'g.sk_golongan', '=', 'f.sk_golongan')
-            ->whereIn('f.sk_waktu', $akhir->all())->when($abo !== null, fn ($q) => $q->where('g.abo', $abo))
-            ->groupBy('t.bulan_no', 't.tanggal', 'k.kode_komponen')
-            ->selectRaw('t.bulan_no, t.tanggal, k.kode_komponen, SUM(f.stok_efektif) as stok')->get();
-        foreach ($nilai as $r) {
-            $hasil[(int) $r->bulan_no]['tanggal'] = (string) $r->tanggal;
-            $hasil[(int) $r->bulan_no]['stok'][$r->kode_komponen] = (int) $r->stok;
-        }
-
-        return $hasil;
-    }
-
-    /**
      * Profil pendaftar (D6): kelompok umur 5 tahunan x jenis kelamin dari dim_profil. Umur = umur saat mendaftar, sehingga satu
      * pendonor dapat masuk dua kelompok. Semua kelompok dikembalikan berurutan; kelompok tanpa pendaftaran bernilai 0.
      */
     public function profil(?int $tahun): array
     {
         $isi = $this->f1($tahun)->join('dim_profil as p', 'p.sk_profil', '=', 'f.sk_profil')->groupBy('p.sk_profil')
-            ->selectRaw('p.sk_profil, SUM(f.jumlah_pemesanan) as pendaftaran, COUNT(DISTINCT f.kunci_pendonor) as pendonor,
-                SUM(f.penyumbangan_berhasil) as berhasil, SUM(f.seleksi_ditunda) as ditunda')->get()->keyBy('sk_profil');
+            ->selectRaw('p.sk_profil, SUM(f.jumlah_pendaftaran) as pendaftaran, COUNT(DISTINCT CASE WHEN f.penyumbangan_berhasil = 1 THEN f.kunci_pendonor END) as pendonor,
+                SUM(f.penyumbangan_berhasil) as berhasil')->get()->keyBy('sk_profil');
         $hasil = [];
         foreach ($this->db->table('dim_profil')->orderBy('urut_5')->orderBy('jenis_kelamin')->get() as $d) {
             $r = $isi->get($d->sk_profil);
             $hasil[$d->kelompok_5][$d->jenis_kelamin] = [
                 'pendaftaran' => (int) ($r->pendaftaran ?? 0), 'pendonor' => (int) ($r->pendonor ?? 0),
-                'berhasil' => (int) ($r->berhasil ?? 0), 'ditunda' => (int) ($r->ditunda ?? 0),
+                'berhasil' => (int) ($r->berhasil ?? 0),
             ];
         }
 
@@ -262,30 +254,6 @@ class AnalitikDw
 
         return ['distribusi' => $distribusi, 'kelompok' => ['Belum pernah donor berhasil' => $antara(0, 0), '1-5 kali' => $antara(1, 5),
             '6-10 kali' => $antara(6, 10), 'Lebih dari 10 kali' => $kali->filter(fn ($k) => $k > 10)->count()]];
-    }
-
-    /**
-     * D11: roll-up F3 harian ke tahunan. Per komponen x golongan: berapa hari persediaannya rendah (flag_rendah, stok <= jumlah minimum,
-     * aturan yang sama dengan halaman PETUGAS) dari hari yang ada datanya. Pasangan tanpa jumlah minimum dipisah, tidak dianggap rendah.
-     */
-    public function seringRendah(int $tahun, ?string $abo): array
-    {
-        $r = $this->db->table('fact_persediaan_harian as f')->join('dim_waktu as t', 't.sk_waktu', '=', 'f.sk_waktu')
-            ->join('dim_komponen as k', 'k.sk_komponen', '=', 'f.sk_komponen')->join('dim_golongan as g', 'g.sk_golongan', '=', 'f.sk_golongan')
-            ->where('t.tahun', $tahun)->when($abo !== null, fn ($q) => $q->where('g.abo', $abo))
-            ->groupBy('k.kode_komponen', 'g.label', 'g.urut_label')
-            ->selectRaw('k.kode_komponen, g.label, SUM(f.flag_rendah) as rendah, COUNT(*) as hari, MIN(f.jumlah_minimum) as mn, MAX(f.jumlah_minimum) as mx')
-            ->orderBy('k.kode_komponen')->orderBy('g.urut_label')->get();
-        $ada = $r->whereNotNull('mx');
-
-        return [
-            'tahun' => $tahun,
-            'baris' => $ada->map(fn ($x) => ['komponen' => $x->kode_komponen, 'golongan' => $x->label, 'rendah' => (int) $x->rendah, 'hari' => (int) $x->hari])
-                ->sortBy([['rendah', 'desc'], [fn ($a, $b) => $b['rendah'] / $b['hari'] <=> $a['rendah'] / $a['hari']]])->values()->all(),
-            'tanpa_ambang' => $r->whereNull('mx')->map(fn ($x) => $x->kode_komponen.' '.$x->label)->values()->all(),
-            'minimum_terkecil' => $ada->isEmpty() ? null : (int) $ada->min('mn'),
-            'minimum_terbesar' => $ada->isEmpty() ? null : (int) $ada->max('mx'),
-        ];
     }
 
     private function f1(?int $tahun)

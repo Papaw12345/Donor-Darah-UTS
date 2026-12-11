@@ -211,10 +211,10 @@ SQL_WAKTU = f"""SELECT CAST(DATE_FORMAT(k.tanggal,'%Y%m%d') AS SIGNED) AS sk_wak
  ELT(MONTH(k.tanggal),'Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember') AS bulan_nama
 FROM {KAL('${TGL_AWAL}', '${TGL_AKHIR}')} k"""
 
-BANDS = ("SELECT 1 urut,'17-19' k5,'17-24' lebar,1 urut_lebar UNION ALL SELECT 2,'20-24','17-24',1 UNION ALL SELECT 3,'25-29','25-34',2 "
-         "UNION ALL SELECT 4,'30-34','25-34',2 UNION ALL SELECT 5,'35-39','35-44',3 UNION ALL SELECT 6,'40-44','35-44',3 UNION ALL SELECT 7,'45-49','45-54',4 "
-         "UNION ALL SELECT 8,'50-54','45-54',4 UNION ALL SELECT 9,'55-59','55-64',5 UNION ALL SELECT 10,'60-64','55-64',5 UNION ALL SELECT 11,'65+','65+',6")
-SQL_PROFIL = f"""SELECT b.urut*10 + j.kode AS sk_profil, b.lebar AS kelompok_lebar, b.urut_lebar, b.k5 AS kelompok_5, b.urut AS urut_5, j.jk AS jenis_kelamin
+BANDS = ("SELECT 1 urut,'17-19' k5 UNION ALL SELECT 2,'20-24' UNION ALL SELECT 3,'25-29' "
+         "UNION ALL SELECT 4,'30-34' UNION ALL SELECT 5,'35-39' UNION ALL SELECT 6,'40-44' UNION ALL SELECT 7,'45-49' "
+         "UNION ALL SELECT 8,'50-54' UNION ALL SELECT 9,'55-59' UNION ALL SELECT 10,'60-64' UNION ALL SELECT 11,'65+'")
+SQL_PROFIL = f"""SELECT b.urut*10 + j.kode AS sk_profil, b.k5 AS kelompok_5, b.urut AS urut_5, j.jk AS jenis_kelamin
 FROM ({BANDS}) b CROSS JOIN (SELECT 1 kode,'Laki-laki' jk UNION ALL SELECT 2,'Perempuan') j"""
 
 SQL_GOL = f"""SELECT g.id_golongan_darah AS sk_golongan, g.id_golongan_darah, g.abo, g.rhesus,
@@ -255,7 +255,7 @@ SEBAB['sebab_lain'] = "NOT (" + ' OR '.join(SEBAB.values()) + ")"
 SEBAB_SQL = ',\n '.join(f"COALESCE({DITUNDA} AND {v}, 0) + 0 AS {k}" for k, v in SEBAB.items())
 
 F1_FLAGS = """ (pm.status_pemesanan NOT IN ('TERJADWAL','CHECK_IN')) + 0 AS status_final,
- 1 AS jumlah_pemesanan,
+ 1 AS jumlah_pendaftaran,
  (pm.status_pemesanan = 'DIBATALKAN') + 0 AS dibatalkan,
  (pm.status_pemesanan = 'TIDAK_HADIR') + 0 AS tidak_hadir,
  (pm.status_pemesanan = 'DIHENTIKAN_PRASELEKSI') + 0 AS dihentikan_praseleksi,
@@ -278,11 +278,11 @@ F1_HASHCOLS = ("CAST(DATE_FORMAT(j.tanggal,'%Y%m%d') AS SIGNED), pm.kode_kelurah
                " IF(y.hasil_penyumbangan = 'BERHASIL', COALESCE(y.volume_ml,0), 0), (COALESCE(s.keputusan_seleksi,'') = 'DITUNDA') + 0,"
                " (COALESCE(s.keputusan_seleksi,'') = 'DITOLAK') + 0, " + ', '.join(f"COALESCE({DITUNDA} AND {v}, 0) + 0" for v in SEBAB.values()))
 
-SQL_F1 = f"""SELECT pm.id_pemesanan,
+SQL_F1 = f"""SELECT pm.id_pemesanan AS id_pendaftaran,
  j.tanggal AS tanggal_jadwal,                       -- business key waktu  -> sk_waktu (Stream Lookup)
  pm.kode_kelurahan_saat_pesan,                      -- snapshot domisili    -> sk_wilayah (NULL = belum terpetakan, TANPA fallback domisili terkini)
  {K5('j.tanggal')} AS kelompok_5, {JK} AS jenis_kelamin,   -- profil pada tanggal jadwal -> sk_profil
- m.kunci_pendonor, pm.status_pemesanan,
+ m.kunci_pendonor, pm.status_pemesanan AS status_pendaftaran,
 {F1_FLAGS},
  SHA2(JSON_ARRAY('F1v3', {F1_HASHCOLS}), 256) AS hash_baris
 FROM {SRC}.pemesanan_donor pm
@@ -339,7 +339,7 @@ CROSS JOIN (SELECT COALESCE(MIN(sk_waktu), 99999999) AS awal_snapshot FROM {DW}.
 WHERE CAST(DATE_FORMAT(kal.tanggal,'%Y%m%d') AS SIGNED) < ss.awal_snapshot"""
 
 # Rekonsiliasi OLTP vs DW dengan SQL INDEPENDEN (tanpa memakai SQL transformasi). selisih harus 0.
-SQL_CEK = f"""SELECT 'R1 jumlah pemesanan' AS cek, (SELECT COUNT(*) FROM {SRC}.pemesanan_donor) - (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor) AS selisih
+SQL_CEK = f"""SELECT 'R1 jumlah pendaftaran' AS cek, (SELECT COUNT(*) FROM {SRC}.pemesanan_donor) - (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor) AS selisih
 UNION ALL SELECT 'R2 penyumbangan berhasil F1 vs OLTP',
   (SELECT COUNT(*) FROM {SRC}.penyumbangan WHERE hasil_penyumbangan='BERHASIL') - (SELECT SUM(penyumbangan_berhasil) FROM {DW}.fact_pelayanan_donor)
 UNION ALL SELECT 'R3 volume F1 vs OLTP',
@@ -367,16 +367,16 @@ UNION ALL SELECT 'R12b seleksi ditolak F1 vs OLTP',
 UNION ALL SELECT 'R12c ditunda karena Hb F1 vs OLTP',
   (SELECT COUNT(*) FROM {SRC}.seleksi_donor WHERE keputusan_seleksi='DITUNDA' AND (kadar_hb < 12.5 OR kadar_hb > 17)) - (SELECT SUM(sebab_hb) FROM {DW}.fact_pelayanan_donor)
 UNION ALL SELECT 'R10 snapshot berkode tetapi sk_wilayah -1',
-  (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pemesanan = p.id_pemesanan
+  (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pendaftaran = p.id_pemesanan
    WHERE p.kode_kelurahan_saat_pesan IS NOT NULL AND f.sk_wilayah = -1)
 UNION ALL SELECT 'R10b snapshot NULL tetapi sk_wilayah bukan -1',
-  (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pemesanan = p.id_pemesanan
+  (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pendaftaran = p.id_pemesanan
    WHERE p.kode_kelurahan_saat_pesan IS NULL AND f.sk_wilayah <> -1)
 UNION ALL SELECT 'R10c kode wilayah fakta beda dengan snapshot OLTP',
-  (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pemesanan = p.id_pemesanan
+  (SELECT COUNT(*) FROM {SRC}.pemesanan_donor p JOIN {DW}.fact_pelayanan_donor f ON f.id_pendaftaran = p.id_pemesanan
    JOIN {DW}.dim_wilayah w ON w.sk_wilayah = f.sk_wilayah WHERE NOT (p.kode_kelurahan_saat_pesan <=> w.kode_kelurahan))
 UNION ALL SELECT 'R11 fakta F1 tanpa pasangan OLTP',
-  (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor f LEFT JOIN {SRC}.pemesanan_donor p ON p.id_pemesanan = f.id_pemesanan WHERE p.id_pemesanan IS NULL)
+  (SELECT COUNT(*) FROM {DW}.fact_pelayanan_donor f LEFT JOIN {SRC}.pemesanan_donor p ON p.id_pemesanan = f.id_pendaftaran WHERE p.id_pemesanan IS NULL)
 UNION ALL SELECT 'R7 baris F3 per tanggal != 32',
   (SELECT COUNT(*) FROM (SELECT sk_waktu FROM {DW}.fact_persediaan_harian GROUP BY sk_waktu HAVING COUNT(*) <> 32) x)
 UNION ALL SELECT 'R5 stok F3 vs as-of OLTP (baris beda)',
@@ -393,7 +393,7 @@ SQL_SELESAI = f"""SELECT 'jb_demo_muat_penuh' AS job, NOW() AS selesai, 'SUKSES'
  (SELECT COUNT(*) FROM {DW}.fact_persediaan_harian) AS n_f3,
  'rekonsiliasi R1-R12 selisih 0; F3 = REKONSTRUKSI_MODEL; DATA SINTETIS/DEMO' AS catatan"""
 
-F1_OUT = ['id_pemesanan', 'sk_waktu', 'sk_wilayah', 'sk_profil', 'kunci_pendonor', 'status_pemesanan', 'status_final', 'jumlah_pemesanan',
+F1_OUT = ['id_pendaftaran', 'sk_waktu', 'sk_wilayah', 'sk_profil', 'kunci_pendonor', 'status_pendaftaran', 'status_final', 'jumlah_pendaftaran',
           'dibatalkan', 'tidak_hadir', 'dihentikan_praseleksi', 'ditahan_tinjauan', 'checkin', 'diseleksi', 'seleksi_layak',
           'penyumbangan_berhasil', 'penyumbangan_gagal', 'volume_ml_berhasil', 'seleksi_ditunda', 'seleksi_ditolak',
           'sebab_hb', 'sebab_tekanan_darah', 'sebab_berat_badan', 'sebab_lain', 'hash_baris']
@@ -401,9 +401,9 @@ F2_OUT = ['id_unit', 'sk_waktu', 'sk_komponen', 'sk_golongan', 'status_unit', 't
           'lulus_pelulusan', 'ditolak_pelulusan', 'didistribusikan', 'kedaluwarsa', 'tersedia', 'hari_sampai_distribusi', 'kunci_pendonor']
 F3_OUT = ['sk_waktu', 'sk_komponen', 'sk_golongan', 'stok_efektif', 'jumlah_minimum', 'flag_rendah', 'sk_waktu_rendah', 'tanpa_ambang',
           'jenis_baris', 'waktu_observasi', 'stok_terekam', 'stok_rekonstruksi', 'is_terekam', 'is_rekonstruksi']
-P_WAKTU = [('TGL_AWAL', '2023-12-01', 'awal kalender inklusif'), ('TGL_AKHIR', '2026-12-31', 'akhir kalender inklusif')]
+P_WAKTU = [('TGL_AWAL', '2021-12-01', 'awal kalender inklusif'), ('TGL_AKHIR', '2026-12-31', 'akhir kalender inklusif')]
 P_FOKUS = [('KODE_FOKUS', '35.78', 'KANDIDAT kota fokus analitik (Kota Surabaya); belum keputusan resmi')]
-P_F3 = [('F3_AWAL', '2024-01-01', 'awal rekonstruksi F3'), ('F3_AKHIR', '2026-12-07', 'akhir rekonstruksi F3')]
+P_F3 = [('F3_AWAL', '2022-01-01', 'awal rekonstruksi F3'), ('F3_AKHIR', '2026-12-07', 'akhir rekonstruksi F3')]
 P_ACUAN = [('TGL_ACUAN', '2026-12-07', 'tanggal acuan status unit F2 (tanggal data diperbarui)')]
 
 
@@ -419,8 +419,8 @@ def main():
                ['tanggal', 'tahun', 'kuartal', 'kuartal_no', 'bulan_no', 'bulan_nama'],
                'SK waktu = yyyymmdd dari tanggal (business key). Insert/Update kunci sk_waktu: rerun = update nilai sama, tanpa duplikat.',
                True, P_WAKTU)
-    dim_simple('tr_dim_profil', 'dim_profil P2 (usia lebar > usia 5-th > JK); SK = urut_5*10 + kode JK', SQL_PROFIL, 'dim_profil', 'sk_profil',
-               ['kelompok_lebar', 'urut_lebar', 'kelompok_5', 'urut_5', 'jenis_kelamin'],
+    dim_simple('tr_dim_profil', 'dim_profil (usia 5-th > JK); SK = urut_5*10 + kode JK', SQL_PROFIL, 'dim_profil', 'sk_profil',
+               ['kelompok_5', 'urut_5', 'jenis_kelamin'],
                'SK profil deterministik (urut_5*10 + 1/2). 22 anggota statis; fakta mencari SK lewat (kelompok_5, jenis_kelamin).')
     dim_simple('tr_dim_golongan', 'dim_golongan dari OLTP golongan_darah; SK = id_golongan_darah (business key stabil)', SQL_GOL, 'dim_golongan', 'sk_golongan',
                ['id_golongan_darah', 'abo', 'rhesus', 'label', 'urut_label'],
@@ -447,7 +447,7 @@ def main():
     ktr('tr_peta_pendonor', 'Peta pseudonim id_pendonor -> UUID (skema udd_dw_demo_kunci); hanya pendonor baru, tidak pernah menimpa',
         [table_input('pendonor baru', SQL_PETA, 96, 128), insert_update('peta_pendonor', 'peta_pendonor', ['id_pendonor'], ['kunci_pendonor', 'dibuat_pada'], 320, 128, update=False, schema=KUNCI)],
         [('pendonor baru', 'peta_pendonor')], notes='Kunci pseudonim untuk distinct-count; tidak pernah dipublikasikan di cube/dashboard.')
-    ktr('tr_fact_pelayanan', 'F1 fact_pelayanan_donor; grain 1 pemesanan; waktu = tanggal jadwal; wilayah = SNAPSHOT saat pesan',
+    ktr('tr_fact_pelayanan', 'F1 fact_pelayanan_donor; grain 1 pendaftaran; waktu = tanggal jadwal; wilayah = SNAPSHOT saat pesan',
         [table_input('pemesanan OLTP', SQL_F1, 96, 208), table_input('dim_waktu', f'SELECT sk_waktu, tanggal FROM {DW}.dim_waktu', 320, 64),
          table_input('dim_wilayah', f'SELECT sk_wilayah, kode_kelurahan FROM {DW}.dim_wilayah WHERE kode_kelurahan IS NOT NULL', 544, 64),
          table_input('dim_profil', f'SELECT sk_profil, kelompok_5, jenis_kelamin FROM {DW}.dim_profil', 768, 64),
@@ -458,12 +458,12 @@ def main():
                      [('-', 'sk_wilayah', '=', -1), ('AND', 'kode_kelurahan_saat_pesan', 'IS NOT NULL', None)], 992, 208),
          abort('STOP kode tidak ada di dim', 'Kode kelurahan snapshot tidak ditemukan di dim_wilayah (R-10). Muat dim_wilayah dulu.', 992, 352),
          select_values('pilih kolom fakta', F1_OUT, 1216, 208),
-         insert_update('fact_pelayanan_donor', 'fact_pelayanan_donor', ['id_pemesanan'], F1_OUT[1:], 1440, 208)],
+         insert_update('fact_pelayanan_donor', 'fact_pelayanan_donor', ['id_pendaftaran'], F1_OUT[1:], 1440, 208)],
         [('pemesanan OLTP', 'sk_waktu'), ('dim_waktu', 'sk_waktu'), ('sk_waktu', 'sk_wilayah'), ('dim_wilayah', 'sk_wilayah'),
          ('sk_wilayah', 'sk_profil'), ('dim_profil', 'sk_profil'), ('sk_profil', 'validasi wilayah'),
          ('validasi wilayah', 'STOP kode tidak ada di dim'), ('validasi wilayah', 'pilih kolom fakta'), ('pilih kolom fakta', 'fact_pelayanan_donor')],
         notes='3 SK lewat Stream Lookup: tanggal jadwal -> sk_waktu; kode_kelurahan_saat_pesan -> sk_wilayah (NULL -> -1, TANPA domisili terkini); '
-              '(kelompok_5, JK pada tanggal jadwal) -> sk_profil. Insert/Update kunci id_pemesanan: rerun tidak menggandakan. hash_baris = JSON_ARRAY kanonis (revisi 2).')
+              '(kelompok_5, JK pada tanggal jadwal) -> sk_profil. Insert/Update kunci id_pendaftaran: rerun tidak menggandakan. hash_baris = JSON_ARRAY kanonis (revisi 2).')
     ktr('tr_fact_unit_darah', 'F2 fact_unit_darah; grain 1 unit darah; waktu = tanggal pembuatan; status pada TGL_ACUAN',
         [table_input('unit OLTP', SQL_F2, 96, 208, True), table_input('dim_waktu', f'SELECT sk_waktu, tanggal FROM {DW}.dim_waktu', 320, 64),
          table_input('dim_komponen', f'SELECT sk_komponen, id_jenis_komponen FROM {DW}.dim_komponen', 544, 64),
@@ -497,7 +497,7 @@ def main():
          abort('STOP selisih', 'Rekonsiliasi OLTP-DW gagal: ada selisih != 0 (lihat baris log).', 320, 272), dummy('lulus', 544, 128)],
         [('rekonsiliasi', 'selisih != 0 ?'), ('selisih != 0 ?', 'STOP selisih'), ('selisih != 0 ?', 'lulus')],
         params=P_ACUAN,
-        notes='R1-R12: jumlah pemesanan, berhasil, volume, unit F2 per status, snapshot wilayah, baris tanpa pasangan, penyebab seleksi, 32 baris F3/tanggal, stok F3 vs as-of OLTP.')
+        notes='R1-R12: jumlah pendaftaran, berhasil, volume, unit F2 per status, snapshot wilayah, baris tanpa pasangan, penyebab seleksi, 32 baris F3/tanggal, stok F3 vs as-of OLTP.')
     ktr('tr_etl_selesai', 'Catat run sukses (dibaca dashboard sebagai "ETL terakhir berhasil")',
         [table_input('ringkasan run', SQL_SELESAI, 96, 128), table_output('etl_run', 'etl_run', ['job', 'selesai', 'status', 'n_f1', 'n_f2', 'n_f3', 'catatan'], 320, 128)],
         [('ringkasan run', 'etl_run')])

@@ -1,0 +1,7 @@
+id_petugas,id_akun,nomor_petugas,nama_petugas,boleh_meninjau_kuesioner
+1,1,SIN-PTG-01,Ayu Pratama,1
+2,2,SIN-PTG-02,Nanda Syahputra,1
+3,3,SIN-PTG-03,Wahyu Susanto,0
+4,4,SIN-PTG-04,Tika Kurniasih,0
+5,5,SIN-PTG-05,Ratna Wardhani,0
+6,6,SIN-PTG-06,Bagus Wardhani,0
