@@ -26,31 +26,50 @@ LABEL = 'KHUSUS TEST'
 AKHIR = dt.date(2026, 12, 6)
 ACUAN = dt.date(2026, 12, 7)                          # "hari ini" data: jadwal sesudah tanggal ini = pendaftaran mendatang
 MASA_SIMPAN_MAKS = {'WB': 35, 'PRC': 42, 'TC': 5, 'FFP': 730}   # sama dengan JenisKomponenDarah::MASA_SIMPAN_MAKS_HARI
+# Sebaran umur mode realistis (ilustratif, mengikuti pola donor UDD PMI: terbanyak 25-44 tahun, sangat sedikit di atas 65).
+UMUR_PITA = [((17, 19), 6), ((20, 24), 14), ((25, 29), 15), ((30, 34), 17), ((35, 39), 15), ((40, 44), 13),
+             ((45, 49), 9), ((50, 54), 6), ((55, 59), 3.5), ((60, 64), 1.5), ((65, 67), 0.5)]
+# Penundaan seleksi (ilustratif): perempuan lebih sering ditunda karena Hb (batas 12,5 g/dL sama untuk semua).
+TUNDA_JK = {'LAKI_LAKI': (0.10, 0.60), 'PEREMPUAN': (0.17, 0.70)}   # (peluang ditunda, bagian karena Hb)
 # Penurunan kunjungan (ilustratif): Ramadan dan libur akhir tahun.
 MUSIM_RENDAH = [(dt.date(2024, 3, 11), dt.date(2024, 4, 16), 0.5), (dt.date(2025, 3, 1), dt.date(2025, 4, 6), 0.5),
                 (dt.date(2026, 2, 18), dt.date(2026, 3, 26), 0.5), (dt.date(2024, 12, 20), dt.date(2025, 1, 5), 0.7),
-                (dt.date(2025, 12, 20), dt.date(2026, 1, 5), 0.7)]
+                (dt.date(2025, 12, 20), dt.date(2026, 1, 5), 0.7),
+                # 2022-2023 (dipakai bila --mulai lebih awal): Ramadan sampai seminggu setelah Idul Fitri (2 Mei 2022, 22 April 2023) dan libur akhir tahun
+                (dt.date(2022, 4, 2), dt.date(2022, 5, 8), 0.5), (dt.date(2023, 3, 23), dt.date(2023, 4, 28), 0.5),
+                (dt.date(2021, 12, 20), dt.date(2022, 1, 5), 0.7), (dt.date(2022, 12, 20), dt.date(2023, 1, 5), 0.7),
+                (dt.date(2023, 12, 20), dt.date(2024, 1, 5), 0.7)]
 ALASAN_DITUNDA = {'kadar_hb': 'Kadar Hb {v} g/dL di bawah batas 12,5 g/dL', 'tekanan_sistolik': 'Tekanan sistolik {v} mmHg di atas batas 160 mmHg',
-                  'berat_badan': 'Berat badan {v} kg di bawah batas 45 kg'}
+                  'berat_badan': 'Berat badan {v} kg di bawah batas 45 kg',
+                  'suhu_tubuh': 'Suhu tubuh {v} derajat Celsius di atas batas 37,5', 'denyut_nadi': 'Denyut nadi {v} per menit di luar batas 50 sampai 100'}
 ALASAN_DITOLAK = ['Riwayat hepatitis (penolakan permanen)', 'Riwayat penyakit jantung (penolakan permanen)',
                   'Riwayat kanker (penolakan permanen)', 'Riwayat penggunaan narkoba suntik (penolakan permanen)']
 
 
 LABEL_DEMO = 'DATA SINTETIS/DEMO'
 FOKUS_DEMO = '35.78'                                   # Kota Surabaya: KANDIDAT fokus analitik (belum keputusan resmi)
-LUAR_DEMO = ['35.15', '35.25', '35.73', '31.74']       # Sidoarjo, Gresik, Kota Malang, Jakarta Selatan (pembanding luar fokus)
+LUAR_DEMO = ['35.15', '35.25', '35.73', '35.26']       # Sidoarjo, Gresik, Kota Malang, Bangkalan (pembanding luar fokus, semua Jawa Timur)
 
 
 def wilayah_demo(csv_path, n_luar_per_kab=12):
     """Kode kelurahan/desa RESMI dari CSV kandidat master (bukan karangan): seluruh kelurahan kota fokus (bobot 65%)
-    + n kode pertama (urut kode) dari tiap kab/kota pembanding (bobot 35%). Deterministik."""
+    + n kode berjarak rata (tersebar lintas kecamatan) dari tiap kab/kota pembanding (bobot 35%). Deterministik."""
     with open(csv_path, encoding='utf-8') as f:
         rows = [r for r in csv.DictReader(f) if r['tingkat'] == 'KELURAHAN_DESA']
     fokus = sorted(r['kode'] for r in rows if r['kode'].startswith(FOKUS_DEMO + '.'))
-    luar = [k for kab in LUAR_DEMO for k in sorted(r['kode'] for r in rows if r['kode'].startswith(kab + '.'))[:n_luar_per_kab]]
+    def sebar(kab):   # n kode berjarak rata di urutan kode: tersebar ke banyak kecamatan, bukan menumpuk di satu kecamatan
+        semua = sorted(r['kode'] for r in rows if r['kode'].startswith(kab + '.'))
+        return semua[::max(1, len(semua) // n_luar_per_kab)][:n_luar_per_kab]
+    luar = [k for kab in LUAR_DEMO for k in sebar(kab)]
     if not fokus or len(luar) < len(LUAR_DEMO):
         raise SystemExit('CSV master tidak memuat kode fokus/pembanding yang diharapkan')
-    return fokus + luar, [0.65 / len(fokus)] * len(fokus) + [0.35 / len(luar)] * len(luar)
+    # Porsi luar kota (ilustratif): Sidoarjo > Gresik > Bangkalan > Kota Malang, sesuai kedekatan dengan Surabaya.
+    porsi = {'35.15': 0.13, '35.25': 0.10, '35.26': 0.07, '35.73': 0.05}
+    w_luar = []
+    for kab in LUAR_DEMO:
+        n = sum(1 for k in luar if k.startswith(kab + '.'))
+        w_luar += [porsi[kab] / n] * n
+    return fokus + luar, [0.65 / len(fokus)] * len(fokus) + w_luar
 
 
 def _tambah_bulan(tgl, n):
@@ -80,10 +99,10 @@ def _vital_layak(rnd, min_bb):
 
 
 def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, legacy_hari=60,
-             fixture_tepi=True, acuan=ACUAN, kel=None, kel_w=None, label=None):
+             fixture_tepi=True, acuan=ACUAN, kel=None, kel_w=None, label=None, realistis=False):
     kel, kel_w, label = kel or KEL, kel_w or KEL_W, label or LABEL   # default = mode uji T8/T9 (tidak berubah)
     rnd = random.Random(seed)
-    legacy_sebelum = mulai + dt.timedelta(legacy_hari)       # pemesanan sebelum tanggal ini = data lama tanpa snapshot
+    legacy_sebelum = dt.date.min if realistis else mulai + dt.timedelta(legacy_hari)   # realistis: tidak ada data lama tanpa snapshot       # pemesanan sebelum tanggal ini = data lama tanpa snapshot
 
     akun, petugas = [], []
     for i in range(1, N_PETUGAS + 1):
@@ -95,8 +114,14 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, leg
     # Pendonor + riwayat domisili (sebagian pindah sekali); kode_kelurahan pendonor = domisili terkini.
     pendonor, gol_asli, domisili = [], {}, {}
     for i in range(1, n_pendonor + 1):
-        lahir = dt.date(rnd.randint(1958, 2008), rnd.randint(1, 12), rnd.randint(1, 28))
-        legacy = rnd.random() < 0.05
+        if realistis:
+            (u0, u1), _ = rnd.choices(UMUR_PITA, [w for _, w in UMUR_PITA])[0]
+            lahir = dt.date(2025 - rnd.randint(u0, u1), rnd.randint(1, 12), rnd.randint(1, 28))
+            legacy = False                                  # semua pendonor punya alamat
+        else:
+            lahir = dt.date(rnd.randint(1958, 2008), rnd.randint(1, 12), rnd.randint(1, 28))
+            legacy = rnd.random() < 0.05
+        jk = rnd.choices(['LAKI_LAKI', 'PEREMPUAN'], [0.75, 0.25])[0] if realistis else None
         k0 = None if legacy else rnd.choices(kel, kel_w)[0]
         riwayat = [(dt.date.min, k0)]
         if not legacy and rnd.random() < 0.12:
@@ -106,7 +131,7 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, leg
         aid = N_PETUGAS + i
         akun.append(dict(id_akun=aid, email=f'sintetis.p{i:05d}@contoh.test', peran='PENDONOR', status_akun='AKTIF'))
         pendonor.append(dict(id_pendonor=i, id_akun=aid, id_golongan_darah=None, nik=f'9999{i:012d}', nomor_donor=f'DNR-{i:06d}',
-                             nama_lengkap=f'{label} Pendonor {i:05d}', jenis_kelamin=rnd.choice(['LAKI_LAKI', 'PEREMPUAN']),
+                             nama_lengkap=f'{label} Pendonor {i:05d}', jenis_kelamin=jk or rnd.choice(['LAKI_LAKI', 'PEREMPUAN']),
                              tanggal_lahir=lahir, tempat_lahir='Kota Uji', alamat=f'Jl. Sintetis No. {i} ({label})',
                              kode_kelurahan=riwayat[-1][1], nomor_telepon=f'0899{i:08d}',
                              pekerjaan=rnd.choice([None, 'Karyawan', 'Mahasiswa', 'Wiraswasta', 'Guru']), alamat_kantor=None))
@@ -140,9 +165,14 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, leg
                 return k
 
     for p in pendonor:
-        n_kunjungan = rnd.choice([1, 1, 2, 3, 4, 6, 8])                                   # pendonor berulang
+        if realistis:   # sebagian besar pendonor datang sekali; pendonor rutin minoritas (laki-laki maks 6x, perempuan 4x per tahun)
+            n_kunjungan = rnd.choices([1, 2, 3, 4, 6, 9], [48, 22, 13, 9, 6, 2])[0]
+            bobot = lambda t: _musim(t) * (0.85 + 0.06 * (t - mulai).days / 365)         # kegiatan donor tumbuh pelan antartahun
+        else:
+            n_kunjungan = rnd.choice([1, 1, 2, 3, 4, 6, 8])                                   # pendonor berulang
+            bobot = _musim
         # Sampel berbobot musim tanpa pengembalian (kunci u^(1/w)).
-        pilihan = sorted(jadwal, key=lambda x: rnd.random() ** (1 / _musim(x['tanggal'])), reverse=True)[:n_kunjungan]
+        pilihan = sorted(jadwal, key=lambda x: rnd.random() ** (1 / bobot(x['tanggal'])), reverse=True)[:n_kunjungan]
         for j in sorted(pilihan, key=lambda x: x['tanggal']):
             if p['id_pendonor'] in ditolak_permanen:                                       # S1: penolakan permanen
                 break
@@ -192,14 +222,24 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, leg
             checkin = mulai_dt + dt.timedelta(minutes=rnd.randint(0, durasi - 60))
             row['waktu_checkin'] = checkin
             sid += 1
-            kep = rnd.choices(['LAYAK', 'DITUNDA', 'DITOLAK'], [0.86, 0.13, 0.01])[0]
+            if realistis:
+                pt = TUNDA_JK[p['jenis_kelamin']][0]
+                kep = rnd.choices(['LAYAK', 'DITUNDA', 'DITOLAK'], [0.99 - pt, pt, 0.01])[0]
+            else:
+                kep = rnd.choices(['LAYAK', 'DITUNDA', 'DITOLAK'], [0.86, 0.13, 0.01])[0]
             ws = checkin + dt.timedelta(minutes=rnd.randint(10, 40))
             vital = _vital_layak(rnd, 45)
             alasan = None
             if kep == 'DITUNDA':                                       # satu kriteria objektif di luar batas; Hb rendah paling sering
-                cacat = rnd.choices(['kadar_hb', 'tekanan_sistolik', 'berat_badan'], [0.6, 0.25, 0.15])[0]
+                ph = TUNDA_JK[p['jenis_kelamin']][1] if realistis else 0.6
+                if realistis:   # kriteria objektif lain di seleksi: suhu 36,5-37,5 dan nadi 50-100 (PetugasSeleksiController)
+                    cacat = rnd.choices(['kadar_hb', 'tekanan_sistolik', 'berat_badan', 'suhu_tubuh', 'denyut_nadi'],
+                                        [ph, (1 - ph) * 0.45, (1 - ph) * 0.25, (1 - ph) * 0.18, (1 - ph) * 0.12])[0]
+                else:
+                    cacat = rnd.choices(['kadar_hb', 'tekanan_sistolik', 'berat_badan'], [ph, (1 - ph) * 0.625, (1 - ph) * 0.375])[0]
                 vital[cacat] = {'kadar_hb': round(rnd.uniform(10.5, 12.4), 1), 'tekanan_sistolik': rnd.randint(161, 175),
-                                'berat_badan': round(rnd.uniform(38, 44.9), 2)}[cacat]
+                                'berat_badan': round(rnd.uniform(38, 44.9), 2), 'suhu_tubuh': round(rnd.uniform(37.6, 38.4), 1),
+                                'denyut_nadi': rnd.randint(101, 115)}[cacat]
                 alasan = ALASAN_DITUNDA[cacat].format(v=_angka(vital[cacat]))
             elif kep == 'DITOLAK':                                     # penolakan permanen dari riwayat penyakit
                 alasan = rnd.choice(ALASAN_DITOLAK)
@@ -253,9 +293,9 @@ def generate(seed=7, n_pendonor=400, mulai=dt.date(2024, 1, 1), akhir=AKHIR, leg
     ambang = []
     for k, _, _, _ in KOMP:
         for g, _, _ in GOL:
-            if pakai[(k, g)]:
+            if pakai[(k, g)] or realistis:   # mode realistis: admin menetapkan batas untuk semua pasangan (minimal 1 unit)
                 ambang.append(dict(id_ambang=len(ambang) + 1, id_jenis_komponen=k, id_golongan_darah=g,
-                                   jumlah_minimum=-(-pakai[(k, g)] * N_HARI_STOK // hari)))   # pembulatan ke atas
+                                   jumlah_minimum=max(1, -(-pakai[(k, g)] * N_HARI_STOK // hari))))   # pembulatan ke atas
 
     data = dict(golongan_darah=[dict(id_golongan_darah=g, abo=a, rhesus=r) for g, a, r in GOL],
                 jenis_komponen_darah=[dict(id_jenis_komponen=k, kode_komponen=c, nama_komponen=n) for k, c, n, _ in KOMP],
@@ -562,7 +602,8 @@ def main():
     if a.wilayah_resmi:                                # mode DEMO: kode wilayah resmi kandidat, label DATA SINTETIS/DEMO
         kel, kel_w = wilayah_demo(a.wilayah_resmi)
         label = LABEL_DEMO
-    data = generate(a.seed, a.pendonor, dt.date.fromisoformat(a.mulai), dt.date.fromisoformat(a.akhir), kel=kel, kel_w=kel_w, label=label)
+    data = generate(a.seed, a.pendonor, dt.date.fromisoformat(a.mulai), dt.date.fromisoformat(a.akhir), kel=kel, kel_w=kel_w, label=label,
+                    realistis=bool(a.wilayah_resmi))
     write_csv(data, a.out)
     print('OK invarian | ' + ' '.join(f'{t}={len(r)}' for t, r in data.items()))
 

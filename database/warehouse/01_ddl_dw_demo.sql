@@ -30,7 +30,7 @@ CREATE TABLE dim_wilayah (
 INSERT INTO dim_wilayah (sk_wilayah, kode_kelurahan, jenis_anggota, kelurahan, kode_kecamatan, kecamatan, kode_kabkota, kabkota, kode_provinsi, provinsi, cakupan_analitik, urut_cakupan, sumber_data)
 VALUES (-1, NULL, 'TIDAK_TERPETAKAN', 'Belum terpetakan', '-1', 'Belum terpetakan', '-1', 'Belum terpetakan', '-1', 'Belum terpetakan', 'BELUM_TERPETAKAN', 3, 'DW');
 
-CREATE TABLE dim_profil (sk_profil INT PRIMARY KEY, kelompok_lebar VARCHAR(8) NOT NULL, urut_lebar TINYINT NOT NULL,
+CREATE TABLE dim_profil (sk_profil INT PRIMARY KEY,
   kelompok_5 VARCHAR(8) NOT NULL, urut_5 TINYINT NOT NULL, jenis_kelamin VARCHAR(12) NOT NULL, UNIQUE (kelompok_5, jenis_kelamin));
 CREATE TABLE dim_golongan (sk_golongan INT PRIMARY KEY, id_golongan_darah INT NOT NULL UNIQUE, abo VARCHAR(3) NOT NULL,
   rhesus VARCHAR(8) NOT NULL, label VARCHAR(4) NOT NULL, urut_label TINYINT NOT NULL);
@@ -38,11 +38,11 @@ CREATE TABLE dim_komponen (sk_komponen INT PRIMARY KEY, id_jenis_komponen INT NO
   nama_komponen VARCHAR(100) NOT NULL);
 
 CREATE TABLE fact_pelayanan_donor (
-  id_pemesanan BIGINT PRIMARY KEY,
+  id_pendaftaran BIGINT PRIMARY KEY,
   sk_waktu INT NOT NULL, sk_wilayah INT NOT NULL, sk_profil INT NOT NULL,
   kunci_pendonor CHAR(36) NOT NULL,
-  status_pemesanan VARCHAR(24) NOT NULL, status_final TINYINT NOT NULL,
-  jumlah_pemesanan TINYINT NOT NULL, dibatalkan TINYINT NOT NULL, tidak_hadir TINYINT NOT NULL,
+  status_pendaftaran VARCHAR(24) NOT NULL, status_final TINYINT NOT NULL,
+  jumlah_pendaftaran TINYINT NOT NULL, dibatalkan TINYINT NOT NULL, tidak_hadir TINYINT NOT NULL,
   dihentikan_praseleksi TINYINT NOT NULL, ditahan_tinjauan TINYINT NOT NULL,
   checkin TINYINT NOT NULL, diseleksi TINYINT NOT NULL, seleksi_layak TINYINT NOT NULL,
   penyumbangan_berhasil TINYINT NOT NULL, penyumbangan_gagal TINYINT NOT NULL, volume_ml_berhasil INT NOT NULL,
@@ -84,7 +84,7 @@ CREATE TABLE etl_run (id BIGINT AUTO_INCREMENT PRIMARY KEY, job VARCHAR(60) NOT 
 CREATE TABLE etl_parameter (nama VARCHAR(40) PRIMARY KEY, nilai VARCHAR(40) NOT NULL, keterangan VARCHAR(200) NOT NULL);
 INSERT INTO etl_parameter VALUES
  ('kode_kabkota_fokus', '35.78', 'KANDIDAT fokus analitik Kota Surabaya; belum keputusan resmi pemilik (K-W1)'),
- ('f3_awal', '2024-01-01', 'awal rekonstruksi F3 (REKONSTRUKSI_MODEL)'),
+ ('f3_awal', '2022-01-01', 'awal rekonstruksi F3 (REKONSTRUKSI_MODEL)'),
  ('f3_akhir', '2026-12-07', 'akhir rekonstruksi F3; tidak ada SNAPSHOT_TEREKAM pada demo'),
  ('tgl_acuan', '2026-12-07', 'tanggal acuan status unit F2 (kedaluwarsa = TERSEDIA dan tanggal_kedaluwarsa < tanggal ini)');
 

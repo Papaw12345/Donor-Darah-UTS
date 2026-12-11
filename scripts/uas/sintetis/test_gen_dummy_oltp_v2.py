@@ -212,7 +212,7 @@ class ModeDemoWilayahResmi(unittest.TestCase):
         with open(MASTER, encoding='utf-8') as f:
             cls.kel_master = {r['kode'] for r in csv.DictReader(f) if r['tingkat'] == 'KELURAHAN_DESA'}
         kel, kel_w = g.wilayah_demo(MASTER)
-        cls.d = g.generate(seed=7, kel=kel, kel_w=kel_w, label=g.LABEL_DEMO)   # check_invariants dijalankan di dalam
+        cls.d = g.generate(seed=7, kel=kel, kel_w=kel_w, label=g.LABEL_DEMO, realistis=True)   # check_invariants dijalankan di dalam
 
     def test_semua_kode_domisili_ada_di_master_dan_tanpa_kode_uji(self):
         kode = {p['kode_kelurahan'] for p in self.d['pendonor'] if p['kode_kelurahan']} | \
@@ -225,9 +225,31 @@ class ModeDemoWilayahResmi(unittest.TestCase):
                        'NULL' if x['kode_kelurahan_saat_pesan'] is None else 'LUAR' for x in self.d['pemesanan_donor'])
         self.assertGreater(snap['FOKUS'], snap['LUAR'])
         self.assertGreater(snap['LUAR'], 50)
-        self.assertGreater(snap['NULL'], 20)
-        self.assertTrue(any(x['kode_kelurahan_saat_pesan'] and x['kode_kelurahan_saat_pesan'].startswith('31.74.') for x in self.d['pemesanan_donor']),
-                        'pendonor Jakarta memakai kode Jakarta, tidak dipaksa Surabaya')
+        self.assertEqual(snap['NULL'], 0, 'mode realistis: semua pendaftaran punya alamat')
+        self.assertTrue(any(x['kode_kelurahan_saat_pesan'] and x['kode_kelurahan_saat_pesan'].startswith('35.26.') for x in self.d['pemesanan_donor']),
+                        'pendonor Bangkalan memakai kode Bangkalan, tidak dipaksa Surabaya')
+        # semua pembanding luar kota berada di Jawa Timur (dekat Surabaya), tidak ada lagi kode Jakarta
+        luar = {x['kode_kelurahan_saat_pesan'][:5] for x in self.d['pemesanan_donor']
+                if x['kode_kelurahan_saat_pesan'] and not x['kode_kelurahan_saat_pesan'].startswith('35.78.')}
+        self.assertEqual({'35.15', '35.25', '35.26', '35.73'}, luar)
+
+    def test_sebaran_realistis(self):
+        pd_ = {p['id_pendonor']: p for p in self.d['pendonor']}
+        sel = {p['id_pemesanan']: p for p in self.d['pemesanan_donor']}
+        laki = sum(p['jenis_kelamin'] == 'LAKI_LAKI' for p in pd_.values()) / len(pd_)
+        self.assertTrue(0.68 < laki < 0.82, laki)
+        umur = [2025 - p['tanggal_lahir'].year for p in pd_.values()]
+        self.assertLess(sum(u >= 65 for u in umur) / len(umur), 0.02)
+        self.assertGreater(sum(25 <= u <= 44 for u in umur) / len(umur), 0.5)
+        kab = Counter(x['kode_kelurahan_saat_pesan'][:5] for x in self.d['pemesanan_donor'] if not x['kode_kelurahan_saat_pesan'].startswith('35.78.'))
+        self.assertEqual([k for k, _ in kab.most_common()][:1], ['35.15'])
+        self.assertGreater(kab['35.15'], kab['35.25']); self.assertGreater(kab['35.25'], kab['35.26']); self.assertGreater(kab['35.26'], kab['35.73'])
+        hb = {'LAKI_LAKI': [0, 0], 'PEREMPUAN': [0, 0]}
+        for s_ in self.d['seleksi_donor']:
+            jk = pd_[sel[s_['id_pemesanan']]['id_pendonor']]['jenis_kelamin']
+            hb[jk][1] += 1
+            hb[jk][0] += (s_['keputusan_seleksi'] == 'DITUNDA' and 'Hb' in (s_['alasan_keputusan'] or ''))
+        self.assertGreater(hb['PEREMPUAN'][0] / hb['PEREMPUAN'][1], 1.3 * hb['LAKI_LAKI'][0] / hb['LAKI_LAKI'][1])   # perempuan lebih sering tertunda karena Hb
 
     def test_nama_dan_email_akun_wajar(self):
         self.assertFalse(any(p['nama_lengkap'].startswith('DATA SINTETIS') for p in self.d['pendonor']))
@@ -240,7 +262,7 @@ class ModeDemoWilayahResmi(unittest.TestCase):
 
     def test_deterministik(self):
         kel, kel_w = g.wilayah_demo(MASTER)
-        self.assertEqual(digest(self.d), digest(g.generate(seed=7, kel=kel, kel_w=kel_w, label=g.LABEL_DEMO)))
+        self.assertEqual(digest(self.d), digest(g.generate(seed=7, kel=kel, kel_w=kel_w, label=g.LABEL_DEMO, realistis=True)))
 
 
 if __name__ == '__main__':

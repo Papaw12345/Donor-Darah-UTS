@@ -28,7 +28,6 @@
   <Dimension name="Profil">
     <Hierarchy hasAll="true" allMemberName="Semua Usia" primaryKey="sk_profil">
       <Table name="dim_profil"/>
-      <Level name="Kelompok Lebar" column="kelompok_lebar" ordinalColumn="urut_lebar" type="String" uniqueMembers="true"/>
       <Level name="Kelompok 5 Tahun" column="kelompok_5" ordinalColumn="urut_5" type="String" uniqueMembers="true"/>
       <Level name="Jenis Kelamin" column="jenis_kelamin" type="String" uniqueMembers="false"/>
     </Hierarchy>
@@ -52,14 +51,14 @@
     <DimensionUsage name="Waktu" source="Waktu" foreignKey="sk_waktu"/>
     <DimensionUsage name="Wilayah" source="Wilayah" foreignKey="sk_wilayah"/>
     <DimensionUsage name="Profil" source="Profil" foreignKey="sk_profil"/>
-    <Measure name="Jumlah Pemesanan" caption="Jumlah Pendaftaran Jadwal Donor" column="jumlah_pemesanan" aggregator="sum" formatString="#,##0"/>
+    <Measure name="Jumlah Pendaftaran" caption="Jumlah Pendaftaran Jadwal Donor" column="jumlah_pendaftaran" aggregator="sum" formatString="#,##0"/>
     <Measure name="Dibatalkan" caption="Pendaftaran Dibatalkan" column="dibatalkan" aggregator="sum" formatString="#,##0"/>
     <Measure name="Tidak Hadir" caption="Pendaftaran Tidak Hadir" column="tidak_hadir" aggregator="sum" formatString="#,##0"/>
     <Measure name="Dihentikan Praseleksi" caption="Dihentikan pada Praseleksi Kuesioner" column="dihentikan_praseleksi" aggregator="sum" formatString="#,##0"/>
     <Measure name="Check-in" caption="Jumlah Kehadiran Pendonor (Check-in)" column="checkin" aggregator="sum" formatString="#,##0"/>
     <Measure name="Penyumbangan Berhasil" caption="Jumlah Donor Berhasil (menurut Tanggal Jadwal)" column="penyumbangan_berhasil" aggregator="sum" formatString="#,##0"/>
     <Measure name="Volume mL" caption="Total Volume Darah (mL)" column="volume_ml_berhasil" aggregator="sum" formatString="#,##0"/>
-    <Measure name="Pendonor Unik Memesan" caption="Jumlah Pendonor yang Mendaftar Jadwal" column="kunci_pendonor" aggregator="distinct-count" formatString="#,##0"/>
+    <Measure name="Pendonor Unik Mendaftar" caption="Jumlah Pendonor yang Mendaftar Jadwal" column="kunci_pendonor" aggregator="distinct-count" formatString="#,##0"/>
     <Measure name="Seleksi Ditunda" caption="Seleksi Ditunda (penolakan sementara)" column="seleksi_ditunda" aggregator="sum" formatString="#,##0"/>
     <Measure name="Seleksi Ditolak" caption="Seleksi Ditolak (penolakan permanen)" column="seleksi_ditolak" aggregator="sum" formatString="#,##0"/>
     <Measure name="Ditunda Hb" caption="Ditunda karena Kadar Hb" column="sebab_hb" aggregator="sum" formatString="#,##0"/>

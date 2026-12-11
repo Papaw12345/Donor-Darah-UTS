@@ -118,7 +118,7 @@ Database TEST memuat 91.599 baris resmi + 15 baris `KHUSUS_TEST` dari `WilayahKh
 | 9 | Unit komponen | hanya dari penyumbangan BERHASIL; golongan unit = golongan pendonor |
 | 10 | Urutan waktu | pengambilan -> pelulusan -> distribusi sebelum kedaluwarsa (masa simpan ilustratif WB 35, PRC 42, TC 5, FFP 365 hari) |
 | 11 | Stok rendah/nol | ambang 26 kombinasi; distribusi dan kedaluwarsa menghasilkan hari dengan stok rendah dan nol |
-| 12 | Wilayah | kode kelurahan **resmi** dari CSV master: seluruh kelurahan Kota Surabaya (bobot 65%) + 12 kode pertama dari Kab. Sidoarjo, Kab. Gresik, Kota Malang, Kota Jakarta Selatan (35%) |
+| 12 | Wilayah | kode kelurahan **resmi** dari CSV master: seluruh kelurahan Kota Surabaya (bobot 65%) + 12 kode pertama dari Kab. Sidoarjo, Kab. Gresik, Kota Malang, Kab. Bangkalan (35%, semua di Jawa Timur sebagai pembanding) |
 | 13 | Pemuatan | CSV -> importer PHP `scripts/uas/sintetis/import_sintetis.php`: guard identitas DB (`udd_g2_test` @3307, datadir TEST), mengosongkan 16 tabel TEST, memuat master wilayah lewat seeder resmi, lalu insert CSV. **Bukan** Laravel seeder untuk data transaksi |
 | 14 | Row count | pendonor 412, akun 419, petugas 6, jadwal 365, pemesanan 1.266, kuesioner 1.175, jawaban 48.175, seleksi 1.038, penyumbangan 877, unit 1.691, ambang 26, pemberitahuan 30, wilayah 91.614 |
 | 15 | Integritas | 12 pemeriksaan importer = 0 (orphan, snapshot bukan kelurahan, rantai wilayah tidak 4 tingkat, check-in di luar jam, golongan unit beda pendonor, dst.) |

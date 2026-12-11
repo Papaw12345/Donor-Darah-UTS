@@ -1,20 +1,20 @@
 -- Rekonsiliasi KPI: SQL DW (udd_dw_demo) dan SQL OLTP independen (udd_g2_test) untuk nilai yang sama dengan MDX uji_demo.mdx.
 -- Setiap baris: kpi | nilai_dw | nilai_oltp. Nilai MDX dibandingkan di laporan (D1..D10).
-SELECT 'D1 jumlah pemesanan' kpi, (SELECT SUM(jumlah_pemesanan) FROM udd_dw_demo.fact_pelayanan_donor) dw, (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor) oltp
+SELECT 'D1 jumlah pemesanan' kpi, (SELECT SUM(jumlah_pendaftaran) FROM udd_dw_demo.fact_pelayanan_donor) dw, (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor) oltp
 UNION ALL SELECT 'D1 pendonor unik memesan', (SELECT COUNT(DISTINCT kunci_pendonor) FROM udd_dw_demo.fact_pelayanan_donor), (SELECT COUNT(DISTINCT id_pendonor) FROM udd_g2_test.pemesanan_donor)
 UNION ALL SELECT 'D1 penyumbangan berhasil', (SELECT SUM(penyumbangan_berhasil) FROM udd_dw_demo.fact_pelayanan_donor), (SELECT COUNT(*) FROM udd_g2_test.penyumbangan WHERE hasil_penyumbangan='BERHASIL')
 UNION ALL SELECT 'D1 volume mL', (SELECT SUM(volume_ml_berhasil) FROM udd_dw_demo.fact_pelayanan_donor), (SELECT SUM(volume_ml) FROM udd_g2_test.penyumbangan WHERE hasil_penyumbangan='BERHASIL')
-UNION ALL SELECT 'D2 pemesanan KOTA_FOKUS', (SELECT SUM(f.jumlah_pemesanan) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='KOTA_FOKUS'),
+UNION ALL SELECT 'D2 pemesanan KOTA_FOKUS', (SELECT SUM(f.jumlah_pendaftaran) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='KOTA_FOKUS'),
   (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor WHERE kode_kelurahan_saat_pesan LIKE '35.78.%')
-UNION ALL SELECT 'D2 pemesanan LUAR_KOTA_FOKUS', (SELECT SUM(f.jumlah_pemesanan) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='LUAR_KOTA_FOKUS'),
+UNION ALL SELECT 'D2 pemesanan LUAR_KOTA_FOKUS', (SELECT SUM(f.jumlah_pendaftaran) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='LUAR_KOTA_FOKUS'),
   (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor WHERE kode_kelurahan_saat_pesan IS NOT NULL AND kode_kelurahan_saat_pesan NOT LIKE '35.78.%')
-UNION ALL SELECT 'D2 pemesanan BELUM_TERPETAKAN', (SELECT SUM(f.jumlah_pemesanan) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='BELUM_TERPETAKAN'),
+UNION ALL SELECT 'D2 pemesanan BELUM_TERPETAKAN', (SELECT SUM(f.jumlah_pendaftaran) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='BELUM_TERPETAKAN'),
   (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor WHERE kode_kelurahan_saat_pesan IS NULL)
 UNION ALL SELECT 'D2 pendonor unik KOTA_FOKUS', (SELECT COUNT(DISTINCT f.kunci_pendonor) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.cakupan_analitik='KOTA_FOKUS'),
   (SELECT COUNT(DISTINCT id_pendonor) FROM udd_g2_test.pemesanan_donor WHERE kode_kelurahan_saat_pesan LIKE '35.78.%')
-UNION ALL SELECT 'D3 pemesanan kec. Rungkut (35.78.03)', (SELECT SUM(f.jumlah_pemesanan) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.kecamatan='Rungkut' AND w.kode_kabkota='35.78'),
+UNION ALL SELECT 'D3 pemesanan kec. Rungkut (35.78.03)', (SELECT SUM(f.jumlah_pendaftaran) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_wilayah w USING(sk_wilayah) WHERE w.kecamatan='Rungkut' AND w.kode_kabkota='35.78'),
   (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor p JOIN udd_g2_test.wilayah_administrasi kel ON kel.kode=p.kode_kelurahan_saat_pesan JOIN udd_g2_test.wilayah_administrasi kec ON kec.kode=kel.kode_induk WHERE kec.nama='Rungkut' AND kec.kode_induk='35.78')
-UNION ALL SELECT 'D4 pemesanan 2025', (SELECT SUM(f.jumlah_pemesanan) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_waktu t USING(sk_waktu) WHERE t.tahun=2025),
+UNION ALL SELECT 'D4 pemesanan 2025', (SELECT SUM(f.jumlah_pendaftaran) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_waktu t USING(sk_waktu) WHERE t.tahun=2025),
   (SELECT COUNT(*) FROM udd_g2_test.pemesanan_donor p JOIN udd_g2_test.jadwal_pelayanan j USING(id_jadwal) WHERE YEAR(j.tanggal)=2025)
 UNION ALL SELECT 'D4 pendonor unik memesan 2025', (SELECT COUNT(DISTINCT f.kunci_pendonor) FROM udd_dw_demo.fact_pelayanan_donor f JOIN udd_dw_demo.dim_waktu t USING(sk_waktu) WHERE t.tahun=2025),
   (SELECT COUNT(DISTINCT p.id_pendonor) FROM udd_g2_test.pemesanan_donor p JOIN udd_g2_test.jadwal_pelayanan j USING(id_jadwal) WHERE YEAR(j.tanggal)=2025)

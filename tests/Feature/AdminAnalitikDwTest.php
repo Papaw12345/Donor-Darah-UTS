@@ -46,17 +46,20 @@ class AdminAnalitikDwTest extends TestCase
                 $p['dibatalkan'], $p['tidak_hadir'], $p['dihentikan'], $p['terbuka']]);
         // tahapan akhir + hasil lain menutup total pendaftaran
         $this->assertSame($p['pendaftaran'], $p['hadir'] + $p['dibatalkan'] + $p['tidak_hadir'] + $p['dihentikan'] + $p['terbuka']);
-        // D2 (CB 1528, 1538, 1541): satu grafik tahapan, rincian berhenti di bawah tiap tahap, tanpa batang "Menjalani seleksi"
-        $res->assertSeeInOrder(['Tahapan pendaftaran donor darah',
-            'Pendaftaran', '34 (100,0%)', 'Dibatalkan', 'Tidak hadir', 'Dihentikan pada praseleksi kuesioner', 'Masih terjadwal',
-            'Hadir (check-in)', '30 (88,2%)', 'Tidak lolos seleksi (ditunda atau ditolak)',
-            'Lolos seleksi', '29 (85,3%)', 'Gagal saat pengambilan',
-            'Donor berhasil', '28 (82,4%)'], false);
-        $res->assertDontSee('Menjalani seleksi')->assertDontSee('Hasil akhir pendaftaran')->assertDontSee('Tahapan pelayanan');
+        // D2 (CB 1528, 1538, 1541): satu grafik tahapan, hanya tahap utama, tanpa batang "Menjalani seleksi"
+        // persentase kecil di bawah batang = dari tahap sebelumnya (gaya sketsa final)
+        $res->assertSeeInOrder(['Tahapan pelayanan donor',
+            '34', 'Pendaftaran', '100% awal',
+            '30', 'Hadir / check-in', '88,2% dari pendaftaran',
+            '29', 'Lolos skrining', '96,7% dari yang hadir',
+            '28', 'Donor berhasil', '96,6% dari yang lolos'], false);
+        $res->assertDontSee('Dihentikan pada praseleksi kuesioner')->assertDontSee('Masih terjadwal (jadwal belum selesai)')->assertDontSee('Gagal saat pengambilan')->assertDontSee('Tidak lolos seleksi (ditunda atau ditolak)');
+        $res->assertDontSee('Menjalani seleksi')->assertDontSee('Hasil akhir pendaftaran')->assertSee('Tahapan pelayanan donor</h3>', false);
 
-        // penyebab tidak lolos seleksi (Q6 ditunda karena Hb)
+        // penyebab tidak lolos seleksi (Y6 ditunda karena Hb)
         $this->assertSame([1, 0, 1, 0, 0, 0], [$p['ditunda'], $p['ditolak'], $p['sebab_hb'], $p['sebab_tekanan_darah'], $p['sebab_berat_badan'], $p['sebab_lain']]);
-        $res->assertSee('Penyebab tidak lolos seleksi')->assertSee('Kadar Hb di luar 12,5-17 g/dL');
+        $res->assertSee('Alasan belum memenuhi kriteria')->assertDontSee('pendaftaran yang tidak lolos')->assertSee('Kadar Hb di luar kriteria')
+            ->assertDontSee('Penyebab tidak lolos seleksi')->assertDontSee('Satu alasan utama per kejadian');
 
         // F2 unit darah: status akhir per komponen (didistribusikan, kedaluwarsa, tidak lulus pelulusan); tepat satu status per unit
         $u = $res->viewData('unitDarah');
@@ -67,8 +70,8 @@ class AdminAnalitikDwTest extends TestCase
         $this->assertSame(['unit' => 6, 'didistribusikan' => 2, 'kedaluwarsa' => 1, 'tidak_lulus' => 1, 'belum_keluar' => 2], $u['total']);
         // jumlah orang per golongan (CB 1462): unit 1, 2, 6 milik k1 dan unit 4 milik k2 -> O+ 2 orang; unit 3, 5 milik k3 -> A+ 1 orang
         $this->assertSame([['label' => 'A+', 'unit' => 2, 'pendonor' => 1], ['label' => 'O+', 'unit' => 4, 'pendonor' => 2]], $u['golongan']);
-        $res->assertSee('Pendonor menurut golongan darah');
-        $res->assertSee('Pemakaian Unit Darah')->assertDontSee('Penyumbangan Darah');
+        $res->assertSee('Jumlah pendonor setiap golongan darah')->assertDontSee('Jumlah unit per golongan darah');
+        $res->assertSee('Stok Unit Darah')->assertDontSee('Pemakaian Unit Darah')->assertDontSee('Penyumbangan Darah');
         $res->assertSee('29 November 2026, 10.00 WIB')->assertDontSee('untuk demo');
         $res->assertDontSee('11.00'); // run GAGAL lebih baru tidak dipakai
     }
@@ -78,8 +81,10 @@ class AdminAnalitikDwTest extends TestCase
         $this->buatDw();
         $res = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik')->assertOk();
         // revisi UI: filter pindah ke kepala halaman, ada tautan lompat ke empat bagian, tanpa judul filter dan tanpa meta bertitik tengah
-        $res->assertSeeInOrder(['Analisis Donor', 'Data sintetis, diperbarui 29 November 2026, 10.00 WIB', 'Tahun', 'Golongan darah',
-            'href="#pelayanan"', 'href="#unit-darah"', 'href="#domisili"', 'href="#persediaan"'], false);
+        $res->assertSeeInOrder(['Analisis Donor', 'Data sintetis, diperbarui 29 November 2026, 10.00 WIB',
+            'href="#persediaan"', 'href="#unit-darah"', 'href="#pelayanan"', 'href="#domisili"'], false);
+        // urutan bagian: Persediaan, Periode Analisis (Tahun dan Rentang), Stok Unit Darah, Pelayanan Donor, Domisili
+        $res->assertSeeInOrder(['id="persediaan"', 'Periode Analisis', 'Semua tahun', 'id="unit-darah"', 'id="pelayanan"', 'id="domisili"'], false);
         $res->assertDontSee('Pilih Periode dan Golongan Darah')->assertDontSee('Data sintetis ·');
         foreach (['Pembaruan Data Analisis', 'Informasi teknis', 'bukan data pendonor nyata', 'baca-saja', 'Baris dimuat', 'cube OLAP'] as $teks) {
             $res->assertDontSee($teks);
@@ -91,7 +96,7 @@ class AdminAnalitikDwTest extends TestCase
         $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik')->assertOk()
             ->assertSee('Diperbarui 29 November 2026, 10.00 WIB')->assertDontSee('Data sintetis')
             // data asli: sel kosong berarti admin belum mengisi jumlah minimum, bukan tidak pernah didistribusikan
-            ->assertSee('Jumlah minimum belum ditetapkan')->assertDontSee('Tidak pernah didistribusikan');
+            ->assertSee('jumlah minimumnya belum ditetapkan admin')->assertDontSee('Tidak pernah didistribusikan');
     }
 
     public function test_halaman_analitik_tanpa_identitas_pendonor(): void
@@ -102,7 +107,7 @@ class AdminAnalitikDwTest extends TestCase
         foreach (['', '?level=kecamatan&induk=35.78', '?level=kelurahan&induk=35.78.03', '?tanggal=2026-10-31'] as $u) {
             $html = $this->actingAs($admin)->get('/admin/analitik'.$u)->assertOk()->getContent();
             // kunci pendonor (pseudonim di warehouse) tidak pernah dikirim ke halaman; tidak ada pola NIK 16 digit
-            foreach (['P1', 'Q1', 'R1', 'S1', 'T1', 'kunci_pendonor'] as $k) {
+            foreach (['P1', 'Y1', 'R1', 'S1', 'T1', 'kunci_pendonor'] as $k) {
                 $this->assertDoesNotMatchRegularExpression('/\b'.$k.'\b/', strip_tags($html), "$k tidak boleh tampil ($u)");
             }
             $this->assertDoesNotMatchRegularExpression('/\b\d{16}\b/', $html);
@@ -181,8 +186,7 @@ class AdminAnalitikDwTest extends TestCase
         $this->assertStringNotContainsString('Tanda *', $html);
         $s = $res->viewData('persediaan');
         $this->assertSame(['stok' => 1, 'minimum' => null, 'rendah' => null], $s['komponen']['FFP']['sel']['A+']);
-        $res->assertSee('Tidak pernah didistribusikan, kebutuhannya tidak bisa dihitung, tidak dinilai rendah') // tooltip
-            ->assertSee('Garis titik</span> tidak pernah didistribusikan', false)   // keterangan
+        $res->assertDontSee('Garis titik')->assertDontSee('stok-tanpa-ambang', false)->assertDontSee('Merah persediaan rendah')   // catatan warna dihapus (revisi sketsa)
             ->assertDontSee('Jumlah minimum belum ditetapkan')
             ->assertSee('<abbr title="Fresh Frozen Plasma">FFP</abbr>', false)
             ->assertDontSee('FFP - Fresh Frozen Plasma');
@@ -193,12 +197,14 @@ class AdminAnalitikDwTest extends TestCase
         $this->buatDw();
         $html = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tanggal=2026-10-31')->assertOk()
             ->assertSee('Analisis Donor')->assertSee('Lihat rincian')
-            ->assertSee('dihitung ulang dari riwayat unit darah')
+            ->assertDontSee('dihitung ulang dari riwayat unit darah')->assertSee('Persediaan Darah Harian')->assertDontSee('Persediaan Darah UDD')
             // istilah UDD: pendaftaran, orang, kehadiran, donor berhasil dibedakan
-            ->assertSee('Total pendaftaran donor darah')->assertSee('Total pendonor</dt>', false)->assertDontSee('Jumlah pendonor yang mendaftar jadwal')
-            ->assertSee('Tingkat kehadiran</dt>', false)->assertSee('Tingkat donor berhasil</dt>', false)->assertSee('Hadir (check-in)')
+            ->assertSee('Jumlah pendaftaran donor</dt>', false)->assertSee('Jumlah pendonor</dt>', false)->assertDontSee('Jumlah pendonor yang mendaftar jadwal')
+            ->assertDontSee('Tingkat kehadiran</dt>', false)->assertSee('Kantong darah terkumpul</dt>', false)->assertDontSee('Persentase keberhasilan donor</dt>', false)->assertSee('Hadir / check-in')
             ->assertDontSee('Tingkat pendaftaran yang berakhir dengan donor berhasil')->assertDontSee('Tingkat kehadiran pendonor (check-in)')
-            ->assertSee('Unit darah dibuat')->assertSee('Didistribusikan')->assertSee('Kedaluwarsa')->assertSee('Tidak lulus pelulusan')
+            ->assertSee('Total unit darah dibuat</dt>', false)->assertDontSee('Total unit per komponen darah</dt>', false)
+            ->assertSee('Terdistribusi</dt>', false)->assertSee('Kedaluwarsa</dt>', false)->assertSee('Tidak lulus uji lab</dt>', false)
+            ->assertDontSee('Tidak lulus pelulusan')
             ->assertSee('Permenkes 91/2015')
             ->getContent();
         foreach (['—', 'REKONSTRUKSI_MODEL', 'drill', 'distinct', '(F1', '(F2', '(F3', '(F4', 'Jenis baris', 'jb_demo', 'Pemesan', 'Hadir dan check-in', 'erbuang', 'ibuang'] as $istilah) {
@@ -234,25 +240,40 @@ class AdminAnalitikDwTest extends TestCase
         $this->buatDw();
         $res = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tahun=2026')->assertOk();
         $tren = collect($res->viewData('trenPelayanan'))->keyBy('kunci');
-        $this->assertSame(['lengkap', 0], [$tren[1]['status'], $tren[1]['pendaftaran']]);   // Jan 2026: 0 kejadian, bukan kosong
-        $this->assertSame(['lengkap', 10], [$tren[10]['status'], $tren[10]['pendaftaran']]);
+        $this->assertSame(['lengkap', 0], [$tren[1]['status'], $tren[1]['pendonor']]);   // Jan 2026: 0 kejadian, bukan kosong
+        $this->assertSame(['lengkap', 7], [$tren[10]['status'], $tren[10]['pendonor']]);   // 7 orang berbeda berhasil donor (10 pendaftaran)
         $this->assertSame('berjalan', $tren[11]['status']);                                // ETL 29 Nov 2026
-        $this->assertSame(['akan_datang', 1], [$tren[12]['status'], $tren[12]['pendaftaran']]); // pendaftaran jadwal mendatang
+        $this->assertSame(['akan_datang', null], [$tren[12]['status'], $tren[12]['pendonor']]); // setelah data diperbarui: belum ada data, tanpa batang
 
-        $tahunan = collect($this->actingAs($this->akun('ADMIN'))->get('/admin/analitik')->viewData('trenPelayanan'))->keyBy('kunci');
-        $this->assertSame([23, 'lengkap'], [$tahunan[2025]['pendaftaran'], $tahunan[2025]['status']]);
-        $this->assertSame('berjalan', $tahunan[2026]['status']);
-        $this->assertArrayNotHasKey('hadir', $tahunan[2025]); // D4: kehadiran sudah di tahapan, tidak diulang di grafik periode
+        // semua tahun: hanya per tahun (kunci tahun), tanpa pecahan bulan atau kuartal
+        $semua = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?per=bulan');   // per diabaikan tanpa tahun
+        $tahunan = collect($semua->viewData('trenPelayanan'))->keyBy('kunci');
+        $this->assertSame([2025, 2026], $tahunan->keys()->all());
+        $this->assertSame([21, 'lengkap'], [$tahunan[2025]['pendonor'], $tahunan[2025]['status']]);
+        $this->assertSame([7, 'berjalan'], [$tahunan[2026]['pendonor'], $tahunan[2026]['status']]);   // ETL 29 Nov 2026
+        $this->assertArrayNotHasKey('hadir', $tahunan[2025]);   // D4: kehadiran sudah di tahapan, tidak diulang di grafik periode
+        $semua->assertSee('Jumlah pendonor per tahun (2025 - 2026)')->assertSee('Semua tahun ditampilkan per tahun')
+            ->assertDontSee('<select id="per" name="per"', false);   // pilihan "tampilkan per" terkunci
 
-        // D4 (CB 1530, 1542): bar chart pendaftaran dengan angka; drill-down tahun -> bulan, roll-up bulan -> tahun
+        // satu tahun per kuartal: empat batang Q1-Q4 tahun itu saja
+        $kq = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tahun=2025&per=kuartal');
+        $kuartal = collect($kq->viewData('trenPelayanan'))->keyBy('kunci');
+        $this->assertSame([1, 2, 3, 4], $kuartal->keys()->all());
+        $this->assertSame([12, 'lengkap'], [$kuartal[1]['pendonor'], $kuartal[1]['status']]);
+        $this->assertSame([9, 'lengkap'], [$kuartal[4]['pendonor'], $kuartal[4]['status']]);
+        $kq->assertSee('Jumlah pendonor per kuartal (2025)')->assertSee('Q1 2025')->assertDontSee('>Januari</text>', false);
+        // per=tahun dengan satu tahun dipilih dianggap per bulan
+        $this->assertCount(12, $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tahun=2025&per=tahun')->viewData('trenPelayanan'));
+
+        // D4 (CB 1530, 1542): bar chart pendaftaran dengan angka; satu tahun dipilih lewat filter periode
         $perTahun = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?abo=O');
-        $perTahun->assertSee('Pendaftaran donor darah per tahun')->assertDontSee('Tren pendaftaran dan kehadiran')
-            ->assertSee('href="'.e(route('admin.analitik', ['tahun' => 2025, 'abo' => 'O', 'level' => 'cakupan'])).'#tren"', false)
-            ->assertSee('class="angka-batang">23<', false)
+        $perTahun->assertSee('Jumlah pendonor per tahun')->assertDontSee('Tren pendaftaran dan kehadiran')
+            ->assertDontSee('href="#tren"', false) // tahun dipilih lewat filter di atas, sumbu grafik bukan tautan
+            ->assertSee('class="angka-batang">21<', false)
             ->assertDontSee('Pilih tahun pada grafik')->assertDontSee('Tabel pendaftaran donor darah');
-        $res->assertSee('Pendaftaran donor darah per bulan, tahun 2026')
-            ->assertSee('href="'.e(route('admin.analitik', ['level' => 'cakupan'])).'#tren"', false)->assertSee('Kembali ke per tahun')
-            ->assertSee('class="angka-batang">10<', false);
+        $res->assertSee('Jumlah pendonor per bulan (2026)')
+            ->assertDontSee('Kembali ke per tahun')
+            ->assertSee('class="angka-batang">7<', false);
     }
 
     public function test_frekuensi_donor_berhasil_per_pendonor_dan_kelompoknya(): void
@@ -264,35 +285,31 @@ class AdminAnalitikDwTest extends TestCase
         $this->assertSame([0 => 6, 1 => 26, 2 => 1], $fr['distribusi']); // P1 berhasil 2025 dan 2026
         $this->assertSame(['Belum pernah donor berhasil' => 6, '1-5 kali' => 27, '6-10 kali' => 0, 'Lebih dari 10 kali' => 0], $fr['kelompok']);
         $this->assertSame($res->viewData('pelayanan')['pendonor_unik'], array_sum($fr['distribusi']));
-        $res->assertSeeInOrder(['Pendonor menurut jumlah donor berhasil', '0 kali', '6', '1 kali', '26', '2 kali', '1',
-            '1-5 kali', '27', 'Permenkes 91/2015 hlm. 64'], false);
+        // satu batang per jumlah kali sampai jumlah terbesar yang ada (tanpa kelompok 6-10 atau lebih dari 10 yang belum bersumber)
+        $res->assertSeeInOrder(['Berapa kali pendonor sudah donor', '1 kali', '26 orang', '2 kali', '1 orang',
+            '1 dari 27 pendonor (3,7%) sudah donor lebih dari 1 kali'], false);
+        $res->assertDontSee('3 kali donor berhasil')->assertDontSee('≥ 10 kali');
+        $res->assertDontSee('1-5 kali')->assertDontSee('viz-legend-bawah', false);
+        $res->assertDontSee('>0 kali<', false)->assertDontSee('Belum pernah donor berhasil'); // grafik hanya orang yang pernah berhasil donor
         $res->assertDontSee('Kelompok pendonor menurut frekuensi donor'); // kelompok jadi legenda grafik, bukan tabel kedua
         $res->assertDontSee('loyal');
 
-        $th = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tahun=2025')->viewData('frekuensiDonor');
-        $this->assertSame([0 => 2, 1 => 21], $th['distribusi']);
+        $resTh = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?tahun=2025');
+        $this->assertSame([0 => 2, 1 => 21], $resTh->viewData('frekuensiDonor')['distribusi']);
+        // per tahun: hanya jumlah kali yang ada (2025: semua pendonor 1 kali)
+        $resTh->assertSeeInOrder(['Berapa kali pendonor sudah donor', '1 kali', '21 orang'], false)->assertDontSee('2 kali donor berhasil');
     }
 
-    public function test_komponen_dan_golongan_yang_paling_sering_persediaannya_rendah(): void
+    public function test_persediaan_hanya_kartu_angka_dan_tabel_tanpa_panel_bulanan_atau_hampir_habis(): void
     {
-        // D11 (TR 28-29): roll-up F3 harian ke tahunan; PRC O+ rendah 1 dari 1 hari, FFP O+ rendah 1 dari 3 hari, FFP A+ tanpa ambang
+        // sketsa final: persediaan = tiga kartu angka + satu tabel komponen x golongan; panel per bulan dan matriks hampir habis dihapus
         $this->buatDw();
         $res = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik')->assertOk();
-        $sr = $res->viewData('seringRendah');
-        $this->assertSame(2026, $sr['tahun']);
-        $this->assertSame([['komponen' => 'PRC', 'golongan' => 'O+', 'rendah' => 1, 'hari' => 1], ['komponen' => 'FFP', 'golongan' => 'O+', 'rendah' => 1, 'hari' => 3]], $sr['baris']);
-        $this->assertSame(['FFP A+'], $sr['tanpa_ambang']);
-        $res->assertDontSee('Tabel hari persediaan rendah');
-        $res->assertDontSee('Paling sering persediaan rendah');
-        $res->assertDontSee('hari (33,3%)');
-        // matriks komponen x golongan: FFP A+ tanpa ambang (-), FFP O+ 1 hari, PRC O+ 1 hari; pembagi = 3 hari tercatat
-        $res->assertSeeInOrder(['Darah yang paling sering hampir habis, tahun 2026', 'dari 3 hari tercatat',
-            '<th scope="row">FFP</th>', 'sel-kosong">–</td>', '>1</td>', '<th scope="row">PRC</th>', '<td></td>', '>1</td>',
-            '– tidak pernah didistribusikan, kebutuhannya tidak bisa dihitung', 'Jumlah minimum tahun ini 3 sampai 4 unit', 'Tidak pernah didistribusikan, kebutuhannya tidak bisa dihitung: FFP A+'], false);
-        $this->assertSame([3, 4], [$sr['minimum_terkecil'], $sr['minimum_terbesar']]);
-
-        $a = $this->actingAs($this->akun('ADMIN'))->get('/admin/analitik?abo=A')->viewData('seringRendah');
-        $this->assertSame([[], ['FFP A+']], [$a['baris'], $a['tanpa_ambang']]);
+        $res->assertDontSee('Persediaan per bulan')->assertDontSee('Darah yang paling sering hampir habis')->assertDontSee('Grafik batang persediaan');
+        // kartu: stok tersedia 8 unit (FFP 6 + PRC 2), 1 dari 3 jenis darah (komponen x golongan) rendah: PRC O+, komponen paling sedikit PRC 2 unit
+        $res->assertSee('summary-value nilai-rendah', false);   // stok rendah dan komponen paling sedikit merah saat ada yang rendah
+        $res->assertSeeInOrder(['Stok tersedia', '8', 'unit', 'Stok rendah', '1 dari 3', 'Komponen paling sedikit', 'PRC', '2', 'unit',
+            'Persediaan unit per komponen dan golongan darah'], false);
     }
 
     public function test_sebaran_wilayah_menggabungkan_kelompok_kecil_dan_menutup_inferensi(): void
@@ -301,14 +318,26 @@ class AdminAnalitikDwTest extends TestCase
         $admin = $this->akun('ADMIN');
         config(['udd.analitik_rincian_lengkap' => false]); // perilaku bawaan / data nyata
 
-        $w = $this->actingAs($admin)->get('/admin/analitik?tahun=2025')->viewData('wilayah');
-        $this->assertSame(['KOTA_FOKUS' => 24, 'LUAR_KOTA_FOKUS' => 5, 'BELUM_TERPETAKAN' => 5],
-            collect($w['baris'])->pluck('pendaftaran', 'kode')->all(), 'sebaran selalu seluruh periode (filter tahun diabaikan)');
+        // domisili dibuka di semua kab/kota (Surabaya pertama, alamat belum tercatat terakhir)
+        $res = $this->actingAs($admin)->get('/admin/analitik')->assertOk();
+        $w = $res->viewData('wilayah');
+        $this->assertSame(['Kota Surabaya' => 24, 'Kab. Sidoarjo' => 5, 'Belum terpetakan' => 5], collect($w['baris'])->pluck('pendaftaran', 'nama')->all());
+        $this->assertSame([['Semua kabupaten/kota', 'kota', null]], $res->viewData('jalurWilayah'));
+        $res->assertSeeInOrder(['Kota Surabaya', 'Kab. Sidoarjo', 'Alamat belum tercatat'])->assertDontSee('(pendaftaran lama)')
+            ->assertDontSee('kota fokus')->assertDontSee('Jumlah pendonor antarbaris tidak dijumlahkan');
+        // filter tahun ikut berlaku: jumlah pendaftaran semua kab/kota sama dengan pendaftaran di bagian Pelayanan Donor tahun itu
+        $tahunan = $this->actingAs($admin)->get('/admin/analitik?tahun=2025')->assertOk();
+        $this->assertSame($tahunan->viewData('pelayanan')['pendaftaran'], $tahunan->viewData('wilayah')['total']['pendaftaran']);
+        $this->assertLessThan(34, $tahunan->viewData('wilayah')['total']['pendaftaran']);
+        // tingkat cakupan lama lewat URL kembali ke daftar kab/kota
+        $this->assertSame('kota', $this->actingAs($admin)->get('/admin/analitik?level=cakupan')->viewData('filter')['level']);
 
         // kecamatan Kota Surabaya: Gubeng (2 pendonor) kecil -> digabung bersama wilayah terkecil berikutnya (Tenggilis, 6)
-        $w = $this->actingAs($admin)->get('/admin/analitik?level=kecamatan&induk=35.78')->assertOk()->viewData('wilayah');
+        $res = $this->actingAs($admin)->get('/admin/analitik?level=kecamatan&induk=35.78')->assertOk();
+        $w = $res->viewData('wilayah');
         $this->assertSame(['Rungkut'], array_column($w['baris'], 'nama'));
         $this->assertSame(['jumlah_wilayah' => 2, 'pendaftaran' => 8, 'pendonor_unik' => 8, 'berhasil' => 8], $w['gabungan']);
+        $this->assertSame([['Semua kabupaten/kota', 'kota', null], ['Kota Surabaya', 'kecamatan', '35.78']], $res->viewData('jalurWilayah'));
 
         // kelurahan Rungkut: Medokan Ayu (1) + Wonorejo (2) = 3 < 5 -> ditambah Kalirungkut; Rungkut Kidul tetap tampil
         $res = $this->actingAs($admin)->get('/admin/analitik?level=kelurahan&induk=35.78.03')->assertOk();
@@ -343,18 +372,6 @@ class AdminAnalitikDwTest extends TestCase
         $this->assertSame([2, 1], [$s['komponen']['PRC']['total'], $s['komponen']['PRC']['rendah']]); // stok 2 <= minimum 4
         $this->assertSame(3, $this->actingAs($admin)->get('/admin/analitik?tanggal=2026-10-30')->viewData('persediaan')['komponen']['FFP']['total']);
 
-        // roll-up bulanan (D10): 12 bulan; nilai = tanggal terakhir berdata pada bulan itu, bukan jumlah antarhari (Okt: 6, bukan 3+6)
-        $bulanan = $res->viewData('persediaanBulanan');
-        $this->assertSame(range(1, 12), array_keys($bulanan));
-        $this->assertSame(['2026-09-15', 9, 0], [$bulanan[9]['tanggal'], $bulanan[9]['stok']['FFP'], $bulanan[9]['stok']['PRC']]);
-        $this->assertSame(['2026-10-31', 6, 2], [$bulanan[10]['tanggal'], $bulanan[10]['stok']['FFP'], $bulanan[10]['stok']['PRC']]);
-        // bulan tanpa data = 0 untuk setiap komponen (revisi dosen CB 1543)
-        $this->assertSame([null, ['FFP' => 0, 'PRC' => 0]], [$bulanan[1]['tanggal'], $bulanan[1]['stok']]);
-        $this->assertSame(5, $this->actingAs($admin)->get('/admin/analitik?abo=O&tanggal=2026-10-31')->viewData('persediaanBulanan')[10]['stok']['FFP']); // golongan O saja: 5, tanpa baris golongan lain
-        $res->assertSeeInOrder(['Persediaan Darah UDD Kota Surabaya', 'Persediaan per bulan, tahun 2026'])->assertDontSee('Tabel persediaan per bulan')
-            ->assertSee('Grafik batang persediaan')
-            ->assertDontSee('akhir bulan');
-
         $this->actingAs($admin)->get('/admin/analitik?tanggal=2026-10-29')->assertOk()
             ->assertViewHas('persediaan', [])->assertSee('Data persediaan untuk tanggal ini tidak tersedia');
     }
@@ -366,11 +383,14 @@ class AdminAnalitikDwTest extends TestCase
         $p = $res->viewData('profil');
         // semua 11 kelompok 5 tahunan tampil berurutan, termasuk yang kosong (0)
         $this->assertSame(['17-19', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60-64', '65+'], array_keys($p));
-        $this->assertSame(['pendaftaran' => 0, 'pendonor' => 0, 'berhasil' => 0, 'ditunda' => 0], $p['17-19']['Laki-laki']);
-        $this->assertSame(['pendaftaran' => 12, 'pendonor' => 12, 'berhasil' => 12, 'ditunda' => 0], $p['20-24']['Laki-laki']);
-        $this->assertSame(['pendaftaran' => 6, 'pendonor' => 6, 'berhasil' => 4, 'ditunda' => 1], $p['20-24']['Perempuan']);
+        $this->assertSame(['pendaftaran' => 0, 'pendonor' => 0, 'berhasil' => 0], $p['17-19']['Laki-laki']);
+        $this->assertSame(['pendaftaran' => 12, 'pendonor' => 12, 'berhasil' => 12], $p['20-24']['Laki-laki']);
+        $this->assertSame(['pendaftaran' => 6, 'pendonor' => 4, 'berhasil' => 4], $p['20-24']['Perempuan']);
         $this->assertSame(5, $p['65+']['Perempuan']['pendaftaran']);           // filter tahun: hanya 2025
-        $res->assertSee('Umur dan jenis kelamin pendaftar')->assertSee('Grafik batang jumlah pendaftaran per kelompok umur')
+        // tabel rincian: pendaftaran sama dengan grafik, pendonor = orang yang berhasil donor, tanpa kolom seleksi ditunda
+        // grafik: jumlah pendonor (orang), tanpa tabel rincian
+        $res->assertSee('Umur dan jenis kelamin pendonor')->assertSee('20-24 tahun, Perempuan: 4 orang')->assertDontSee('Rincian per kelompok umur');
+        $res->assertSee('Grafik batang jumlah pendonor (orang) per kelompok umur')
             ->assertSee('Permenkes 91/2015 hlm. 56')->assertDontSee('25-34');  // kelompok lebar tanpa sumber tidak ditampilkan
     }
 
@@ -387,26 +407,37 @@ class AdminAnalitikDwTest extends TestCase
             $res->assertDontSee($teks);
         }
         // kartu: angka pembagi ditulis kecil di bawah persentase
-        $res->assertSeeInOrder(['Tingkat kehadiran', '88,2%', '30 dari 34 pendaftaran', 'Tingkat donor berhasil', '82,4%', '28 dari 34 pendaftaran']);
-        $res->assertSee('Belum didistribusikan</dt>', false)->assertSee('Domisili Pendonor');
-        // lingkup filter tampil singkat di setiap bagian
-        $res->assertSeeInOrder(['Pelayanan Donor', 'Semua tahun', 'Pemakaian Unit Darah', 'Semua tahun, semua golongan',
-            'Domisili Pendonor', 'Seluruh periode', 'Persediaan Darah UDD Kota Surabaya'], false);
-        // golongan: unit darah ditulis di samping jumlah pendonor, tanpa tabel kedua
-        $res->assertSeeInOrder(['Pendonor menurut golongan darah', 'A+', '1', '2 unit', 'O+', '2', '4 unit'], false);
-        // status unit: tabel hanya kolom yang tidak tergambar
-        $res->assertSee('Rata-rata hari sampai didistribusikan')->assertDontSee('Menunggu pelulusan</th>', false);
+        $res->assertSeeInOrder(['Jumlah pendaftaran donor', 'kali', 'Jumlah pendonor', 'orang', 'Kantong darah terkumpul', '28', 'kantong', '82,4% dari pendaftaran']);
+        // lima kotak unit darah: dibuat dan empat status (berjumlah 100% dari total unit)
+        $res->assertSeeInOrder(['Total unit darah dibuat', '6', 'unit', 'Terdistribusi', '2', '33,3% dari total unit', 'Kedaluwarsa', '1', '16,7% dari total unit',
+            'Tidak lulus uji lab', '1', '16,7% dari total unit', 'Belum terdistribusi', '2', '33,3% dari total unit'], false);
+        $res->assertSee('color: #4b9478', false)->assertSee('--c:#4b9478', false);   // angka berwarna sama dengan batang status
+        $res->assertSee('Domisili Pendonor');
+        // keterangan lingkup di samping judul bagian dihapus
+        foreach (['Semua periode, semua golongan', 'Seluruh periode</span>'] as $teks) {
+            $res->assertDontSee($teks, false);
+        }
+        // dropdown golongan hanya di bagian Stok Unit Darah
+        $res->assertSeeInOrder(['Stok Unit Darah', 'Golongan darah', 'Semua golongan', 'Status unit per komponen'], false);
+        $this->assertSame(1, substr_count($res->getContent(), 'id="abo"'));
+        // golongan: jumlah pendonor (orang), bukan jumlah unit
+        $gol = collect($res->viewData('unitDarah')['golongan'])->keyBy('label');
+        $res->assertSeeInOrder(['Jumlah pendonor setiap golongan darah', 'A+', $gol['A+']['pendonor'].' orang', 'O+', $gol['O+']['pendonor'].' orang'], false);
+        $res->assertDontSee('Jumlah unit per golongan darah');
+        // status unit: rincian muncul sebagai tooltip pada segmen, tanpa tabel terpisah
+        $res->assertSee('Terdistribusi')->assertSee('Belum terdistribusi')->assertSee('class="tip"', false)
+            ->assertSee('1 unit (25,0%)')->assertDontSee('hari sampai terdistribusi')->assertDontSee('Jumlah unit per status')->assertDontSee('Rata-rata hari sampai didistribusikan');
         // panel catatan di akhir, memuat sumber aturan yang dipindah dari bawah grafik
         $html = $res->getContent();
         $panel = strpos($html, 'class="catatan-data"');
         $this->assertNotFalse($panel, 'panel catatan data ada');
-        foreach (['Permenkes 91/2015 hlm. 53', 'Permenkes 91/2015 hlm. 36', 'Permenkes 91/2015 hlm. 56', 'Permenkes 91/2015 hlm. 64',
-            'Permenkes 91/2015 hlm. 191-192', 'Volume data sintetis kecil', 'Persentase tahapan dihitung terhadap total pendaftaran'] as $teks) {
+        foreach (['Permenkes 91/2015 hlm. 56-57', 'Permenkes 91/2015 hlm. 36', 'Permenkes 91/2015 hlm. 56', 'Permenkes 91/2015 hlm. 64',
+            'Permenkes 91/2015 hlm. 191-192', 'Volume data sintetis kecil', 'dihitung terhadap tahap sebelumnya'] as $teks) {
             $pos = strpos($html, $teks);
             $this->assertNotFalse($pos, "$teks ada");
             $this->assertGreaterThan($panel, $pos, "$teks berada di panel catatan");
         }
-        $this->assertSame(1, substr_count($html, 'Permenkes 91/2015 hlm. 53'), 'sumber tidak diulang');
+        $this->assertSame(1, substr_count($html, 'Permenkes 91/2015 hlm. 56-57'), 'sumber tidak diulang');
     }
 
     public function test_warehouse_tidak_tersedia_tidak_500(): void
@@ -440,7 +471,7 @@ class AdminAnalitikDwTest extends TestCase
 
     /**
      * Pelayanan (34 pendaftaran, 33 pendonor berbeda; P1 mendaftar dua kali):
-     *  Rungkut Kidul P1-P6 2025-03 berhasil + P1 2026-10 berhasil | Kalirungkut Q1-Q4 berhasil, Q5 gagal, Q6 tidak layak (2025-11)
+     *  Rungkut Kidul P1-P6 2025-03 berhasil + P1 2026-10 berhasil | Kalirungkut Y1-Y4 berhasil, Y5 gagal, Y6 tidak layak (2025-11)
      *  Medokan Ayu R1 batal | Wonorejo S1 tidak hadir, S2 dihentikan praseleksi | Gubeng T1-T2 berhasil (2026-10)
      *  Tenggilis U1-U6 berhasil (2025-03) | Sidoarjo V1-V5 berhasil (2025-11) | belum terpetakan W1-W4 berhasil 2026-10, W5 masih terjadwal 2026-12.
      */
@@ -460,14 +491,14 @@ class AdminAnalitikDwTest extends TestCase
             $t->integer('sk_golongan')->primary(); $t->string('abo'); $t->string('label'); $t->tinyInteger('urut_label');
         });
         $s->create('dim_profil', function (Blueprint $t) {
-            $t->integer('sk_profil')->primary(); $t->string('kelompok_lebar'); $t->tinyInteger('urut_lebar'); $t->string('kelompok_5'); $t->tinyInteger('urut_5'); $t->string('jenis_kelamin');
+            $t->integer('sk_profil')->primary(); $t->string('kelompok_5'); $t->tinyInteger('urut_5'); $t->string('jenis_kelamin');
         });
         $s->create('dim_komponen', function (Blueprint $t) {
             $t->integer('sk_komponen')->primary(); $t->string('kode_komponen'); $t->string('nama_komponen');
         });
         $s->create('fact_pelayanan_donor', function (Blueprint $t) {
-            $t->bigInteger('id_pemesanan')->primary(); $t->integer('sk_waktu'); $t->integer('sk_wilayah'); $t->integer('sk_profil'); $t->string('kunci_pendonor');
-            foreach (['status_final', 'jumlah_pemesanan', 'dibatalkan', 'tidak_hadir', 'dihentikan_praseleksi', 'checkin', 'diseleksi',
+            $t->bigInteger('id_pendaftaran')->primary(); $t->integer('sk_waktu'); $t->integer('sk_wilayah'); $t->integer('sk_profil'); $t->string('kunci_pendonor');
+            foreach (['status_final', 'jumlah_pendaftaran', 'dibatalkan', 'tidak_hadir', 'dihentikan_praseleksi', 'checkin', 'diseleksi',
                 'seleksi_layak', 'penyumbangan_berhasil', 'penyumbangan_gagal', 'seleksi_ditunda', 'seleksi_ditolak', 'sebab_hb',
                 'sebab_tekanan_darah', 'sebab_berat_badan', 'sebab_lain'] as $k) {
                 $t->tinyInteger($k);
@@ -519,14 +550,13 @@ class AdminAnalitikDwTest extends TestCase
         $db->table('dim_komponen')->insert([['sk_komponen' => 1, 'kode_komponen' => 'FFP', 'nama_komponen' => 'Fresh Frozen Plasma'], ['sk_komponen' => 2, 'kode_komponen' => 'PRC', 'nama_komponen' => 'Packed Red Cells']]);
 
         $k5 = ['17-19', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60-64', '65+'];
-        $lebar = ['17-24', '17-24', '25-34', '25-34', '35-44', '35-44', '45-54', '45-54', '55-64', '55-64', '65+'];
         foreach ($k5 as $i => $k) {
             foreach ([1 => 'Laki-laki', 2 => 'Perempuan'] as $j => $jk) {
-                $db->table('dim_profil')->insert(['sk_profil' => ($i + 1) * 10 + $j, 'kelompok_lebar' => $lebar[$i], 'urut_lebar' => intdiv($i, 2) + 1, 'kelompok_5' => $k, 'urut_5' => $i + 1, 'jenis_kelamin' => $jk]);
+                $db->table('dim_profil')->insert(['sk_profil' => ($i + 1) * 10 + $j, 'kelompok_5' => $k, 'urut_5' => $i + 1, 'jenis_kelamin' => $jk]);
             }
         }
         // profil: P/U = 20-24 L (21), Q = 20-24 P (22), lainnya = 65+ P (112)
-        $profil = fn ($kunci) => ['P' => 21, 'U' => 21, 'Q' => 22][$kunci[0]] ?? 112;
+        $profil = fn ($kunci) => ['P' => 21, 'U' => 21, 'Y' => 22][$kunci[0]] ?? 112;
 
         $hasil = [
             'BERHASIL' => [1, 0, 0, 0, 1, 1, 1, 1, 0], 'GAGAL' => [1, 0, 0, 0, 1, 1, 1, 0, 1], 'TIDAK_LAYAK' => [1, 0, 0, 0, 1, 1, 0, 0, 0],
@@ -537,7 +567,7 @@ class AdminAnalitikDwTest extends TestCase
         $baris = [];
         $f = function ($w, $wil, $kunci, $h) use (&$id, &$baris, $hasil, $profil) {
             $v = $hasil[$h];
-            $baris[] = ['id_pemesanan' => ++$id, 'sk_waktu' => $w, 'sk_wilayah' => $wil, 'sk_profil' => $profil($kunci), 'kunci_pendonor' => $kunci, 'jumlah_pemesanan' => 1,
+            $baris[] = ['id_pendaftaran' => ++$id, 'sk_waktu' => $w, 'sk_wilayah' => $wil, 'sk_profil' => $profil($kunci), 'kunci_pendonor' => $kunci, 'jumlah_pendaftaran' => 1,
                 'status_final' => $v[0], 'dibatalkan' => $v[1], 'tidak_hadir' => $v[2], 'dihentikan_praseleksi' => $v[3], 'checkin' => $v[4],
                 'diseleksi' => $v[5], 'seleksi_layak' => $v[6], 'penyumbangan_berhasil' => $v[7], 'penyumbangan_gagal' => $v[8], 'volume_ml_berhasil' => $v[7] * 350,
                 'seleksi_ditunda' => (int) ($h === 'TIDAK_LAYAK'), 'seleksi_ditolak' => 0, 'sebab_hb' => (int) ($h === 'TIDAK_LAYAK'),
@@ -546,7 +576,7 @@ class AdminAnalitikDwTest extends TestCase
         foreach (range(1, 6) as $i) {
             $f(20250310, 1, "P$i", 'BERHASIL');
             $f(20250310, 7, "U$i", 'BERHASIL');
-            $f(20251105, 2, "Q$i", $i <= 4 ? 'BERHASIL' : ($i === 5 ? 'GAGAL' : 'TIDAK_LAYAK'));
+            $f(20251105, 2, "Y$i", $i <= 4 ? 'BERHASIL' : ($i === 5 ? 'GAGAL' : 'TIDAK_LAYAK'));
         }
         $f(20261030, 1, 'P1', 'BERHASIL');
         $f(20261030, 3, 'R1', 'BATAL');
